@@ -149,7 +149,9 @@ class DoctorTimelineSlot {
   final String timeRange;
   final String startTime;
   final String endTime;
-  final String slotType; // 'Appointment', 'Break', 'Unavailable', 'Available Slot'
+  final String slotType; // 'Appointment', 'Break', 'Unavailable', 'Available Slot', 'Past Slot'
+  final bool isPast;
+  final bool isCurrent;
   final String? patientName;
   final String? tokenNo;
   final int? appointmentId;
@@ -162,6 +164,8 @@ class DoctorTimelineSlot {
     required this.startTime,
     required this.endTime,
     required this.slotType,
+    this.isPast = false,
+    this.isCurrent = false,
     this.patientName,
     this.tokenNo,
     this.appointmentId,
@@ -176,6 +180,8 @@ class DoctorTimelineSlot {
       startTime: json['start_time']?.toString() ?? '',
       endTime: json['end_time']?.toString() ?? '',
       slotType: json['slot_type']?.toString() ?? 'Available Slot',
+      isPast: json['is_past'] == true || json['slot_type'] == 'Past Slot',
+      isCurrent: json['is_current'] == true,
       patientName: json['patient_name']?.toString(),
       tokenNo: json['token_no']?.toString(),
       appointmentId: json['appointment_id'] is int ? json['appointment_id'] as int : int.tryParse(json['appointment_id']?.toString() ?? ''),

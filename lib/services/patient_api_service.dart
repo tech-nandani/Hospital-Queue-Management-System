@@ -7,6 +7,8 @@ class PatientApiService {
 
   static final PatientApiService instance = PatientApiService._();
 
+  factory PatientApiService() => instance;
+
   List<Map<String, dynamic>>? mockStaffAppointmentsForTesting;
 
   // Android emulator uses 10.0.2.2; web and desktop use localhost.

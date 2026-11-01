@@ -63,24 +63,16 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
   }
 
   void _resolveDoctorContext() {
-    _effectiveDoctorId = widget.doctorId ?? 1;
-    _effectiveDoctorName = widget.doctorName ?? 'Doctor';
-    _effectiveDepartment = widget.department ?? 'General Medicine';
-
-    try {
-      final user = VerificationService.currentUser;
-      if (user != null) {
-        if (widget.doctorId == null && user.id != null) {
-          _effectiveDoctorId = user.id!;
-        }
-        if (widget.doctorName == null && user.name.isNotEmpty) {
-          final raw = user.name.trim();
-          _effectiveDoctorName = (raw.toLowerCase().startsWith('dr.') || raw.toLowerCase().startsWith('dr '))
-              ? raw
-              : 'Dr. $raw';
-        }
-      }
-    } catch (_) {}
+    final staff = VerificationService.instance.currentStaff;
+    if (staff != null && staff.role.toLowerCase() == 'doctor') {
+      _effectiveDoctorName = staff.name;
+      _effectiveDepartment = staff.department;
+      _effectiveDoctorId = int.tryParse(staff.id) ?? widget.doctorId ?? 1;
+    } else {
+      _effectiveDoctorName = widget.doctorName ?? 'Doctor';
+      _effectiveDepartment = widget.department ?? 'General Medicine';
+      _effectiveDoctorId = widget.doctorId ?? 1;
+    }
   }
 
   String _formatDateIso(DateTime dt) {
@@ -97,7 +89,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
     final dateStr = _formatDateIso(targetDate);
 
     try {
-      final res = await PatientApiService().getDoctorSchedule(
+      final res = await PatientApiService.instance.getDoctorSchedule(
         doctorId: _effectiveDoctorId,
         date: dateStr,
       );
@@ -323,7 +315,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
                                   try {
                                     final stStr = '${startTime.hour.toString().padLeft(2, '0')}:${startTime.minute.toString().padLeft(2, '0')}';
                                     final etStr = '${endTime.hour.toString().padLeft(2, '0')}:${endTime.minute.toString().padLeft(2, '0')}';
-                                    await PatientApiService().addDoctorAvailability(
+                                    await PatientApiService.instance.addDoctorAvailability(
                                       doctorId: _effectiveDoctorId,
                                       date: _formatDateIso(modalDate),
                                       startTime: stStr,
@@ -449,7 +441,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
                               ),
                               Switch(
                                 value: isAvail,
-                                activeColor: const Color(0xFF2563EB),
+                                activeThumbColor: const Color(0xFF2563EB),
                                 onChanged: (val) {
                                   setModalState(() {
                                     item['is_available'] = val;
@@ -546,7 +538,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
                               : () async {
                                   setModalState(() => isSaving = true);
                                   try {
-                                    await PatientApiService().setDoctorWorkingHours(
+                                    await PatientApiService.instance.setDoctorWorkingHours(
                                       doctorId: _effectiveDoctorId,
                                       workingHours: editedHours,
                                     );
@@ -747,7 +739,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
                                   try {
                                     final stStr = '${startTime.hour.toString().padLeft(2, '0')}:${startTime.minute.toString().padLeft(2, '0')}';
                                     final etStr = '${endTime.hour.toString().padLeft(2, '0')}:${endTime.minute.toString().padLeft(2, '0')}';
-                                    await PatientApiService().addDoctorBreak(
+                                    await PatientApiService.instance.addDoctorBreak(
                                       doctorId: _effectiveDoctorId,
                                       date: _formatDateIso(modalDate),
                                       dayOfWeek: modalDate.weekday - 1,
@@ -947,7 +939,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
                               : () async {
                                   setModalState(() => isSaving = true);
                                   try {
-                                    await PatientApiService().markDoctorUnavailable(
+                                    await PatientApiService.instance.markDoctorUnavailable(
                                       doctorId: _effectiveDoctorId,
                                       startDate: _formatDateIso(startDate),
                                       endDate: _formatDateIso(endDate),
@@ -1382,7 +1374,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
             borderRadius: BorderRadius.circular(14),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF2563EB).withOpacity(0.25),
+                color: const Color(0xFF2563EB).withValues(alpha: 0.25),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -1544,7 +1536,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
           border: Border.all(color: const Color(0xFFE2E8F0)),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withOpacity(0.02),
+              color: const Color(0xFF0F172A).withValues(alpha: 0.02),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -1679,7 +1671,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.02),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1743,6 +1735,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
                   final now = DateTime.now();
                   setState(() {
                     _calendarMonth = DateTime(now.year, now.month, 1);
+                    _selectedDate = now;
                   });
                   _fetchScheduleData(forDate: now);
                 },
@@ -1844,6 +1837,10 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
       final cellDate = gridStartDate.add(Duration(days: i));
       final isCurrentMonth = cellDate.month == _calendarMonth.month;
       final isSelected = cellDate.year == _selectedDate.year && cellDate.month == _selectedDate.month && cellDate.day == _selectedDate.day;
+      final now = DateTime.now();
+      final todayMidnight = DateTime(now.year, now.month, now.day);
+      final cellMidnight = DateTime(cellDate.year, cellDate.month, cellDate.day);
+      final isPastDay = cellMidnight.isBefore(todayMidnight);
       final dateKey = _formatDateIso(cellDate);
       final eventStatus = calendarEvents[dateKey];
 
@@ -1880,7 +1877,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (eventStatus?.hasAvailable == true) ...[
+                  if (eventStatus?.hasAvailable == true && !isPastDay) ...[
                     Container(width: 4, height: 4, margin: const EdgeInsets.symmetric(horizontal: 1), decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle)),
                   ],
                   if (eventStatus?.hasBooked == true) ...[
@@ -1927,7 +1924,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.02),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1951,7 +1948,32 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
             data.selectedDateFormatted.isNotEmpty ? data.selectedDateFormatted : 'Daily Schedule',
             style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
+          if (DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day)
+              .isBefore(DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day))) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.history_rounded, size: 15, color: Color(0xFF64748B)),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Past Date: Active consultation slots have concluded. Only current and upcoming slots can be booked.',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 6),
 
           // Timeline slots list
           if (data.timelineSlots.isEmpty) ...[
@@ -2012,11 +2034,13 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
   Widget _buildTimelineSlotItem(DoctorTimelineSlot slot) {
     Color dotColor = const Color(0xFF10B981);
     if (slot.slotType == 'Appointment') {
-      dotColor = const Color(0xFF2563EB);
+      dotColor = slot.isPast ? const Color(0xFF64748B) : const Color(0xFF2563EB);
     } else if (slot.slotType == 'Break') {
       dotColor = const Color(0xFFF59E0B);
     } else if (slot.slotType == 'Unavailable') {
       dotColor = const Color(0xFFEF4444);
+    } else if (slot.slotType == 'Past Slot' || slot.isPast) {
+      dotColor = const Color(0xFF94A3B8);
     }
 
     return IntrinsicHeight(
@@ -2061,7 +2085,30 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
   }
 
   Widget _buildSlotContentWidget(DoctorTimelineSlot slot) {
-    if (slot.slotType == 'Available Slot') {
+    if (slot.slotType == 'Past Slot' || (slot.isPast && slot.slotType != 'Appointment' && slot.slotType != 'Break' && slot.slotType != 'Unavailable')) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.history_toggle_off_rounded, size: 13, color: Color(0xFF94A3B8)),
+              SizedBox(width: 5),
+              Text(
+                'Past Slot (Concluded)',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF94A3B8)),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (slot.slotType == 'Available Slot') {
       return Align(
         alignment: Alignment.centerLeft,
         child: Container(
@@ -2071,9 +2118,9 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
             borderRadius: BorderRadius.circular(6),
             border: Border.all(color: const Color(0xFFA7F3D0)),
           ),
-          child: const Text(
-            'Available Slot',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF10B981)),
+          child: Text(
+            slot.isCurrent ? 'Available Now' : 'Available Slot',
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF10B981)),
           ),
         ),
       );
@@ -2244,7 +2291,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.02),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -2375,7 +2422,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.02),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -2504,7 +2551,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.02),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -2626,7 +2673,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.02),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -2807,7 +2854,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.02),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -2938,7 +2985,7 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.02),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),

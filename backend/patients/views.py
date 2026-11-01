@@ -1389,6 +1389,7 @@ class StaffDoctorScheduleView(APIView):
                 })
 
         # 2. Timeline Slot Generation for selected_date
+        now_dt = timezone.localtime()
         sel_dow = selected_date.weekday()
         wh_today = next((w for w in wh_records if w.day_of_week == sel_dow), None)
 
@@ -1418,6 +1419,20 @@ class StaffDoctorScheduleView(APIView):
                 e_time = nxt_dt.time()
                 t_range = f"{cur_dt.strftime('%I:%M %p')} - {nxt_dt.strftime('%I:%M %p')}"
 
+                # Strict Past Check:
+                # Slot has concluded if nxt_dt is earlier than now_dt
+                slot_naive_end = nxt_dt
+                # Handle timezone comparison
+                if timezone.is_aware(now_dt):
+                    slot_aware_end = timezone.make_aware(slot_naive_end)
+                    slot_aware_start = timezone.make_aware(cur_dt)
+                else:
+                    slot_aware_end = slot_naive_end
+                    slot_aware_start = cur_dt
+
+                is_past_slot = (slot_aware_end <= now_dt)
+                is_current_slot = (slot_aware_start <= now_dt < slot_aware_end)
+
                 # Check unavailabilities
                 unavail = unavails_selected.first()
                 # Check breaks
@@ -1431,6 +1446,7 @@ class StaffDoctorScheduleView(APIView):
                         'start_time': s_time.strftime('%H:%M'),
                         'end_time': e_time.strftime('%H:%M'),
                         'slot_type': 'Unavailable',
+                        'is_past': is_past_slot,
                         'reason': unavail.reason,
                     })
                 elif brk:
@@ -1440,6 +1456,7 @@ class StaffDoctorScheduleView(APIView):
                         'start_time': s_time.strftime('%H:%M'),
                         'end_time': e_time.strftime('%H:%M'),
                         'slot_type': 'Break',
+                        'is_past': is_past_slot,
                         'reason': brk.reason,
                     })
                 elif appt:
@@ -1449,48 +1466,73 @@ class StaffDoctorScheduleView(APIView):
                         'start_time': s_time.strftime('%H:%M'),
                         'end_time': e_time.strftime('%H:%M'),
                         'slot_type': 'Appointment',
+                        'is_past': is_past_slot,
                         'patient_name': p_name,
                         'token_no': f"#A-{appt.queue_token or appt.id}",
                         'appointment_id': appt.id,
                         'appointment_type': 'Follow-up' if (appt.follow_up_date or 'follow' in (appt.reason or '').lower()) else ('General Visit' if 'checkup' in (appt.reason or '').lower() else 'Consultation'),
-                        'status': 'Scheduled' if appt.status == 'upcoming' else appt.status.title(),
+                        'status': 'Completed' if is_past_slot and appt.status != 'cancelled' else ('Scheduled' if appt.status == 'upcoming' else appt.status.title()),
+                    })
+                elif is_past_slot:
+                    # In past time or past month/day, unbooked slots are PAST SLOTS, NOT available!
+                    timeline_slots.append({
+                        'time_range': t_range,
+                        'start_time': s_time.strftime('%H:%M'),
+                        'end_time': e_time.strftime('%H:%M'),
+                        'slot_type': 'Past Slot',
+                        'is_past': True,
                     })
                 else:
+                    # Current or upcoming slot
                     timeline_slots.append({
                         'time_range': t_range,
                         'start_time': s_time.strftime('%H:%M'),
                         'end_time': e_time.strftime('%H:%M'),
                         'slot_type': 'Available Slot',
+                        'is_past': False,
+                        'is_current': is_current_slot,
                     })
 
                 cur_dt = nxt_dt
 
-        # Summary calculations
+        # Summary calculations:
+        # Available slots ONLY count current and upcoming available slots!
         booked_slots_count = sum(1 for s in timeline_slots if s['slot_type'] == 'Appointment')
         available_slots_count = sum(1 for s in timeline_slots if s['slot_type'] == 'Available Slot')
         break_slots_count = sum(1 for s in timeline_slots if s['slot_type'] == 'Break')
-        unavailable_slots_count = sum(1 for s in timeline_slots if s['slot_type'] == 'Unavailable')
+        unavailable_slots_count = sum(1 for s in timeline_slots if s['slot_type'] in ['Unavailable', 'Past Slot'])
 
         today_appts_count = Appointment.objects.filter(doctor=doctor, appointment_date=today).exclude(status='cancelled').count()
 
-        avail_hours_val = max(0.0, (total_working_minutes - break_minutes) / 60.0)
+        # Available hours calculation:
         total_hours_val = total_working_minutes / 60.0
+        if selected_date < today:
+            avail_hours_val = 0.0
+            avail_hours_subtitle = "Day Passed"
+            avail_slots_subtitle = "Past Date"
+        elif selected_date == today:
+            avail_hours_val = round((available_slots_count * (wh_today.slot_duration or 30)) / 60.0, 1) if wh_today else 0.0
+            avail_hours_subtitle = f"Remaining today (out of {total_hours_val:.0f} hrs)" if total_hours_val > 0 else "Unavailable"
+            avail_slots_subtitle = "Remaining today"
+        else:
+            avail_hours_val = max(0.0, (total_working_minutes - break_minutes) / 60.0)
+            avail_hours_subtitle = f"Out of {total_hours_val:.0f} hrs" if total_hours_val > 0 else "Unavailable"
+            avail_slots_subtitle = f"For {selected_date.strftime('%d %b')}"
 
         summary = {
             'today_appointments': today_appts_count,
             'available_hours': f"{avail_hours_val:.1f} hrs" if avail_hours_val > 0 else "0 hrs",
-            'available_hours_subtitle': f"Out of {total_hours_val:.0f} hrs" if total_hours_val > 0 else "Unavailable",
+            'available_hours_subtitle': avail_hours_subtitle,
             'booked_slots': booked_slots_count,
             'available_slots': available_slots_count,
-            'available_slots_subtitle': 'Remaining today' if selected_date == today else f'For {selected_date.strftime("%d %b")}',
+            'available_slots_subtitle': avail_slots_subtitle,
         }
 
         # 3. Calendar Events for Month
         # Covers 42 days window around selected_date month
         first_of_month = selected_date.replace(day=1)
-        # 31 days ahead
         calendar_events = {}
-        for day_offset in range(35):
+        for day_offset in range(42):
             d = first_of_month + timedelta(days=day_offset)
             d_str = d.strftime('%Y-%m-%d')
             d_dow = d.weekday()
@@ -1504,11 +1546,21 @@ class StaffDoctorScheduleView(APIView):
             ).exists()
             has_booked = Appointment.objects.filter(doctor=doctor, appointment_date=d).exclude(status='cancelled').exists()
 
+            # Past check for calendar day:
+            # Past dates (< today) cannot have available slots!
+            # If today, available only if current time is before doctor's end_time
+            is_day_past = (d < today)
+            is_day_today = (d == today)
+            is_still_open_today = is_day_today and d_wh and (now_dt.time() < d_wh.end_time)
+
+            is_open_future = (d > today) and d_avail and not has_unavail
+            is_open_today = is_still_open_today and d_avail and not has_unavail
+
             calendar_events[d_str] = {
-                'has_available': d_avail and not has_unavail,
+                'has_available': is_open_future or is_open_today,
                 'has_booked': has_booked,
                 'has_break': has_break,
-                'has_unavailable': has_unavail or (not d_avail),
+                'has_unavailable': has_unavail or (not d_avail) or is_day_past,
             }
 
         # 4. Upcoming Appointments

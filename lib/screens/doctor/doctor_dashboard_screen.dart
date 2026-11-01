@@ -2490,8 +2490,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
       doctorId: _effectiveDoctorId,
       doctorName: _effectiveDoctorName,
       department: _effectiveDepartment,
-      onNavigateToTab: _onTabTapped,
-      onNavigateToDashboard: () => _onTabTapped(0),
+      onNavigateToTab: (tabIndex) => setState(() => _selectedIndex = tabIndex),
+      onNavigateToDashboard: () => setState(() => _selectedIndex = 0),
     );
   }
 
