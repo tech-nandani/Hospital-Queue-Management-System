@@ -13,6 +13,8 @@ class PatientRegisterSerializer(serializers.Serializer):
     date_of_birth = serializers.DateField(required=False, allow_null=True)
     gender = serializers.CharField(max_length=20, required=False, allow_blank=True)
     address = serializers.CharField(required=False, allow_blank=True)
+    blood_group = serializers.CharField(max_length=10, required=False, allow_blank=True)
+    chronic_conditions = serializers.CharField(required=False, allow_blank=True)
 
     def to_internal_value(self, data):
         data = data.copy() if hasattr(data, 'copy') else dict(data)
@@ -33,6 +35,8 @@ class PatientRegisterSerializer(serializers.Serializer):
         date_of_birth = validated_data.pop('date_of_birth', None)
         gender = validated_data.pop('gender', '')
         address = validated_data.pop('address', '')
+        blood_group = validated_data.pop('blood_group', '')
+        chronic_conditions = validated_data.pop('chronic_conditions', '')
         mobile = validated_data.pop('mobile', '')
         password = validated_data.pop('password')
         try:
@@ -51,6 +55,8 @@ class PatientRegisterSerializer(serializers.Serializer):
             date_of_birth=date_of_birth,
             gender=gender,
             address=address,
+            blood_group=blood_group,
+            chronic_conditions=chronic_conditions,
         )
         return user
 
@@ -61,10 +67,12 @@ class PatientProfileSerializer(serializers.ModelSerializer):
     date_of_birth = serializers.DateField(required=False, allow_null=True)
     gender = serializers.CharField(max_length=20, required=False, allow_blank=True)
     address = serializers.CharField(required=False, allow_blank=True)
+    blood_group = serializers.CharField(max_length=10, required=False, allow_blank=True)
+    chronic_conditions = serializers.CharField(required=False, allow_blank=True)
 
     class Meta:
         model = PatientProfile
-        fields = ['name', 'email', 'mobile', 'date_of_birth', 'gender', 'address', 'allergies']
+        fields = ['name', 'email', 'mobile', 'date_of_birth', 'gender', 'address', 'allergies', 'blood_group', 'chronic_conditions']
 
     def to_internal_value(self, data):
         data = data.copy() if hasattr(data, 'copy') else dict(data)
@@ -108,16 +116,25 @@ class AppointmentSerializer(serializers.ModelSerializer):
     patient_gender = serializers.SerializerMethodField()
     patient_age = serializers.SerializerMethodField()
     patient_dob = serializers.SerializerMethodField()
+    patient_address = serializers.SerializerMethodField()
+    patient_blood_group = serializers.SerializerMethodField()
+    patient_allergies = serializers.SerializerMethodField()
+    patient_chronic_conditions = serializers.SerializerMethodField()
 
     class Meta:
         model = Appointment
         fields = [
             'id', 'patient', 'patient_name', 'patient_email', 'patient_mobile',
-            'patient_gender', 'patient_age', 'patient_dob', 'doctor',
-            'doctor_details', 'department', 'appointment_date', 'appointment_time',
+            'patient_gender', 'patient_age', 'patient_dob', 'patient_address',
+            'patient_blood_group', 'patient_allergies', 'patient_chronic_conditions',
+            'doctor', 'doctor_details', 'department', 'appointment_date', 'appointment_time',
             'queue_token', 'estimated_wait_minutes', 'priority', 'reason',
             'hospital_name', 'status', 'diagnosis', 'clinical_notes',
             'prescription', 'treatment_advice', 'follow_up_date',
+            'symptoms', 'symptom_duration', 'symptom_severity',
+            'vital_bp', 'vital_pulse', 'vital_temp', 'vital_spo2', 'vital_weight', 'vital_height',
+            'additional_diagnosis', 'investigations', 'prescription_items', 'next_steps',
+            'follow_up_time', 'follow_up_notes', 'is_draft',
             'consultation_completed_at', 'created_at', 'updated_at',
         ]
         read_only_fields = ['patient', 'queue_token', 'estimated_wait_minutes']
@@ -148,6 +165,22 @@ class AppointmentSerializer(serializers.ModelSerializer):
                 (today.month, today.day) < (profile.date_of_birth.month, profile.date_of_birth.day)
             )
         return None
+
+    def get_patient_address(self, obj):
+        profile = getattr(obj.patient, 'patient_profile', None)
+        return profile.address if profile else ''
+
+    def get_patient_blood_group(self, obj):
+        profile = getattr(obj.patient, 'patient_profile', None)
+        return profile.blood_group if profile else ''
+
+    def get_patient_allergies(self, obj):
+        profile = getattr(obj.patient, 'patient_profile', None)
+        return profile.allergies if profile else ''
+
+    def get_patient_chronic_conditions(self, obj):
+        profile = getattr(obj.patient, 'patient_profile', None)
+        return profile.chronic_conditions if profile else ''
 
 
 class NotificationSerializer(serializers.ModelSerializer):

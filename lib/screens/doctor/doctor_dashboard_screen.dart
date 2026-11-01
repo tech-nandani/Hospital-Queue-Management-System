@@ -11,12 +11,17 @@ import '../../widgets/careflow_floating_ai.dart';
 import '../../widgets/doctor_sidebar.dart';
 import '../queue/doctor_today_queue_content.dart';
 import 'doctor_appointments_content.dart';
+import 'doctor_patients_content.dart';
+import 'doctor_consultation_content.dart';
+import 'doctor_medical_records_content.dart';
+import 'doctor_schedule_content.dart';
 
 class DoctorDashboardScreen extends StatefulWidget {
   final String? doctorName;
   final String? department;
   final int? doctorId;
   final int initialIndex;
+  final QueuePatient? initialPatient;
 
   const DoctorDashboardScreen({
     super.key,
@@ -24,6 +29,7 @@ class DoctorDashboardScreen extends StatefulWidget {
     this.department,
     this.doctorId,
     this.initialIndex = 0,
+    this.initialPatient,
   });
 
   @override
@@ -70,6 +76,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   void initState() {
     super.initState();
     _selectedIndex = widget.initialIndex;
+    if (widget.initialPatient != null) {
+      _selectedPatientForConsult = widget.initialPatient;
+    }
     _initDoctorContext();
     _queue.addListener(_onQueueChanged);
     _doctor.addListener(_onQueueChanged);
@@ -389,7 +398,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
               ),
               const SizedBox(height: 12),
               Text(_effectiveDoctorName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-              Text('$_effectiveDepartment • $_doctorSpecialty', style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+              Text('$_effectiveDepartment • $_doctorSpecialty • $_consultationHours', style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
               const SizedBox(height: 20),
               ListTile(
                 leading: const Icon(Icons.settings_outlined, color: Color(0xFF334155)),
@@ -2080,58 +2089,13 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   // ============================================================
 
   Widget _buildPatientsDirectoryView() {
-    // Unique patients aggregated across queue and appointments
-    final seenIds = <String>{};
-    final distinctPatients = <QueuePatient>[];
-    for (final p in [..._queue.patients, ..._allAppointments]) {
-      final key = p.phone.isNotEmpty ? p.phone : p.name;
-      if (!seenIds.contains(key)) {
-        seenIds.add(key);
-        distinctPatients.add(p);
-      }
-    }
-
-    final filtered = distinctPatients.where((p) {
-      if (_searchQuery.isEmpty) return true;
-      final q = _searchQuery.toLowerCase();
-      return p.name.toLowerCase().contains(q) || p.phone.contains(q) || p.reason.toLowerCase().contains(q);
-    }).toList();
-
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const Text('Patient Clinical Directory', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-        const Text('Search registered patients, view past visits, diagnoses, and medical histories', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
-        const SizedBox(height: 20),
-        if (filtered.isEmpty)
-          _buildEmptyState(
-            icon: Icons.people_outline_rounded,
-            title: 'No patient records found',
-            subtitle: 'Patients will appear once scheduled or registered with your department.',
-          )
-        else
-          ...filtered.map((p) => Card(
-                elevation: 0,
-                color: Colors.white,
-                margin: const EdgeInsets.only(bottom: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFE2E8F0))),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                  leading: CircleAvatar(
-                    backgroundColor: AppColors.secondaryLight,
-                    child: const Icon(Icons.person_rounded, color: AppColors.secondary),
-                  ),
-                  title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: Color(0xFF0F172A))),
-                  subtitle: Text('Mobile: ${p.phone.isEmpty ? "N/A" : p.phone} • Gender: ${p.gender} • Age: ${p.age}y\nLatest Symptom: ${p.reason}', style: const TextStyle(color: Color(0xFF64748B))),
-                  isThreeLine: true,
-                  trailing: OutlinedButton.icon(
-                    onPressed: () => _viewPatientDetailsDialog(p),
-                    icon: const Icon(Icons.folder_shared_outlined, size: 16),
-                    label: const Text('View Clinical History'),
-                  ),
-                ),
-              )),
-      ],
+    return DoctorPatientsContent(
+      doctorId: _effectiveDoctorId,
+      doctorName: _effectiveDoctorName,
+      department: _effectiveDepartment,
+      onStartConsultation: _startConsultationForPatient,
+      onNavigateToTab: (tabIndex) => setState(() => _selectedIndex = tabIndex),
+      onNavigateToDashboard: () => setState(() => _selectedIndex = 0),
     );
   }
 
@@ -2140,20 +2104,23 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   // ============================================================
 
   Widget _buildConsultationScreen() {
-    return _ConsultationScreenWidget(
+    return DoctorConsultationContent(
       patient: _selectedPatientForConsult ??
           _queue.patients.where((p) => p.status == 'In Consultation').firstOrNull ??
           _queue.patients.where((p) => p.status == 'Calling').firstOrNull ??
-          _queue.patients.where((p) => p.status == 'Waiting').firstOrNull,
-      availablePatients: _queue.patients.where((p) => p.status != 'Completed' && p.status != 'Cancelled').toList(),
+          _queue.patients.where((p) => p.status == 'Waiting').firstOrNull ??
+          _allAppointments.where((p) => p.status == 'In Consultation' || p.status == 'Waiting').firstOrNull,
+      availablePatients: _queue.patients.isNotEmpty ? _queue.patients : _allAppointments,
       onSelectPatient: (p) => setState(() => _selectedPatientForConsult = p),
       onComplete: (patientId) {
         setState(() {
           _selectedPatientForConsult = null;
-          _selectedIndex = 0; // Return to Dashboard
+          _selectedIndex = 1; // Return to Today's Queue
         });
         _refreshData();
       },
+      onCancel: () => setState(() => _selectedIndex = 0),
+      onNavigateToTab: (tabIndex) => setState(() => _selectedIndex = tabIndex),
     );
   }
 
@@ -2162,74 +2129,12 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   // ============================================================
 
   Widget _buildMedicalRecordsView() {
-    final completed = _allAppointments.where((p) => p.status == 'Completed').toList();
-    final filtered = completed.where((p) {
-      if (_searchQuery.isEmpty) return true;
-      final q = _searchQuery.toLowerCase();
-      return p.name.toLowerCase().contains(q) ||
-          (p.diagnosis != null && p.diagnosis!.toLowerCase().contains(q)) ||
-          p.token.toString().contains(q);
-    }).toList();
-
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const Text('Consultation Records & Medical History', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-        const Text('Archived clinical notes, diagnoses, and digital prescriptions recorded for your patients', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
-        const SizedBox(height: 20),
-        if (filtered.isEmpty)
-          _buildEmptyState(
-            icon: Icons.folder_open_rounded,
-            title: 'No completed consultations yet',
-            subtitle: 'Complete consultations from your queue to archive medical records here.',
-          )
-        else
-          ...filtered.map((p) => Card(
-                elevation: 0,
-                color: Colors.white,
-                margin: const EdgeInsets.only(bottom: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFE2E8F0))),
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          CircleAvatar(
-                            backgroundColor: AppColors.successLight,
-                            child: Text('#${p.token}', style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w800)),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Color(0xFF0F172A))),
-                                Text('${p.age}y • ${p.gender} • Token #${p.token} • ${p.time}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                              ],
-                            ),
-                          ),
-                          _buildStatusBadge('Completed'),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      const Divider(color: Color(0xFFE2E8F0)),
-                      const SizedBox(height: 8),
-                      Text('Primary Diagnosis: ${p.diagnosis?.isNotEmpty == true ? p.diagnosis! : "Clinical examination conducted"}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Color(0xFF0F172A))),
-                      const SizedBox(height: 4),
-                      Text('Clinical Notes: ${p.clinicalNotes?.isNotEmpty == true ? p.clinicalNotes! : "Patient stable. Follow-up advised if symptoms recur."}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                      const SizedBox(height: 6),
-                      Text('Prescription: ${p.prescription?.isNotEmpty == true ? p.prescription! : "Standard supportive medication"}', style: const TextStyle(fontSize: 12, color: Color(0xFF2563EB), fontWeight: FontWeight.w600)),
-                      if (p.treatmentAdvice != null && p.treatmentAdvice!.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text('Advice: ${p.treatmentAdvice}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF0F172A))),
-                      ],
-                    ],
-                  ),
-                ),
-              )),
-      ],
+    return DoctorMedicalRecordsContent(
+      doctorId: _effectiveDoctorId,
+      doctorName: _effectiveDoctorName,
+      department: _effectiveDepartment,
+      onNavigateToTab: (tabIndex) => setState(() => _selectedIndex = tabIndex),
+      onNavigateToDashboard: () => setState(() => _selectedIndex = 0),
     );
   }
 
@@ -2581,102 +2486,12 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   // ============================================================
 
   Widget _buildScheduleView() {
-    final todayAppointments = _queue.patients;
-
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const Text('Consultation Hours & Clinic Schedule', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-        const Text('Configure clinic availability, consultation windows, and monitor today’s patient time slots', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
-        const SizedBox(height: 20),
-
-        // CLINIC STATUS CARD
-        Card(
-          elevation: 0,
-          color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFE2E8F0))),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: _doctor.availability == 'Available' ? AppColors.successLight : AppColors.warningLight,
-                  child: Icon(Icons.access_time_rounded, color: _doctor.availability == 'Available' ? AppColors.success : AppColors.warning),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Clinic Operational Hours: $_consultationHours', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0F172A))),
-                      const SizedBox(height: 2),
-                      const Text('Standard Lunch & Clinical Break: 01:00 PM - 02:00 PM', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-                    ],
-                  ),
-                ),
-                Switch(
-                  value: _doctor.availability == 'Available',
-                  activeThumbColor: AppColors.success,
-                  onChanged: (val) async {
-                    final newStatus = val ? 'Available' : 'Busy';
-                    _doctor.setAvailability(newStatus);
-                    await PatientApiService.instance.toggleDoctorAvailability(_effectiveDoctorId, val);
-                    _fetchDoctorProfile();
-                  },
-                ),
-                const SizedBox(width: 8),
-                Text(_doctor.availability, style: TextStyle(fontWeight: FontWeight.w700, color: _doctor.availability == 'Available' ? AppColors.success : AppColors.warning)),
-              ],
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 20),
-
-        // TODAY'S TIMELINE SLOTS
-        const Text("Today's Patient Time Slot Schedule", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-        const SizedBox(height: 12),
-
-        if (todayAppointments.isEmpty)
-          _buildEmptyState(
-            icon: Icons.calendar_today_rounded,
-            title: 'No appointments scheduled for today',
-            subtitle: 'Appointments booked by reception or online will automatically appear on this timeline.',
-          )
-        else
-          ...todayAppointments.map((apt) => Card(
-                elevation: 0,
-                color: Colors.white,
-                margin: const EdgeInsets.only(bottom: 10),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E8F0))),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(8)),
-                        child: Text(apt.time, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF2563EB), fontSize: 12)),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('${apt.name} (Token #${apt.token})', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: Color(0xFF0F172A))),
-                            Text('Clinical Reason: ${apt.reason}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-                          ],
-                        ),
-                      ),
-                      _buildPriorityBadge(apt.priority),
-                      const SizedBox(width: 8),
-                      _buildStatusBadge(apt.status),
-                    ],
-                  ),
-                ),
-              )),
-      ],
+    return DoctorScheduleContent(
+      doctorId: _effectiveDoctorId,
+      doctorName: _effectiveDoctorName,
+      department: _effectiveDepartment,
+      onNavigateToTab: _onTabTapped,
+      onNavigateToDashboard: () => _onTabTapped(0),
     );
   }
 
@@ -2987,55 +2802,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   // BADGES & HELPERS
   // ============================================================
 
-  Widget _buildStatusBadge(String status) {
-    Color bg;
-    Color fg;
-    switch (status) {
-      case 'Completed':
-        bg = AppColors.successLight;
-        fg = AppColors.success;
-        break;
-      case 'In Consultation':
-        bg = AppColors.primaryLight;
-        fg = AppColors.primary;
-        break;
-      case 'Calling':
-        bg = AppColors.secondaryLight;
-        fg = AppColors.secondary;
-        break;
-      case 'No Show':
-      case 'Cancelled':
-        bg = AppColors.dangerLight;
-        fg = AppColors.danger;
-        break;
-      default:
-        bg = AppColors.warningLight;
-        fg = AppColors.warning;
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
-      child: Text(status, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
-    );
-  }
-
-  Widget _buildPriorityBadge(String priority) {
-    Color bg = AppColors.primaryLight;
-    Color fg = AppColors.primary;
-    if (priority == 'Emergency') {
-      bg = AppColors.emergencyLight;
-      fg = AppColors.emergency;
-    } else if (priority == 'High') {
-      bg = AppColors.warningLight;
-      fg = AppColors.warning;
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
-      child: Text(priority, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
-    );
-  }
-
   Widget _buildEmptyState({required IconData icon, required String title, required String subtitle}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 32),
@@ -3063,351 +2829,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   String _month(int m) {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return months[(m - 1) % 12];
-  }
-}
-
-// ============================================================
-// DEDICATED CONSULTATION WORKSPACE SUB-WIDGET
-// ============================================================
-
-class _ConsultationScreenWidget extends StatefulWidget {
-  final QueuePatient? patient;
-  final List<QueuePatient> availablePatients;
-  final ValueChanged<QueuePatient> onSelectPatient;
-  final ValueChanged<String> onComplete;
-
-  const _ConsultationScreenWidget({
-    required this.patient,
-    required this.availablePatients,
-    required this.onSelectPatient,
-    required this.onComplete,
-  });
-
-  @override
-  State<_ConsultationScreenWidget> createState() => _ConsultationScreenWidgetState();
-}
-
-class _ConsultationScreenWidgetState extends State<_ConsultationScreenWidget> {
-  final TextEditingController _symptomsCtrl = TextEditingController();
-  final TextEditingController _diagnosisCtrl = TextEditingController();
-  final TextEditingController _notesCtrl = TextEditingController();
-  final TextEditingController _rxCtrl = TextEditingController();
-  final TextEditingController _adviceCtrl = TextEditingController();
-  final TextEditingController _followUpCtrl = TextEditingController();
-  bool _isSaving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _populateFields();
-  }
-
-  @override
-  void didUpdateWidget(covariant _ConsultationScreenWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.patient?.id != widget.patient?.id) {
-      _populateFields();
-    }
-  }
-
-  void _populateFields() {
-    if (widget.patient != null) {
-      _symptomsCtrl.text = widget.patient!.reason;
-      _diagnosisCtrl.text = widget.patient!.diagnosis ?? '';
-      _notesCtrl.text = widget.patient!.clinicalNotes ?? '';
-      _rxCtrl.text = widget.patient!.prescription ?? '';
-      _adviceCtrl.text = widget.patient!.treatmentAdvice ?? '';
-      _followUpCtrl.text = widget.patient!.followUpDate ?? '';
-    }
-  }
-
-  @override
-  void dispose() {
-    _symptomsCtrl.dispose();
-    _diagnosisCtrl.dispose();
-    _notesCtrl.dispose();
-    _rxCtrl.dispose();
-    _adviceCtrl.dispose();
-    _followUpCtrl.dispose();
-    super.dispose();
-  }
-
-  void _saveOrComplete(bool complete) async {
-    if (widget.patient == null) return;
-    setState(() => _isSaving = true);
-
-    await QueueService.instance.completePatient(
-      widget.patient!.id,
-      diagnosis: _diagnosisCtrl.text,
-      symptoms: _symptomsCtrl.text,
-      clinicalNotes: _notesCtrl.text,
-      prescription: _rxCtrl.text,
-      treatmentAdvice: _adviceCtrl.text,
-      followUpDate: _followUpCtrl.text,
-    );
-
-    if (!mounted) return;
-    setState(() => _isSaving = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(complete ? 'Consultation completed for ${widget.patient!.name}. Queue updated to Completed.' : 'Consultation notes saved successfully.'),
-        backgroundColor: AppColors.success,
-      ),
-    );
-
-    if (complete) {
-      widget.onComplete(widget.patient!.id);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (widget.patient == null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: const BoxDecoration(
-                color: Color(0xFFEFF6FF),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.medical_services_outlined, size: 48, color: Color(0xFF2563EB)),
-            ),
-            const SizedBox(height: 18),
-            const Text('No Patient Selected for Consultation', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-            const SizedBox(height: 6),
-            const Text('Select a waiting patient from Today\'s Queue or click "Call Next" to begin examination.', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: () => QueueService.instance.callNextPatient(),
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              icon: const Icon(Icons.campaign_rounded),
-              label: const Text('Call Next Patient in Queue'),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final p = widget.patient!;
-
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        // PATIENT SELECTOR IF MULTIPLE WAITING
-        if (widget.availablePatients.length > 1)
-          Container(
-            margin: const EdgeInsets.only(bottom: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE2E8F0))),
-            child: Row(
-              children: [
-                const Text('Switch Patient:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: DropdownButton<QueuePatient>(
-                    value: p,
-                    isExpanded: true,
-                    underline: const SizedBox(),
-                    items: widget.availablePatients.map((pat) => DropdownMenuItem(
-                      value: pat,
-                      child: Text('${pat.name} (Token #${pat.token}) - ${pat.status}', style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A))),
-                    )).toList(),
-                    onChanged: (pat) {
-                      if (pat != null) widget.onSelectPatient(pat);
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-        // PATIENT SUMMARY CARD
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: const Color(0xFFEFF6FF),
-                child: Text('#${p.token}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF2563EB))),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(10)),
-                          child: Text(p.status, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF2563EB))),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text('Age: ${p.age} yrs • Gender: ${p.gender} • Mobile: ${p.phone.isEmpty ? "N/A" : p.phone} • Dept: ${p.department}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                    const SizedBox(height: 2),
-                    Text('Reported Symptoms: ${p.reason}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 20),
-
-        // CLINICAL INPUTS
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Clinical Examination & Diagnosis', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _diagnosisCtrl,
-                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13.5),
-                decoration: InputDecoration(
-                  labelText: 'Primary Diagnosis *',
-                  hintText: 'e.g. Acute Bronchitis / Viral Fever',
-                  filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _symptomsCtrl,
-                maxLines: 2,
-                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13.5),
-                decoration: InputDecoration(
-                  labelText: 'Symptoms & Clinical Findings',
-                  hintText: 'Cough for 3 days, mild fever, throat irritation...',
-                  filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _notesCtrl,
-                maxLines: 3,
-                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13.5),
-                decoration: InputDecoration(
-                  labelText: 'Doctor Clinical Notes',
-                  hintText: 'Chest clear, normal breathing rate, no immediate wheezing...',
-                  filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                ),
-              ),
-              const SizedBox(height: 20),
-              const Text('Prescription & Treatment Advice', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _rxCtrl,
-                maxLines: 3,
-                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13.5),
-                decoration: InputDecoration(
-                  labelText: 'Prescription (Medicines, Dosage, Frequency, Duration) *',
-                  hintText: '1. Tab Paracetamol 650mg - 1-0-1 after meals (3 days)\n2. Tab Cetirizine 10mg - 0-0-1 at bedtime (5 days)',
-                  filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _adviceCtrl,
-                maxLines: 2,
-                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13.5),
-                decoration: InputDecoration(
-                  labelText: 'Lifestyle & Dietary Advice',
-                  hintText: 'Drink warm water, adequate rest, avoid cold beverages...',
-                  filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _followUpCtrl,
-                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13.5),
-                decoration: InputDecoration(
-                  labelText: 'Follow-up Date / Review',
-                  hintText: 'e.g. In 5 days or if symptoms worsen',
-                  filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _isSaving ? null : () => _saveOrComplete(false),
-                    icon: const Icon(Icons.save_outlined),
-                    label: const Text('Save Consultation'),
-                  ),
-                  const SizedBox(width: 14),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.success,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                    ),
-                    onPressed: _isSaving ? null : () => _saveOrComplete(true),
-                    icon: const Icon(Icons.check_circle_rounded),
-                    label: const Text('Complete Consultation', style: TextStyle(fontWeight: FontWeight.w800)),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
   }
 }
 

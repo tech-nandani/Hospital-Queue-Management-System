@@ -24,6 +24,24 @@ class QueuePatient {
   String? treatmentAdvice;
   String? followUpDate;
 
+  // Detailed consultation clinical fields
+  String? symptoms;
+  String? symptomDuration;
+  String? symptomSeverity;
+  String? vitalBp;
+  String? vitalPulse;
+  String? vitalTemp;
+  String? vitalSpo2;
+  String? vitalWeight;
+  String? vitalHeight;
+  String? additionalDiagnosis;
+  String? investigations;
+  String? prescriptionItems;
+  String? nextSteps;
+  String? followUpTime;
+  String? followUpNotes;
+  bool isDraft;
+
   QueuePatient({
     required this.id,
     required this.token,
@@ -48,6 +66,22 @@ class QueuePatient {
     this.prescription,
     this.treatmentAdvice,
     this.followUpDate,
+    this.symptoms,
+    this.symptomDuration,
+    this.symptomSeverity,
+    this.vitalBp,
+    this.vitalPulse,
+    this.vitalTemp,
+    this.vitalSpo2,
+    this.vitalWeight,
+    this.vitalHeight,
+    this.additionalDiagnosis,
+    this.investigations,
+    this.prescriptionItems,
+    this.nextSteps,
+    this.followUpTime,
+    this.followUpNotes,
+    this.isDraft = false,
   });
 
   factory QueuePatient.fromJson(Map<String, dynamic> json) {
@@ -118,6 +152,22 @@ class QueuePatient {
       prescription: json['prescription'] as String?,
       treatmentAdvice: json['treatment_advice'] as String?,
       followUpDate: json['follow_up_date'] as String?,
+      symptoms: json['symptoms'] as String?,
+      symptomDuration: json['symptom_duration'] as String?,
+      symptomSeverity: json['symptom_severity'] as String?,
+      vitalBp: json['vital_bp'] as String?,
+      vitalPulse: json['vital_pulse'] as String?,
+      vitalTemp: json['vital_temp'] as String?,
+      vitalSpo2: json['vital_spo2'] as String?,
+      vitalWeight: json['vital_weight'] as String?,
+      vitalHeight: json['vital_height'] as String?,
+      additionalDiagnosis: json['additional_diagnosis'] as String?,
+      investigations: json['investigations'] as String?,
+      prescriptionItems: json['prescription_items'] as String?,
+      nextSteps: json['next_steps'] as String?,
+      followUpTime: json['follow_up_time'] as String?,
+      followUpNotes: json['follow_up_notes'] as String?,
+      isDraft: json['is_draft'] as bool? ?? false,
     );
   }
 
@@ -143,5 +193,21 @@ class QueuePatient {
     'prescription': prescription,
     'treatment_advice': treatmentAdvice,
     'follow_up_date': followUpDate,
+    'symptoms': symptoms,
+    'symptom_duration': symptomDuration,
+    'symptom_severity': symptomSeverity,
+    'vital_bp': vitalBp,
+    'vital_pulse': vitalPulse,
+    'vital_temp': vitalTemp,
+    'vital_spo2': vitalSpo2,
+    'vital_weight': vitalWeight,
+    'vital_height': vitalHeight,
+    'additional_diagnosis': additionalDiagnosis,
+    'investigations': investigations,
+    'prescription_items': prescriptionItems,
+    'next_steps': nextSteps,
+    'follow_up_time': followUpTime,
+    'follow_up_notes': followUpNotes,
+    'is_draft': isDraft,
   };
 }

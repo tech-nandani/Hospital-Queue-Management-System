@@ -228,10 +228,28 @@ class PatientApiService {
     return _decode(response);
   }
 
+  Future<Map<String, dynamic>> aiChat({
+    required String message,
+    List<Map<String, dynamic>>? history,
+    String? token,
+    int? patientId,
+    int? doctorId,
+  }) {
+    return chatWithAI(
+      message: message,
+      history: history,
+      token: token,
+      patientId: patientId,
+      doctorId: doctorId,
+    );
+  }
+
   Future<Map<String, dynamic>> chatWithAI({
     required String message,
     List<Map<String, dynamic>>? history,
     String? token,
+    int? patientId,
+    int? doctorId,
   }) async {
     final headers = <String, String>{'Content-Type': 'application/json'};
     if (token != null) {
@@ -242,6 +260,12 @@ class PatientApiService {
     };
     if (history != null) {
       payload['history'] = history;
+    }
+    if (patientId != null) {
+      payload['patient_id'] = patientId;
+    }
+    if (doctorId != null) {
+      payload['doctor_id'] = doctorId;
     }
     final response = await http.post(
       Uri.parse('$baseUrl/ai/chat/'),
@@ -439,22 +463,114 @@ class PatientApiService {
     return _decode(response);
   }
 
-  Future<Map<String, dynamic>> completeConsultation(
+  Future<Map<String, dynamic>> getConsultationContext(int appointmentId) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/appointments/$appointmentId/consultation_context/'),
+      headers: {'Content-Type': 'application/json'},
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> saveConsultationDraft(
     int appointmentId, {
     String? diagnosis,
+    String? additionalDiagnosis,
     String? symptoms,
+    String? symptomDuration,
+    String? symptomSeverity,
+    String? vitalBp,
+    String? vitalPulse,
+    String? vitalTemp,
+    String? vitalSpo2,
+    String? vitalWeight,
+    String? vitalHeight,
     String? clinicalNotes,
     String? prescription,
+    String? prescriptionItems,
     String? treatmentAdvice,
+    String? investigations,
+    String? nextSteps,
     String? followUpDate,
+    String? followUpTime,
+    String? followUpNotes,
   }) async {
     final payload = <String, dynamic>{};
     if (diagnosis != null) payload['diagnosis'] = diagnosis;
+    if (additionalDiagnosis != null) payload['additional_diagnosis'] = additionalDiagnosis;
     if (symptoms != null) payload['symptoms'] = symptoms;
+    if (symptomDuration != null) payload['symptom_duration'] = symptomDuration;
+    if (symptomSeverity != null) payload['symptom_severity'] = symptomSeverity;
+    if (vitalBp != null) payload['vital_bp'] = vitalBp;
+    if (vitalPulse != null) payload['vital_pulse'] = vitalPulse;
+    if (vitalTemp != null) payload['vital_temp'] = vitalTemp;
+    if (vitalSpo2 != null) payload['vital_spo2'] = vitalSpo2;
+    if (vitalWeight != null) payload['vital_weight'] = vitalWeight;
+    if (vitalHeight != null) payload['vital_height'] = vitalHeight;
     if (clinicalNotes != null) payload['clinical_notes'] = clinicalNotes;
     if (prescription != null) payload['prescription'] = prescription;
+    if (prescriptionItems != null) payload['prescription_items'] = prescriptionItems;
     if (treatmentAdvice != null) payload['treatment_advice'] = treatmentAdvice;
+    if (investigations != null) payload['investigations'] = investigations;
+    if (nextSteps != null) payload['next_steps'] = nextSteps;
     if (followUpDate != null) payload['follow_up_date'] = followUpDate;
+    if (followUpTime != null) payload['follow_up_time'] = followUpTime;
+    if (followUpNotes != null) payload['follow_up_notes'] = followUpNotes;
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/appointments/$appointmentId/save_draft/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(payload),
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> completeConsultation(
+    int appointmentId, {
+    String? diagnosis,
+    String? additionalDiagnosis,
+    String? symptoms,
+    String? symptomDuration,
+    String? symptomSeverity,
+    String? vitalBp,
+    String? vitalPulse,
+    String? vitalTemp,
+    String? vitalSpo2,
+    String? vitalWeight,
+    String? vitalHeight,
+    String? clinicalNotes,
+    String? prescription,
+    String? prescriptionItems,
+    String? treatmentAdvice,
+    String? investigations,
+    String? nextSteps,
+    String? followUpDate,
+    String? followUpTime,
+    String? followUpNotes,
+    bool scheduleFollowupAppointment = false,
+  }) async {
+    final payload = <String, dynamic>{
+      'schedule_followup_appointment': scheduleFollowupAppointment,
+    };
+    if (diagnosis != null) payload['diagnosis'] = diagnosis;
+    if (additionalDiagnosis != null) payload['additional_diagnosis'] = additionalDiagnosis;
+    if (symptoms != null) payload['symptoms'] = symptoms;
+    if (symptomDuration != null) payload['symptom_duration'] = symptomDuration;
+    if (symptomSeverity != null) payload['symptom_severity'] = symptomSeverity;
+    if (vitalBp != null) payload['vital_bp'] = vitalBp;
+    if (vitalPulse != null) payload['vital_pulse'] = vitalPulse;
+    if (vitalTemp != null) payload['vital_temp'] = vitalTemp;
+    if (vitalSpo2 != null) payload['vital_spo2'] = vitalSpo2;
+    if (vitalWeight != null) payload['vital_weight'] = vitalWeight;
+    if (vitalHeight != null) payload['vital_height'] = vitalHeight;
+    if (clinicalNotes != null) payload['clinical_notes'] = clinicalNotes;
+    if (prescription != null) payload['prescription'] = prescription;
+    if (prescriptionItems != null) payload['prescription_items'] = prescriptionItems;
+    if (treatmentAdvice != null) payload['treatment_advice'] = treatmentAdvice;
+    if (investigations != null) payload['investigations'] = investigations;
+    if (nextSteps != null) payload['next_steps'] = nextSteps;
+    if (followUpDate != null) payload['follow_up_date'] = followUpDate;
+    if (followUpTime != null) payload['follow_up_time'] = followUpTime;
+    if (followUpNotes != null) payload['follow_up_notes'] = followUpNotes;
 
     final response = await http.post(
       Uri.parse('$baseUrl/appointments/$appointmentId/complete_consultation/'),
@@ -484,6 +600,236 @@ class PatientApiService {
     final response = await http.post(
       Uri.parse('$baseUrl/appointments/$appointmentId/cancel/'),
       headers: {'Content-Type': 'application/json'},
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> getDoctorPatients({
+    int? doctorId,
+    String? search,
+    String? gender,
+    String? ageGroup,
+    String? status,
+    String? department,
+    String? patientType,
+    int page = 1,
+    int pageSize = 10,
+  }) async {
+    final params = <String>[
+      'page=$page',
+      'page_size=$pageSize',
+    ];
+    if (doctorId != null) params.add('doctor_id=$doctorId');
+    if (search != null && search.trim().isNotEmpty) {
+      params.add('search=${Uri.encodeComponent(search.trim())}');
+    }
+    if (gender != null && gender.isNotEmpty && gender != 'All' && gender != 'All Genders') {
+      params.add('gender=${Uri.encodeComponent(gender)}');
+    }
+    if (ageGroup != null && ageGroup.isNotEmpty && ageGroup != 'All' && ageGroup != 'All Age Groups') {
+      params.add('age_group=${Uri.encodeComponent(ageGroup)}');
+    }
+    if (status != null && status.isNotEmpty && status != 'All' && status != 'All Statuses') {
+      params.add('status=${Uri.encodeComponent(status)}');
+    }
+    if (department != null && department.isNotEmpty && department != 'All Departments') {
+      params.add('department=${Uri.encodeComponent(department)}');
+    }
+    if (patientType != null && patientType.isNotEmpty && patientType != 'All' && patientType != 'All Patient Types') {
+      params.add('patient_type=${Uri.encodeComponent(patientType)}');
+    }
+    final query = params.isNotEmpty ? '?${params.join('&')}' : '';
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/staff/doctor-patients/$query'),
+      headers: {'Content-Type': 'application/json'},
+    );
+    final data = _decode(response);
+    return data;
+  }
+
+  Future<Map<String, dynamic>> addFollowUpAppointment({
+    required int patientId,
+    required int doctorId,
+    required String date,
+    required String time,
+    String? reason,
+  }) async {
+    final payload = <String, dynamic>{
+      'patient_id': patientId,
+      'doctor_id': doctorId,
+      'date': date,
+      'time': time,
+      'reason': reason ?? 'Follow-up consultation',
+    };
+    final response = await http.post(
+      Uri.parse('$baseUrl/staff/doctor-patients/add-follow-up/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(payload),
+    );
+    return _decode(response);
+  }
+
+
+  Future<Map<String, dynamic>> getMedicalRecords({
+    int? doctorId,
+    int? filterDoctorId,
+    String? search,
+    String? dateRange,
+    String? startDate,
+    String? endDate,
+    String? department,
+    String? recordType,
+    String? status,
+    int? selectedRecordId,
+    int? selectedPatientId,
+    int page = 1,
+    int pageSize = 10,
+  }) async {
+    final params = <String>[
+      'page=$page',
+      'page_size=$pageSize',
+    ];
+    if (doctorId != null) params.add('doctor_id=$doctorId');
+    if (filterDoctorId != null) params.add('filter_doctor_id=$filterDoctorId');
+    if (search != null && search.trim().isNotEmpty) {
+      params.add('search=${Uri.encodeComponent(search.trim())}');
+    }
+    if (dateRange != null && dateRange.isNotEmpty && dateRange != 'All') {
+      params.add('date_range=${Uri.encodeComponent(dateRange)}');
+    }
+    if (startDate != null && startDate.isNotEmpty) {
+      params.add('start_date=${Uri.encodeComponent(startDate)}');
+    }
+    if (endDate != null && endDate.isNotEmpty) {
+      params.add('end_date=${Uri.encodeComponent(endDate)}');
+    }
+    if (department != null && department.isNotEmpty && department != 'All' && department != 'All Departments') {
+      params.add('department=${Uri.encodeComponent(department)}');
+    }
+    if (recordType != null && recordType.isNotEmpty && recordType != 'All' && recordType != 'All Record Types') {
+      params.add('record_type=${Uri.encodeComponent(recordType)}');
+    }
+    if (status != null && status.isNotEmpty && status != 'All' && status != 'All Statuses') {
+      params.add('status=${Uri.encodeComponent(status)}');
+    }
+    if (selectedRecordId != null) {
+      params.add('selected_record_id=$selectedRecordId');
+    }
+    if (selectedPatientId != null) {
+      params.add('selected_patient_id=$selectedPatientId');
+    }
+    final query = params.isNotEmpty ? '?${params.join('&')}' : '';
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/staff/medical-records/$query'),
+      headers: {'Content-Type': 'application/json'},
+    );
+    return _decode(response);
+  }
+
+    Future<Map<String, dynamic>> getDoctorSchedule({
+    int? doctorId,
+    String? date,
+  }) async {
+    final params = <String>[];
+    if (doctorId != null) {
+      params.add('doctor_id=$doctorId');
+    }
+    if (date != null && date.isNotEmpty) {
+      params.add('date=${Uri.encodeComponent(date)}');
+    }
+    final query = params.isNotEmpty ? '?${params.join('&')}' : '';
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/staff/doctor-schedule/$query'),
+      headers: {'Content-Type': 'application/json'},
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> setDoctorWorkingHours({
+    required int doctorId,
+    required List<Map<String, dynamic>> workingHours,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/staff/doctor-schedule/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'action': 'set_working_hours',
+        'doctor_id': doctorId,
+        'working_hours': workingHours,
+      }),
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> addDoctorBreak({
+    required int doctorId,
+    String? date,
+    int? dayOfWeek,
+    required String startTime,
+    required String endTime,
+    required String reason,
+    bool isRecurring = false,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/staff/doctor-schedule/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'action': 'add_break',
+        'doctor_id': doctorId,
+        'date': date,
+        'day_of_week': dayOfWeek,
+        'start_time': startTime,
+        'end_time': endTime,
+        'reason': reason,
+        'is_recurring': isRecurring,
+      }),
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> markDoctorUnavailable({
+    required int doctorId,
+    required String startDate,
+    String? endDate,
+    required String reason,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/staff/doctor-schedule/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'action': 'mark_unavailable',
+        'doctor_id': doctorId,
+        'start_date': startDate,
+        'end_date': endDate ?? startDate,
+        'reason': reason,
+      }),
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> addDoctorAvailability({
+    required int doctorId,
+    String? date,
+    int? dayOfWeek,
+    required String startTime,
+    required String endTime,
+    int slotDuration = 30,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/staff/doctor-schedule/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'action': 'add_availability',
+        'doctor_id': doctorId,
+        'date': date,
+        'day_of_week': dayOfWeek,
+        'start_time': startTime,
+        'end_time': endTime,
+        'slot_duration': slotDuration,
+      }),
     );
     return _decode(response);
   }

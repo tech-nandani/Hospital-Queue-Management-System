@@ -1,3 +1,4 @@
+import datetime
 from django.contrib.auth.models import User
 from django.db import models
 
@@ -9,6 +10,8 @@ class PatientProfile(models.Model):
     gender = models.CharField(max_length=20, blank=True)
     address = models.TextField(blank=True, default='')
     allergies = models.TextField(blank=True)
+    blood_group = models.CharField(max_length=10, blank=True, default='')
+    chronic_conditions = models.TextField(blank=True, default='')
 
     def __str__(self):
         return self.user.get_full_name() or self.user.username
@@ -79,6 +82,25 @@ class Appointment(models.Model):
     treatment_advice = models.TextField(blank=True, default='')
     follow_up_date = models.DateField(null=True, blank=True)
     consultation_completed_at = models.DateTimeField(null=True, blank=True)
+
+    # Detailed Clinical Consultation Fields
+    symptoms = models.TextField(blank=True, default='')
+    symptom_duration = models.CharField(max_length=100, blank=True, default='')
+    symptom_severity = models.CharField(max_length=50, blank=True, default='')
+    vital_bp = models.CharField(max_length=50, blank=True, default='')
+    vital_pulse = models.CharField(max_length=50, blank=True, default='')
+    vital_temp = models.CharField(max_length=50, blank=True, default='')
+    vital_spo2 = models.CharField(max_length=50, blank=True, default='')
+    vital_weight = models.CharField(max_length=50, blank=True, default='')
+    vital_height = models.CharField(max_length=50, blank=True, default='')
+    additional_diagnosis = models.TextField(blank=True, default='')
+    investigations = models.TextField(blank=True, default='')
+    prescription_items = models.TextField(blank=True, default='')
+    next_steps = models.TextField(blank=True, default='')
+    follow_up_time = models.CharField(max_length=50, blank=True, default='')
+    follow_up_notes = models.TextField(blank=True, default='')
+    is_draft = models.BooleanField(default=False)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -95,3 +117,77 @@ class Notification(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+
+
+class DoctorWorkingHour(models.Model):
+    DAYS_OF_WEEK = [
+        (0, 'Monday'),
+        (1, 'Tuesday'),
+        (2, 'Wednesday'),
+        (3, 'Thursday'),
+        (4, 'Friday'),
+        (5, 'Saturday'),
+        (6, 'Sunday'),
+    ]
+    doctor = models.ForeignKey(DoctorProfile, on_delete=models.CASCADE, related_name='working_hours')
+    day_of_week = models.IntegerField(choices=DAYS_OF_WEEK)
+    is_available = models.BooleanField(default=True)
+    start_time = models.TimeField(default=datetime.time(9, 0))
+    end_time = models.TimeField(default=datetime.time(17, 0))
+    slot_duration = models.IntegerField(default=30)  # minutes
+    buffer_time = models.IntegerField(default=0)  # minutes
+
+    class Meta:
+        unique_together = ('doctor', 'day_of_week')
+        ordering = ['day_of_week']
+
+    def __str__(self):
+        day_name = dict(self.DAYS_OF_WEEK).get(self.day_of_week, 'Day')
+        status = f"{self.start_time.strftime('%I:%M %p')} - {self.end_time.strftime('%I:%M %p')}" if self.is_available else "Unavailable"
+        return f"{self.doctor.user.username} - {day_name}: {status}"
+
+
+class DoctorBreak(models.Model):
+    doctor = models.ForeignKey(DoctorProfile, on_delete=models.CASCADE, related_name='breaks')
+    date = models.DateField(null=True, blank=True)  # specific date or recurring if null
+    day_of_week = models.IntegerField(null=True, blank=True)  # 0=Monday, if recurring
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    reason = models.CharField(max_length=100, default='Lunch Break')
+    is_recurring = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-date', 'start_time']
+
+    def __str__(self):
+        return f"{self.doctor.user.username} - Break: {self.reason} ({self.start_time.strftime('%I:%M %p')} - {self.end_time.strftime('%I:%M %p')})"
+
+
+class DoctorUnavailable(models.Model):
+    doctor = models.ForeignKey(DoctorProfile, on_delete=models.CASCADE, related_name='unavailabilities')
+    start_date = models.DateField()
+    end_date = models.DateField()
+    start_time = models.TimeField(null=True, blank=True)
+    end_time = models.TimeField(null=True, blank=True)
+    reason = models.CharField(max_length=160, default='Personal Leave')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-start_date', '-start_time']
+
+    def __str__(self):
+        return f"{self.doctor.user.username} - Unavailable: {self.reason} ({self.start_date} to {self.end_date})"
+
+
+class DoctorScheduleChange(models.Model):
+    doctor = models.ForeignKey(DoctorProfile, on_delete=models.CASCADE, related_name='schedule_changes')
+    change_type = models.CharField(max_length=50)  # 'Working Hours', 'Break', 'Unavailable', 'Availability'
+    details = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.doctor.user.username} - {self.change_type}: {self.details}"

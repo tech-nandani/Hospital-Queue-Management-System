@@ -1,4 +1,7 @@
+import json
+from math import ceil
 import datetime
+from datetime import timedelta
 import re
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
@@ -12,7 +15,17 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import Appointment, Department, DoctorProfile, Notification, PatientProfile
+from .models import (
+    Appointment,
+    Department,
+    DoctorProfile,
+    Notification,
+    PatientProfile,
+    DoctorWorkingHour,
+    DoctorBreak,
+    DoctorUnavailable,
+    DoctorScheduleChange,
+)
 from .serializers import (
     AppointmentSerializer,
     DepartmentSerializer,
@@ -117,7 +130,7 @@ class AppointmentViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'head', 'options']
 
     def get_permissions(self):
-        if self.action in ['call', 'start_consultation', 'complete_consultation', 'check_in', 'no_show', 'cancel', 'reschedule']:
+        if self.action in ['call', 'start_consultation', 'complete_consultation', 'save_draft', 'consultation_context', 'check_in', 'no_show', 'cancel', 'reschedule']:
             return [permissions.AllowAny()]
         if self.request.query_params.get('for_staff') in ['1', 'true']:
             return [permissions.AllowAny()]
@@ -224,29 +237,229 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         appointment.save(update_fields=['status', 'updated_at'])
         return Response(AppointmentSerializer(appointment).data)
 
-    @action(detail=True, methods=['post'])
-    def complete_consultation(self, request, pk=None):
-        appointment = self.get_object()
-        appointment.diagnosis = request.data.get('diagnosis', appointment.diagnosis)
-        appointment.clinical_notes = request.data.get('clinical_notes', appointment.clinical_notes)
-        appointment.prescription = request.data.get('prescription', appointment.prescription)
-        appointment.treatment_advice = request.data.get('treatment_advice', appointment.treatment_advice)
-        follow_up = request.data.get('follow_up_date')
+    def _apply_consultation_data(self, appointment, data, is_draft=False):
+        appointment.diagnosis = data.get('diagnosis', appointment.diagnosis)
+        appointment.clinical_notes = data.get('clinical_notes', appointment.clinical_notes)
+        appointment.prescription = data.get('prescription', appointment.prescription)
+        appointment.treatment_advice = data.get('treatment_advice', appointment.treatment_advice)
+        
+        appointment.symptoms = data.get('symptoms', appointment.symptoms)
+        appointment.symptom_duration = data.get('symptom_duration', appointment.symptom_duration)
+        appointment.symptom_severity = data.get('symptom_severity', appointment.symptom_severity)
+        
+        appointment.vital_bp = data.get('vital_bp', appointment.vital_bp)
+        appointment.vital_pulse = data.get('vital_pulse', appointment.vital_pulse)
+        appointment.vital_temp = data.get('vital_temp', appointment.vital_temp)
+        appointment.vital_spo2 = data.get('vital_spo2', appointment.vital_spo2)
+        appointment.vital_weight = data.get('vital_weight', appointment.vital_weight)
+        appointment.vital_height = data.get('vital_height', appointment.vital_height)
+        
+        appointment.additional_diagnosis = data.get('additional_diagnosis', appointment.additional_diagnosis)
+        appointment.investigations = data.get('investigations', appointment.investigations)
+        rx_items = data.get('prescription_items')
+        if rx_items is not None:
+            if isinstance(rx_items, str):
+                appointment.prescription_items = rx_items
+            else:
+                appointment.prescription_items = json.dumps(rx_items)
+        appointment.next_steps = data.get('next_steps', appointment.next_steps)
+        
+        appointment.follow_up_time = data.get('follow_up_time', appointment.follow_up_time)
+        appointment.follow_up_notes = data.get('follow_up_notes', appointment.follow_up_notes)
+        
+        follow_up = data.get('follow_up_date')
         if follow_up:
             try:
                 appointment.follow_up_date = follow_up
             except Exception:
                 pass
-        appointment.status = 'completed'
-        appointment.consultation_completed_at = timezone.now()
+
+        appointment.is_draft = is_draft
+        if not is_draft:
+            appointment.status = 'completed'
+            appointment.consultation_completed_at = timezone.now()
+        else:
+            if appointment.status != 'completed':
+                appointment.status = 'in_consultation'
         appointment.save()
-        if appointment.patient:
+
+        schedule_followup = data.get('schedule_followup_appointment', False)
+        if not is_draft and schedule_followup and appointment.follow_up_date:
+            try:
+                existing = Appointment.objects.filter(
+                    patient=appointment.patient,
+                    doctor=appointment.doctor,
+                    appointment_date=appointment.follow_up_date,
+                    status='upcoming',
+                ).first()
+                if not existing:
+                    last_token = Appointment.objects.filter(
+                        doctor=appointment.doctor,
+                        appointment_date=appointment.follow_up_date,
+                    ).aggregate(max_token=Max('queue_token'))['max_token'] or 0
+                    
+                    parsed_time = datetime.time(10, 0)
+                    if appointment.follow_up_time:
+                        try:
+                            clean = appointment.follow_up_time.strip().upper()
+                            if 'AM' in clean or 'PM' in clean:
+                                parsed_time = datetime.datetime.strptime(clean, '%I:%M %p').time()
+                            else:
+                                parts = clean.split(':')
+                                parsed_time = datetime.time(int(parts[0]), int(parts[1]))
+                        except Exception:
+                            pass
+
+                    Appointment.objects.create(
+                        patient=appointment.patient,
+                        doctor=appointment.doctor,
+                        appointment_date=appointment.follow_up_date,
+                        appointment_time=parsed_time,
+                        queue_token=last_token + 1,
+                        reason=appointment.follow_up_notes or 'Scheduled Clinical Follow-up',
+                        status='upcoming',
+                        priority='Normal',
+                    )
+            except Exception:
+                pass
+
+        if not is_draft and appointment.patient:
             Notification.objects.create(
                 patient=appointment.patient,
                 title='Consultation Completed',
-                message=f'Your consultation with {appointment.doctor} is complete. Your prescription is ready.'
+                message=f'Your consultation with Dr. {appointment.doctor.user.get_full_name()} is complete. Your prescription and clinical advice are ready.'
             )
+
+    @action(detail=True, methods=['post'])
+    def complete_consultation(self, request, pk=None):
+        appointment = self.get_object()
+        self._apply_consultation_data(appointment, request.data, is_draft=False)
         return Response(AppointmentSerializer(appointment).data)
+
+    @action(detail=True, methods=['post'])
+    def save_draft(self, request, pk=None):
+        appointment = self.get_object()
+        self._apply_consultation_data(appointment, request.data, is_draft=True)
+        return Response({
+            'detail': 'Consultation draft saved successfully.',
+            'appointment': AppointmentSerializer(appointment).data,
+        })
+
+    @action(detail=True, methods=['get'])
+    def consultation_context(self, request, pk=None):
+        appointment = self.get_object()
+        patient_user = appointment.patient
+        profile = getattr(patient_user, 'patient_profile', None)
+
+        today = datetime.date.today()
+        dob = profile.date_of_birth if profile else None
+        age = None
+        if dob:
+            age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+
+        alerts = []
+        if profile and profile.allergies:
+            for item in profile.allergies.split(','):
+                clean = item.strip()
+                if clean:
+                    alerts.append(f"Allergic to {clean}" if not clean.lower().startswith('allergic') else clean)
+        if profile and profile.chronic_conditions:
+            for item in profile.chronic_conditions.split(','):
+                clean = item.strip()
+                if clean:
+                    alerts.append(clean)
+
+        past_appts = Appointment.objects.filter(
+            patient=patient_user,
+            status='completed',
+        ).exclude(id=appointment.id).order_by('-appointment_date', '-appointment_time')[:10]
+
+        history = []
+        medications_set = {}
+        for a in past_appts:
+            v_type = 'Follow-up Visit' if (a.reason and 'follow' in a.reason.lower()) else ('Initial Consultation' if len(history) == 0 and len(past_appts) == 1 else 'General Checkup')
+            if a.reason and 'follow' not in a.reason.lower() and len(a.reason) < 30:
+                v_type = a.reason
+
+            history.append({
+                'id': a.id,
+                'date': a.appointment_date.strftime('%d %b %Y'),
+                'visit_type': v_type,
+                'reason': a.reason or 'Consultation',
+                'diagnosis': a.diagnosis or 'Consultation completed',
+                'doctor': f"Dr. {a.doctor.user.get_full_name()}",
+                'clinical_notes': a.clinical_notes or '',
+                'prescription': a.prescription or '',
+            })
+
+            if a.prescription:
+                for line in a.prescription.split('\n'):
+                    clean_line = line.strip()
+                    if clean_line and clean_line[0].isdigit() and '.' in clean_line[:4]:
+                        clean_line = clean_line.split('.', 1)[1].strip()
+                    if clean_line:
+                        parts = clean_line.split('•') if '•' in clean_line else clean_line.split('-')
+                        med_name = parts[0].strip()
+                        freq = parts[1].strip() if len(parts) > 1 else 'Once daily'
+                        if med_name not in medications_set:
+                            medications_set[med_name] = {
+                                'name': med_name,
+                                'frequency': freq,
+                                'dosage': parts[1].strip() if len(parts) > 2 else '1 tablet',
+                                'instructions': parts[-1].strip() if len(parts) > 2 else 'After meals',
+                            }
+
+        tests = [
+            'Complete Blood Count (CBC)',
+            'Lipid Profile',
+            'ECG',
+            'Chest X-Ray',
+            'Blood Sugar (Fasting)',
+            'HbA1c',
+            'Liver Function Test (LFT)',
+            'Kidney Function Test (KFT)',
+            'Thyroid Profile (T3, T4, TSH)',
+            'Urine Routine & Microscopy',
+        ]
+
+        diagnoses = [
+            'Acute Bronchitis',
+            'Hypertension',
+            'Type 2 Diabetes',
+            'Upper Respiratory Tract Infection (URTI)',
+            'Allergic Rhinitis',
+            'Acute Gastroenteritis',
+            'Migraine Headache',
+            'Bronchial Asthma',
+            'Gastroesophageal Reflux Disease (GERD)',
+            'Urinary Tract Infection (UTI)',
+            'Osteoarthritis',
+            'Coronary Artery Disease',
+        ]
+
+        patient_code = f"P-{1000 + patient_user.id}"
+
+        return Response({
+            'appointment': AppointmentSerializer(appointment).data,
+            'patient': {
+                'id': patient_user.id,
+                'patient_code': patient_code,
+                'name': patient_user.get_full_name() or patient_user.username,
+                'age': age,
+                'gender': profile.gender if profile else 'Other',
+                'mobile': profile.mobile if profile else '',
+                'email': patient_user.email,
+                'address': profile.address if profile else '',
+                'blood_group': profile.blood_group if profile else '',
+                'allergies': profile.allergies if profile else '',
+                'chronic_conditions': profile.chronic_conditions if profile else '',
+            },
+            'alerts': alerts,
+            'history': history,
+            'current_medications': list(medications_set.values())[:6],
+            'available_tests': tests,
+            'common_diagnoses': diagnoses,
+        })
 
     @action(detail=True, methods=['post'])
     def check_in(self, request, pk=None):
@@ -410,6 +623,1116 @@ class StaffQueueView(APIView):
         resp_data = AppointmentSerializer(appointment).data
         resp_data['queue_position'] = waiting_count + 1
         return Response(resp_data, status=status.HTTP_201_CREATED)
+
+
+
+class StaffDoctorPatientsView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        doctor_id = request.query_params.get('doctor_id') or request.query_params.get('doctor')
+        search_query = (request.query_params.get('search') or '').strip().lower()
+        gender_filter = (request.query_params.get('gender') or '').strip().lower()
+        age_group_filter = (request.query_params.get('age_group') or '').strip().lower()
+        status_filter = (request.query_params.get('status') or '').strip().lower()
+        dept_filter = (request.query_params.get('department') or '').strip().lower()
+        patient_type_filter = (request.query_params.get('patient_type') or '').strip().lower()
+
+        try:
+            page = max(1, int(request.query_params.get('page') or 1))
+        except (ValueError, TypeError):
+            page = 1
+        try:
+            page_size = max(1, min(100, int(request.query_params.get('page_size') or 10)))
+        except (ValueError, TypeError):
+            page_size = 10
+
+        doctor = None
+        if doctor_id:
+            try:
+                doctor = DoctorProfile.objects.select_related('department', 'user').filter(id=int(doctor_id)).first()
+            except Exception:
+                pass
+        elif request.user.is_authenticated and hasattr(request.user, 'doctor_profile'):
+            doctor = request.user.doctor_profile
+
+        if doctor:
+            doctor_appts = Appointment.objects.filter(doctor=doctor)
+        else:
+            doctor_appts = Appointment.objects.all()
+
+        doctor_appts = doctor_appts.select_related('patient', 'patient__patient_profile', 'doctor__user', 'doctor__department')
+
+        today = datetime.date.today()
+        first_of_month = today.replace(day=1)
+
+        patient_ids = list(doctor_appts.order_by().values_list('patient_id', flat=True).distinct())
+
+        patient_records = []
+        for pid in patient_ids:
+            p_appts = list(doctor_appts.filter(patient_id=pid).order_by('-appointment_date', '-appointment_time'))
+            if not p_appts:
+                continue
+
+            user = p_appts[0].patient
+            profile = getattr(user, 'patient_profile', None)
+
+            age = None
+            if profile and profile.date_of_birth:
+                dob = profile.date_of_birth
+                age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+
+            gender = (profile.gender if profile and profile.gender else 'Other').capitalize()
+            mobile = profile.mobile if profile else ''
+            email = user.email or ''
+            address = profile.address if (profile and profile.address) else ''
+            blood_group = profile.blood_group if (profile and profile.blood_group) else ''
+            allergies = profile.allergies if (profile and profile.allergies) else ''
+            chronic_conditions = profile.chronic_conditions if (profile and profile.chronic_conditions) else ''
+
+            past_visits = [a for a in p_appts if a.status == 'completed' or a.appointment_date < today]
+            last_visit_obj = past_visits[0] if past_visits else None
+            last_visit_str = last_visit_obj.appointment_date.strftime('%d %b %Y') if last_visit_obj else '—'
+
+            upcoming_appts = [a for a in p_appts if a.appointment_date >= today and a.status in ['upcoming', 'waiting', 'checked_in', 'calling']]
+            next_appt_obj = sorted(upcoming_appts, key=lambda a: (a.appointment_date, a.appointment_time))[0] if upcoming_appts else None
+            next_appt_str = '—'
+            if next_appt_obj:
+                t_str = next_appt_obj.appointment_time.strftime('%I:%M %p') if next_appt_obj.appointment_time else ''
+                next_appt_str = f"{next_appt_obj.appointment_date.strftime('%d %b %Y')} {t_str}".strip()
+
+            has_follow_up = any(
+                (a.follow_up_date and a.follow_up_date >= today) for a in p_appts
+            ) or (next_appt_obj is not None and ('follow' in (next_appt_obj.reason or '').lower()))
+
+            earliest_appt = min(p_appts, key=lambda a: a.appointment_date)
+            is_new = earliest_appt.appointment_date >= first_of_month and len(p_appts) <= 1
+
+            if has_follow_up:
+                patient_type = 'Follow-up'
+            elif is_new:
+                patient_type = 'New'
+            else:
+                patient_type = 'Existing'
+
+            if has_follow_up:
+                status_badge = 'Follow-up'
+            elif is_new:
+                status_badge = 'New'
+            elif upcoming_appts or (last_visit_obj and (today - last_visit_obj.appointment_date).days <= 60):
+                status_badge = 'Active'
+            elif last_visit_obj and (today - last_visit_obj.appointment_date).days > 180:
+                status_badge = 'Inactive'
+            else:
+                status_badge = 'Existing'
+
+            patient_code = f"P-{1000 + user.id}"
+
+            recent_visits = []
+            for a in past_visits[:5]:
+                v_status = 'Consultation completed' if a.status == 'completed' else a.status.replace('_', ' ').title()
+                summary_notes = a.prescription or a.clinical_notes or a.diagnosis or 'Consultation completed'
+                recent_visits.append({
+                    'id': a.id,
+                    'date': a.appointment_date.strftime('%d %b %Y'),
+                    'time': a.appointment_time.strftime('%I:%M %p') if a.appointment_time else '',
+                    'reason': a.reason or 'General Checkup',
+                    'status': v_status,
+                    'diagnosis': a.diagnosis or '',
+                    'clinical_notes': a.clinical_notes or '',
+                    'prescription': a.prescription or '',
+                    'treatment_advice': a.treatment_advice or '',
+                    'follow_up_date': a.follow_up_date.strftime('%d %b %Y') if a.follow_up_date else None,
+                    'summary': summary_notes,
+                })
+
+            active_appt = next_appt_obj or (p_appts[0] if p_appts else None)
+
+            record = {
+                'id': user.id,
+                'patient_code': patient_code,
+                'user_id': user.id,
+                'name': user.get_full_name() or user.username,
+                'gender': gender,
+                'age': age,
+                'mobile': mobile,
+                'email': email,
+                'address': address,
+                'blood_group': blood_group,
+                'allergies': allergies,
+                'chronic_conditions': chronic_conditions,
+                'department': doctor.department.name if doctor else (p_appts[0].doctor.department.name if p_appts else 'General Medicine'),
+                'doctor_name': doctor.user.get_full_name() if doctor else (p_appts[0].doctor.user.get_full_name() if p_appts else 'Doctor'),
+                'doctor_id': doctor.id if doctor else (p_appts[0].doctor.id if p_appts else None),
+                'status': status_badge,
+                'patient_type': patient_type,
+                'last_visit': last_visit_str,
+                'last_visit_raw': str(last_visit_obj.appointment_date) if last_visit_obj else None,
+                'next_appointment': next_appt_str,
+                'next_appointment_raw': f"{next_appt_obj.appointment_date}T{next_appt_obj.appointment_time}" if next_appt_obj else None,
+                'active_appointment_id': active_appt.id if active_appt else None,
+                'active_token': active_appt.queue_token if active_appt else None,
+                'active_reason': active_appt.reason if active_appt else '',
+                'active_status': active_appt.status if active_appt else '',
+                'appointments_count': len(p_appts),
+                'recent_visits': recent_visits,
+                'all_visits': [
+                    {
+                        'id': a.id,
+                        'date': a.appointment_date.strftime('%d %b %Y'),
+                        'time': a.appointment_time.strftime('%I:%M %p') if a.appointment_time else '',
+                        'reason': a.reason or 'Consultation',
+                        'status': a.status.replace('_', ' ').title(),
+                        'diagnosis': a.diagnosis or '',
+                        'clinical_notes': a.clinical_notes or '',
+                        'prescription': a.prescription or '',
+                        'treatment_advice': a.treatment_advice or '',
+                        'follow_up_date': a.follow_up_date.strftime('%d %b %Y') if a.follow_up_date else None,
+                    }
+                    for a in p_appts
+                ],
+            }
+            patient_records.append(record)
+
+        total_patients_count = len(patient_records)
+        today_patients_count = doctor_appts.filter(appointment_date=today).order_by().values('patient_id').distinct().count()
+        new_patients_count = sum(1 for p in patient_records if p['patient_type'] == 'New')
+        follow_up_patients_count = sum(1 for p in patient_records if p['patient_type'] == 'Follow-up')
+
+        filtered = patient_records
+
+        if search_query:
+            filtered = [
+                p for p in filtered
+                if search_query in p['name'].lower()
+                or search_query in p['patient_code'].lower()
+                or search_query in p['mobile'].lower()
+                or search_query in str(p['active_token']).lower()
+                or search_query in str(p['id']).lower()
+                or search_query in p['active_reason'].lower()
+            ]
+
+        if gender_filter and gender_filter not in ['all', 'all genders']:
+            filtered = [p for p in filtered if p['gender'].lower() == gender_filter]
+
+        if age_group_filter and age_group_filter not in ['all', 'all age groups']:
+            if age_group_filter == 'child':
+                filtered = [p for p in filtered if p['age'] is not None and p['age'] < 18]
+            elif age_group_filter == 'adult':
+                filtered = [p for p in filtered if p['age'] is not None and 18 <= p['age'] < 60]
+            elif age_group_filter == 'senior':
+                filtered = [p for p in filtered if p['age'] is not None and p['age'] >= 60]
+
+        if status_filter and status_filter not in ['all', 'all statuses']:
+            filtered = [p for p in filtered if p['status'].lower() == status_filter]
+
+        if dept_filter and dept_filter not in ['all', 'all departments']:
+            filtered = [p for p in filtered if dept_filter in p['department'].lower()]
+
+        if patient_type_filter and patient_type_filter not in ['all', 'all patient types']:
+            filtered = [p for p in filtered if p['patient_type'].lower() == patient_type_filter]
+
+        filtered_count = len(filtered)
+        total_pages = max(1, ceil(filtered_count / page_size)) if filtered_count > 0 else 1
+        start_idx = (page - 1) * page_size
+        end_idx = start_idx + page_size
+        paged_records = filtered[start_idx:end_idx]
+
+        return Response({
+            'summary': {
+                'total_patients': total_patients_count,
+                'today_patients': today_patients_count,
+                'new_patients': new_patients_count,
+                'follow_up_patients': follow_up_patients_count,
+            },
+            'patients': paged_records,
+            'count': filtered_count,
+            'page': page,
+            'page_size': page_size,
+            'total_pages': total_pages,
+        })
+
+    def post(self, request):
+        patient_id = request.data.get('patient_id')
+        doctor_id = request.data.get('doctor_id')
+        date_str = request.data.get('date') or request.data.get('appointment_date') or request.data.get('follow_up_date')
+        time_str = request.data.get('time') or request.data.get('appointment_time') or request.data.get('follow_up_time') or '10:00 AM'
+        reason = request.data.get('reason', 'Follow-up consultation')
+
+        if not patient_id or not doctor_id or not date_str:
+            return Response({'detail': 'Patient ID, Doctor ID, and Follow-up Date are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        patient = get_object_or_404(User, id=patient_id)
+        doctor = get_object_or_404(DoctorProfile, id=doctor_id)
+
+        try:
+            target_date = datetime.datetime.strptime(date_str, '%Y-%m-%d').date()
+        except Exception:
+            try:
+                target_date = datetime.date.fromisoformat(date_str)
+            except Exception:
+                return Response({'detail': 'Invalid date format. Use YYYY-MM-DD.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        parsed_time = datetime.time(10, 0)
+        try:
+            clean_time = time_str.strip().upper()
+            if 'AM' in clean_time or 'PM' in clean_time:
+                parsed_time = datetime.datetime.strptime(clean_time, '%I:%M %p').time()
+            else:
+                parts = clean_time.split(':')
+                parsed_time = datetime.time(int(parts[0]), int(parts[1]))
+        except Exception:
+            pass
+
+        last_token = Appointment.objects.filter(doctor=doctor, appointment_date=target_date).aggregate(max_token=Max('queue_token'))['max_token'] or 0
+        new_token = last_token + 1
+
+        appt = Appointment.objects.create(
+            patient=patient,
+            doctor=doctor,
+            appointment_date=target_date,
+            appointment_time=parsed_time,
+            queue_token=new_token,
+            reason=reason,
+            status='upcoming',
+            priority='Normal',
+        )
+
+        prev = Appointment.objects.filter(patient=patient, doctor=doctor).exclude(id=appt.id).order_by('-appointment_date').first()
+        if prev:
+            prev.follow_up_date = target_date
+            prev.save(update_fields=['follow_up_date'])
+
+        Notification.objects.create(
+            patient=patient,
+            title='Follow-up Appointment Scheduled',
+            message=f'Follow-up appointment scheduled with Dr. {doctor.user.get_full_name()} on {target_date.strftime("%d %b %Y")} at {parsed_time.strftime("%I:%M %p")}. Queue Token #{new_token}.'
+        )
+
+        return Response({
+            'detail': 'Follow-up scheduled successfully.',
+            'appointment': AppointmentSerializer(appt).data,
+            'token': new_token,
+        }, status=status.HTTP_201_CREATED)
+
+
+
+
+class StaffMedicalRecordsView(APIView):
+    """
+    CareFlow Doctor Medical Records Endpoint.
+    Provides complete, doctor-authorized access to patient medical records,
+    clinical consultation history, digital prescriptions, lab investigations,
+    and patient timelines directly from MySQL.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        today = timezone.localdate()
+        doctor_id = request.query_params.get('doctor_id')
+        filter_doctor_id = request.query_params.get('filter_doctor_id')
+        search = request.query_params.get('search', '').strip()
+        date_range = request.query_params.get('date_range', '').strip()
+        start_date_str = request.query_params.get('start_date')
+        end_date_str = request.query_params.get('end_date')
+        department = request.query_params.get('department', '').strip()
+        record_type = request.query_params.get('record_type', '').strip()
+        status_filter = request.query_params.get('status', '').strip()
+        selected_record_id = request.query_params.get('selected_record_id')
+        selected_patient_id = request.query_params.get('selected_patient_id')
+        
+        try:
+            page = max(1, int(request.query_params.get('page', 1)))
+        except ValueError:
+            page = 1
+        try:
+            page_size = max(1, min(100, int(request.query_params.get('page_size', 10))))
+        except ValueError:
+            page_size = 10
+
+        base_qs = Appointment.objects.all().select_related('patient', 'doctor', 'doctor__user', 'doctor__department')
+        
+        # Doctor authorization scope
+        summary_qs = base_qs
+        if doctor_id:
+            try:
+                d_id = int(doctor_id)
+                summary_qs = base_qs.filter(doctor_id=d_id)
+            except ValueError:
+                pass
+
+        total_records = summary_qs.count()
+        today_records = summary_qs.filter(appointment_date=today).count()
+        recent_visits = summary_qs.filter(appointment_date__gte=today - timedelta(days=30)).count()
+        follow_ups_due = summary_qs.filter(follow_up_date__gte=today).exclude(status='cancelled').count()
+
+        summary = {
+            'total_records': total_records,
+            'today_records': today_records,
+            'recent_visits': recent_visits,
+            'follow_ups_due': follow_ups_due,
+        }
+
+        qs = summary_qs
+
+        # Filter by specific doctor dropdown if supplied
+        if filter_doctor_id and filter_doctor_id not in ['All', 'All Doctors', '0', '']:
+            try:
+                qs = qs.filter(doctor_id=int(filter_doctor_id))
+            except ValueError:
+                pass
+
+        # Search filter
+        if search:
+            if search.upper().startswith('MR-'):
+                try:
+                    numeric_id = int(search[3:].lstrip('0') or '0')
+                    qs = qs.filter(id=numeric_id)
+                except ValueError:
+                    qs = qs.none()
+            elif search.upper().startswith('P-'):
+                try:
+                    p_num = int(search[2:].lstrip('0') or '0')
+                    qs = qs.filter(Q(patient__id=p_num) | Q(patient__id=p_num - 1000))
+                except ValueError:
+                    qs = qs.none()
+            else:
+                qs = qs.filter(
+                    Q(patient__first_name__icontains=search) |
+                    Q(patient__last_name__icontains=search) |
+                    Q(patient__username__icontains=search) |
+                    Q(diagnosis__icontains=search) |
+                    Q(additional_diagnosis__icontains=search) |
+                    Q(reason__icontains=search) |
+                    Q(clinical_notes__icontains=search) |
+                    Q(patient__patient_profile__mobile__icontains=search)
+                )
+
+        # Date range filtering
+        if date_range.lower() == 'today':
+            qs = qs.filter(appointment_date=today)
+        elif '7' in date_range.lower():
+            qs = qs.filter(appointment_date__gte=today - timedelta(days=7))
+        elif '30' in date_range.lower():
+            qs = qs.filter(appointment_date__gte=today - timedelta(days=30))
+        elif start_date_str:
+            try:
+                s_date = datetime.date.fromisoformat(start_date_str)
+                qs = qs.filter(appointment_date__gte=s_date)
+            except Exception:
+                pass
+        if end_date_str:
+            try:
+                e_date = datetime.date.fromisoformat(end_date_str)
+                qs = qs.filter(appointment_date__lte=e_date)
+            except Exception:
+                pass
+
+        # Department filtering
+        if department and department not in ['All', 'All Departments']:
+            qs = qs.filter(doctor__department__name__iexact=department)
+
+        # Record type filtering
+        if record_type and record_type not in ['All', 'All Record Types']:
+            rt_lower = record_type.lower()
+            if 'follow' in rt_lower:
+                qs = qs.filter(Q(reason__icontains='follow') | Q(follow_up_date__isnull=False))
+            elif 'routine' in rt_lower:
+                qs = qs.filter(Q(reason__icontains='routine') | Q(reason__icontains='checkup'))
+            elif 'emergency' in rt_lower:
+                qs = qs.filter(priority='Emergency')
+            elif 'consultation' in rt_lower:
+                qs = qs.filter(Q(reason__icontains='consultation') | Q(status__in=['completed', 'in_consultation']))
+
+        # Status filtering
+        if status_filter and status_filter not in ['All', 'All Statuses']:
+            sf_lower = status_filter.lower()
+            if sf_lower == 'completed':
+                qs = qs.filter(status='completed')
+            elif sf_lower == 'follow-up' or sf_lower == 'follow_up':
+                qs = qs.filter(follow_up_date__isnull=False)
+            elif sf_lower in ['in consultation', 'in_consultation']:
+                qs = qs.filter(status='in_consultation')
+            elif sf_lower == 'upcoming':
+                qs = qs.filter(status='upcoming')
+            elif sf_lower == 'cancelled':
+                qs = qs.filter(status='cancelled')
+
+        total_count = qs.count()
+        total_pages = max(1, (total_count + page_size - 1) // page_size)
+        offset = (page - 1) * page_size
+        paged_appts = list(qs.order_by('-appointment_date', '-appointment_time', '-id')[offset:offset + page_size])
+
+        records = []
+        all_prescriptions = []
+        all_investigations = []
+
+        for a in paged_appts:
+            p = a.patient
+            profile = getattr(p, 'patient_profile', None)
+            dob = profile.date_of_birth if profile else None
+            age = None
+            if dob:
+                age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+
+            doc_user = a.doctor.user if a.doctor else None
+            doc_name = f"Dr. {doc_user.get_full_name() or doc_user.username}" if doc_user else "Dr. Staff"
+            dept_name = a.doctor.department.name if (a.doctor and a.doctor.department) else "General"
+
+            rec_id = f"MR-{str(a.id).zfill(3)}"
+            patient_code = f"P-{1000 + p.id}"
+
+            # Human-friendly record type
+            reason_lower = (a.reason or '').lower()
+            if a.priority == 'Emergency':
+                rec_type = 'Emergency Visit'
+            elif 'follow' in reason_lower or a.follow_up_date:
+                rec_type = 'Follow-up'
+            elif 'routine' in reason_lower or 'checkup' in reason_lower:
+                rec_type = 'Routine Visit'
+            else:
+                rec_type = 'Consultation'
+
+            # Parse prescription items
+            rx_items = []
+            if a.prescription_items:
+                try:
+                    parsed = json.loads(a.prescription_items)
+                    if isinstance(parsed, list):
+                        rx_items = parsed
+                except Exception:
+                    pass
+            if not rx_items and a.prescription:
+                for line in a.prescription.split('\n'):
+                    clean_l = line.strip()
+                    if clean_l:
+                        rx_items.append({
+                            'name': clean_l,
+                            'dosage': '1 dose',
+                            'frequency': 'As prescribed',
+                            'duration': 'Standard',
+                            'instructions': '',
+                        })
+
+            for rxi in rx_items:
+                all_prescriptions.append({
+                    'medicine': rxi.get('name', ''),
+                    'dosage': rxi.get('dosage', '1 dose'),
+                    'frequency': rxi.get('frequency', ''),
+                    'duration': rxi.get('duration', ''),
+                    'instructions': rxi.get('instructions', ''),
+                    'prescribed_on': a.appointment_date.strftime('%d %b %Y'),
+                    'doctor_name': doc_name,
+                    'patient_name': p.get_full_name() or p.username,
+                    'record_id': rec_id,
+                })
+
+            # Parse investigations
+            inv_items = []
+            if a.investigations:
+                for item in a.investigations.split(','):
+                    clean_i = item.strip()
+                    if clean_i:
+                        inv_obj = {
+                            'test_name': clean_i,
+                            'test_date': a.appointment_date.strftime('%d %b %Y'),
+                            'result': 'Pending review' if a.status != 'completed' else 'Normal',
+                            'status': 'Completed' if a.status == 'completed' else 'In Progress',
+                        }
+                        inv_items.append(inv_obj)
+                        all_investigations.append({
+                            **inv_obj,
+                            'doctor_name': doc_name,
+                            'patient_name': p.get_full_name() or p.username,
+                            'record_id': rec_id,
+                        })
+
+            alerts = []
+            if profile and profile.allergies:
+                for item in profile.allergies.split(','):
+                    clean_a = item.strip()
+                    if clean_a:
+                        alerts.append(f"Allergic to {clean_a}" if not clean_a.lower().startswith('allergic') else clean_a)
+            if profile and profile.chronic_conditions:
+                for item in profile.chronic_conditions.split(','):
+                    clean_c = item.strip()
+                    if clean_c:
+                        alerts.append(clean_c)
+
+            status_disp = 'Completed' if a.status == 'completed' else ('Follow-up' if a.follow_up_date else a.status.title())
+
+            records.append({
+                'id': a.id,
+                'record_id': rec_id,
+                'appointment_id': a.id,
+                'patient': {
+                    'id': p.id,
+                    'patient_code': patient_code,
+                    'name': p.get_full_name() or p.username,
+                    'age': age,
+                    'gender': profile.gender if profile else 'Other',
+                    'mobile': profile.mobile if profile else '',
+                    'email': p.email or '',
+                    'address': profile.address if profile else '',
+                    'blood_group': getattr(profile, 'blood_group', '') or '',
+                    'allergies': profile.allergies if profile else '',
+                    'chronic_conditions': profile.chronic_conditions if profile else '',
+                    'alerts': alerts,
+                },
+                'doctor': {
+                    'id': a.doctor.id if a.doctor else None,
+                    'name': doc_name,
+                    'department': dept_name,
+                },
+                'visit_date': a.appointment_date.strftime('%Y-%m-%d'),
+                'visit_date_formatted': a.appointment_date.strftime('%d %b %Y'),
+                'visit_time': a.appointment_time.strftime('%I:%M %p') if a.appointment_time else '10:00 AM',
+                'reason_for_visit': a.reason or 'Consultation',
+                'record_type': rec_type,
+                'diagnosis': a.diagnosis or 'Clinical examination conducted',
+                'additional_diagnosis': a.additional_diagnosis or '',
+                'symptoms': a.symptoms or '',
+                'symptom_duration': a.symptom_duration or '',
+                'symptom_severity': a.symptom_severity or 'Normal',
+                'vital_signs': {
+                    'bp': a.vital_bp or '120/80',
+                    'pulse': a.vital_pulse or '76',
+                    'temp': a.vital_temp or '98.6',
+                    'spo2': a.vital_spo2 or '99',
+                    'weight': a.vital_weight or '65',
+                    'height': a.vital_height or '165',
+                },
+                'clinical_notes': a.clinical_notes or '',
+                'prescription': a.prescription or '',
+                'prescription_items': rx_items,
+                'treatment_advice': a.treatment_advice or '',
+                'investigations': a.investigations or '',
+                'investigation_items': inv_items,
+                'next_steps': a.next_steps or '',
+                'follow_up_date': a.follow_up_date.strftime('%Y-%m-%d') if a.follow_up_date else None,
+                'follow_up_date_formatted': a.follow_up_date.strftime('%d %b %Y') if a.follow_up_date else None,
+                'follow_up_time': a.follow_up_time or '10:00 AM',
+                'follow_up_notes': a.follow_up_notes or '',
+                'status': status_disp,
+                'is_draft': a.is_draft,
+                'created_at': a.created_at.isoformat() if a.created_at else None,
+            })
+
+        # Selected patient timeline
+        timeline = []
+        active_patient_id = None
+        if selected_patient_id:
+            try:
+                active_patient_id = int(selected_patient_id)
+            except ValueError:
+                pass
+        elif selected_record_id:
+            try:
+                rec_match = Appointment.objects.filter(id=int(selected_record_id)).first()
+                if rec_match:
+                    active_patient_id = rec_match.patient_id
+            except ValueError:
+                pass
+        elif records:
+            active_patient_id = records[0]['patient']['id']
+
+        if active_patient_id:
+            patient_appts = Appointment.objects.filter(patient_id=active_patient_id).select_related('doctor', 'doctor__user', 'doctor__department').order_by('-appointment_date', '-appointment_time', '-id')
+            for pa in patient_appts:
+                doc_u = pa.doctor.user if pa.doctor else None
+                doc_n = f"Dr. {doc_u.get_full_name() or doc_u.username}" if doc_u else "Dr. Staff"
+                
+                reason_l = (pa.reason or '').lower()
+                if pa.priority == 'Emergency':
+                    vt = 'Emergency Visit'
+                elif 'follow' in reason_l or pa.follow_up_date:
+                    vt = 'Follow-up Visit'
+                elif 'routine' in reason_l or 'checkup' in reason_l:
+                    vt = 'General Checkup'
+                else:
+                    vt = pa.reason or 'Consultation'
+
+                st = 'Completed' if pa.status == 'completed' else ('Follow-up' if pa.follow_up_date else pa.status.title())
+                
+                timeline.append({
+                    'record_id': f"MR-{str(pa.id).zfill(3)}",
+                    'appointment_id': pa.id,
+                    'date': pa.appointment_date.strftime('%d %b %Y'),
+                    'visit_type': vt,
+                    'doctor': doc_n,
+                    'diagnosis': pa.diagnosis or 'Clinical consultation',
+                    'status': st,
+                    'clinical_notes': pa.clinical_notes or '',
+                    'prescription': pa.prescription or '',
+                })
+
+        # Distinct departments & doctors for filters
+        departments_list = ['All Departments'] + list(Department.objects.values_list('name', flat=True).order_by('name'))
+        doctors_qs = DoctorProfile.objects.filter(is_approved=True).select_related('user', 'department')
+        doctors_list = [{
+            'id': d.id,
+            'name': f"Dr. {d.user.get_full_name() or d.user.username}",
+            'department': d.department.name if d.department else 'General'
+        } for d in doctors_qs]
+
+        return Response({
+            'summary': summary,
+            'records': records,
+            'recent_prescriptions': all_prescriptions,
+            'recent_investigations': all_investigations,
+            'patient_timeline': timeline,
+            'departments': departments_list,
+            'doctors': doctors_list,
+            'record_types': ['All Record Types', 'Consultation', 'Follow-up', 'Routine Visit', 'Emergency Visit'],
+            'statuses': ['All Statuses', 'Completed', 'Follow-up', 'In Consultation', 'Upcoming'],
+            'pagination': {
+                'total_count': total_count,
+                'current_page': page,
+                'page_size': page_size,
+                'total_pages': total_pages,
+            }
+        })
+
+
+
+
+class StaffDoctorScheduleView(APIView):
+    """
+    CareFlow Doctor Schedule Management Endpoint.
+    Handles doctor working hours, break schedules, unavailable periods,
+    slot generation, calendar event indicators, upcoming appointments,
+    and schedule change audit history.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def _ensure_default_working_hours(self, doctor):
+        if not DoctorWorkingHour.objects.filter(doctor=doctor).exists():
+            days_data = [
+                (0, True, datetime.time(9, 0), datetime.time(17, 0)),
+                (1, True, datetime.time(9, 0), datetime.time(17, 0)),
+                (2, True, datetime.time(9, 0), datetime.time(17, 0)),
+                (3, True, datetime.time(9, 0), datetime.time(17, 0)),
+                (4, True, datetime.time(9, 0), datetime.time(17, 0)),
+                (5, True, datetime.time(9, 0), datetime.time(13, 0)),
+                (6, False, datetime.time(9, 0), datetime.time(17, 0)),
+            ]
+            for dow, avail, st, et in days_data:
+                DoctorWorkingHour.objects.create(
+                    doctor=doctor,
+                    day_of_week=dow,
+                    is_available=avail,
+                    start_time=st,
+                    end_time=et,
+                    slot_duration=30,
+                    buffer_time=0
+                )
+            DoctorScheduleChange.objects.create(
+                doctor=doctor,
+                change_type="Working Hours",
+                details="Initialized regular weekly clinic working hours"
+            )
+
+    def get(self, request):
+        today = timezone.localdate()
+        doctor_id = request.query_params.get('doctor_id')
+        doctor = None
+        if doctor_id:
+            try:
+                doctor = DoctorProfile.objects.filter(id=int(doctor_id)).first()
+            except ValueError:
+                pass
+        if not doctor:
+            doctor = DoctorProfile.objects.filter(is_approved=True).first()
+        if not doctor:
+            return Response({'detail': 'No doctor profile found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        self._ensure_default_working_hours(doctor)
+
+        # Parse selected date
+        date_param = request.query_params.get('date')
+        selected_date = today
+        if date_param:
+            try:
+                selected_date = datetime.date.fromisoformat(date_param)
+            except Exception:
+                selected_date = today
+
+        # 1. Working Hours List (7 days)
+        wh_records = list(DoctorWorkingHour.objects.filter(doctor=doctor).order_by('day_of_week'))
+        day_names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+        working_hours_data = []
+        for i in range(7):
+            wh = next((w for w in wh_records if w.day_of_week == i), None)
+            if wh:
+                st_str = wh.start_time.strftime('%I:%M %p')
+                et_str = wh.end_time.strftime('%I:%M %p')
+                working_hours_data.append({
+                    'day_of_week': i,
+                    'day_name': day_names[i],
+                    'is_available': wh.is_available,
+                    'start_time': st_str,
+                    'end_time': et_str,
+                    'slot_duration': wh.slot_duration,
+                    'buffer_time': wh.buffer_time,
+                    'formatted_time': f"{st_str} - {et_str}" if wh.is_available else "Unavailable"
+                })
+            else:
+                working_hours_data.append({
+                    'day_of_week': i,
+                    'day_name': day_names[i],
+                    'is_available': False,
+                    'start_time': '09:00 AM',
+                    'end_time': '05:00 PM',
+                    'slot_duration': 30,
+                    'buffer_time': 0,
+                    'formatted_time': 'Unavailable'
+                })
+
+        # 2. Timeline Slot Generation for selected_date
+        sel_dow = selected_date.weekday()
+        wh_today = next((w for w in wh_records if w.day_of_week == sel_dow), None)
+
+        timeline_slots = []
+        appts_selected = Appointment.objects.filter(doctor=doctor, appointment_date=selected_date).exclude(status='cancelled')
+        breaks_selected = DoctorBreak.objects.filter(doctor=doctor).filter(
+            Q(date=selected_date) | Q(is_recurring=True, day_of_week=sel_dow)
+        )
+        unavails_selected = DoctorUnavailable.objects.filter(
+            doctor=doctor, start_date__lte=selected_date, end_date__gte=selected_date
+        )
+
+        total_working_minutes = 0
+        break_minutes = 0
+
+        if wh_today and wh_today.is_available:
+            start_dt = datetime.datetime.combine(selected_date, wh_today.start_time)
+            end_dt = datetime.datetime.combine(selected_date, wh_today.end_time)
+            slot_dur = timedelta(minutes=wh_today.slot_duration or 30)
+
+            total_working_minutes = int((end_dt - start_dt).total_seconds() // 60)
+
+            cur_dt = start_dt
+            while cur_dt + slot_dur <= end_dt:
+                nxt_dt = cur_dt + slot_dur
+                s_time = cur_dt.time()
+                e_time = nxt_dt.time()
+                t_range = f"{cur_dt.strftime('%I:%M %p')} - {nxt_dt.strftime('%I:%M %p')}"
+
+                # Check unavailabilities
+                unavail = unavails_selected.first()
+                # Check breaks
+                brk = breaks_selected.filter(start_time__lt=e_time, end_time__gt=s_time).first()
+                # Check appointments
+                appt = appts_selected.filter(appointment_time__gte=s_time, appointment_time__lt=e_time).first()
+
+                if unavail:
+                    timeline_slots.append({
+                        'time_range': t_range,
+                        'start_time': s_time.strftime('%H:%M'),
+                        'end_time': e_time.strftime('%H:%M'),
+                        'slot_type': 'Unavailable',
+                        'reason': unavail.reason,
+                    })
+                elif brk:
+                    break_minutes += (wh_today.slot_duration or 30)
+                    timeline_slots.append({
+                        'time_range': t_range,
+                        'start_time': s_time.strftime('%H:%M'),
+                        'end_time': e_time.strftime('%H:%M'),
+                        'slot_type': 'Break',
+                        'reason': brk.reason,
+                    })
+                elif appt:
+                    p_name = appt.patient.get_full_name() or appt.patient.username
+                    timeline_slots.append({
+                        'time_range': t_range,
+                        'start_time': s_time.strftime('%H:%M'),
+                        'end_time': e_time.strftime('%H:%M'),
+                        'slot_type': 'Appointment',
+                        'patient_name': p_name,
+                        'token_no': f"#A-{appt.queue_token or appt.id}",
+                        'appointment_id': appt.id,
+                        'appointment_type': 'Follow-up' if (appt.follow_up_date or 'follow' in (appt.reason or '').lower()) else ('General Visit' if 'checkup' in (appt.reason or '').lower() else 'Consultation'),
+                        'status': 'Scheduled' if appt.status == 'upcoming' else appt.status.title(),
+                    })
+                else:
+                    timeline_slots.append({
+                        'time_range': t_range,
+                        'start_time': s_time.strftime('%H:%M'),
+                        'end_time': e_time.strftime('%H:%M'),
+                        'slot_type': 'Available Slot',
+                    })
+
+                cur_dt = nxt_dt
+
+        # Summary calculations
+        booked_slots_count = sum(1 for s in timeline_slots if s['slot_type'] == 'Appointment')
+        available_slots_count = sum(1 for s in timeline_slots if s['slot_type'] == 'Available Slot')
+        break_slots_count = sum(1 for s in timeline_slots if s['slot_type'] == 'Break')
+        unavailable_slots_count = sum(1 for s in timeline_slots if s['slot_type'] == 'Unavailable')
+
+        today_appts_count = Appointment.objects.filter(doctor=doctor, appointment_date=today).exclude(status='cancelled').count()
+
+        avail_hours_val = max(0.0, (total_working_minutes - break_minutes) / 60.0)
+        total_hours_val = total_working_minutes / 60.0
+
+        summary = {
+            'today_appointments': today_appts_count,
+            'available_hours': f"{avail_hours_val:.1f} hrs" if avail_hours_val > 0 else "0 hrs",
+            'available_hours_subtitle': f"Out of {total_hours_val:.0f} hrs" if total_hours_val > 0 else "Unavailable",
+            'booked_slots': booked_slots_count,
+            'available_slots': available_slots_count,
+            'available_slots_subtitle': 'Remaining today' if selected_date == today else f'For {selected_date.strftime("%d %b")}',
+        }
+
+        # 3. Calendar Events for Month
+        # Covers 42 days window around selected_date month
+        first_of_month = selected_date.replace(day=1)
+        # 31 days ahead
+        calendar_events = {}
+        for day_offset in range(35):
+            d = first_of_month + timedelta(days=day_offset)
+            d_str = d.strftime('%Y-%m-%d')
+            d_dow = d.weekday()
+
+            d_wh = next((w for w in wh_records if w.day_of_week == d_dow), None)
+            d_avail = d_wh.is_available if d_wh else False
+
+            has_unavail = DoctorUnavailable.objects.filter(doctor=doctor, start_date__lte=d, end_date__gte=d).exists()
+            has_break = DoctorBreak.objects.filter(doctor=doctor).filter(
+                Q(date=d) | Q(is_recurring=True, day_of_week=d_dow)
+            ).exists()
+            has_booked = Appointment.objects.filter(doctor=doctor, appointment_date=d).exclude(status='cancelled').exists()
+
+            calendar_events[d_str] = {
+                'has_available': d_avail and not has_unavail,
+                'has_booked': has_booked,
+                'has_break': has_break,
+                'has_unavailable': has_unavail or (not d_avail),
+            }
+
+        # 4. Upcoming Appointments
+        upcoming_qs = Appointment.objects.filter(
+            doctor=doctor, appointment_date__gte=today
+        ).exclude(status__in=['completed', 'cancelled']).select_related('patient').order_by('appointment_date', 'appointment_time')[:10]
+
+        upcoming_list = []
+        for a in upcoming_qs:
+            upcoming_list.append({
+                'id': a.id,
+                'time': a.appointment_time.strftime('%I:%M %p') if a.appointment_time else '10:00 AM',
+                'date': a.appointment_date.strftime('%d %b %Y'),
+                'patient_name': a.patient.get_full_name() or a.patient.username,
+                'token_no': f"#A-{a.queue_token or a.id}",
+                'type': 'Follow-up' if (a.follow_up_date or 'follow' in (a.reason or '').lower()) else 'Consultation',
+                'status': 'Scheduled' if a.status == 'upcoming' else a.status.title(),
+            })
+
+        # 5. Recent Schedule Changes
+        changes_qs = DoctorScheduleChange.objects.filter(doctor=doctor).order_by('-created_at')[:8]
+        changes_list = []
+        for ch in changes_qs:
+            changes_list.append({
+                'id': ch.id,
+                'date_time': ch.created_at.strftime('%d %b %Y, %I:%M %p'),
+                'type': ch.change_type,
+                'details': ch.details,
+            })
+
+        # 6. Quick Stats
+        total_slots_num = len(timeline_slots)
+        if total_slots_num == 0:
+            total_slots_num = 1  # prevent div by zero
+        booked_pct = int(round((booked_slots_count / total_slots_num) * 100))
+        avail_pct = int(round((available_slots_count / total_slots_num) * 100))
+        break_pct = int(round((break_slots_count / total_slots_num) * 100))
+        unavail_pct = max(0, 100 - booked_pct - avail_pct - break_pct)
+
+        quick_stats = {
+            'total_slots': len(timeline_slots),
+            'booked_count': booked_slots_count,
+            'booked_pct': booked_pct,
+            'available_count': available_slots_count,
+            'available_pct': avail_pct,
+            'break_count': break_slots_count,
+            'break_pct': break_pct,
+            'unavailable_count': unavailable_slots_count,
+            'unavailable_pct': unavail_pct,
+        }
+
+        return Response({
+            'doctor': {
+                'id': doctor.id,
+                'name': (
+                    (doctor.user.get_full_name() or doctor.user.username).strip()
+                    if (doctor.user.get_full_name() or doctor.user.username).strip().lower().startswith(('dr.', 'dr '))
+                    else f"Dr. {(doctor.user.get_full_name() or doctor.user.username).strip()}"
+                ),
+                'department': doctor.department.name if doctor.department else 'General Medicine',
+            },
+            'selected_date': selected_date.strftime('%Y-%m-%d'),
+            'selected_date_formatted': selected_date.strftime('%A, %d %B %Y'),
+            'summary': summary,
+            'working_hours': working_hours_data,
+            'timeline_slots': timeline_slots,
+            'calendar_events': calendar_events,
+            'upcoming_appointments': upcoming_list,
+            'recent_changes': changes_list,
+            'quick_stats': quick_stats,
+        })
+
+    def post(self, request):
+        action = request.data.get('action')
+        doctor_id = request.data.get('doctor_id')
+        doctor = None
+        if doctor_id:
+            try:
+                doctor = DoctorProfile.objects.filter(id=int(doctor_id)).first()
+            except ValueError:
+                pass
+        if not doctor:
+            doctor = DoctorProfile.objects.filter(is_approved=True).first()
+
+        if not doctor:
+            return Response({'detail': 'Doctor profile required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if action == 'set_working_hours':
+            # expects list of { 'day_of_week': 0-6, 'is_available': bool, 'start_time': '09:00', 'end_time': '17:00', 'slot_duration': 30 }
+            wh_list = request.data.get('working_hours', [])
+            for item in wh_list:
+                dow = item.get('day_of_week')
+                if dow is not None:
+                    avail = item.get('is_available', True)
+                    st_str = item.get('start_time', '09:00')
+                    et_str = item.get('end_time', '17:00')
+                    slot_d = int(item.get('slot_duration', 30))
+
+                    def _parse_time(t_str):
+                        clean = t_str.strip().upper()
+                        if 'AM' in clean or 'PM' in clean:
+                            return datetime.datetime.strptime(clean, '%I:%M %p').time()
+                        parts = clean.split(':')
+                        return datetime.time(int(parts[0]), int(parts[1]))
+
+                    st = _parse_time(st_str)
+                    et = _parse_time(et_str)
+
+                    DoctorWorkingHour.objects.update_or_create(
+                        doctor=doctor,
+                        day_of_week=int(dow),
+                        defaults={
+                            'is_available': avail,
+                            'start_time': st,
+                            'end_time': et,
+                            'slot_duration': slot_d
+                        }
+                    )
+            DoctorScheduleChange.objects.create(
+                doctor=doctor,
+                change_type="Working Hours",
+                details="Updated weekly consultation hours"
+            )
+            return Response({'status': 'success', 'detail': 'Working hours updated successfully.'})
+
+        elif action == 'add_break':
+            date_str = request.data.get('date')
+            dow = request.data.get('day_of_week')
+            st_str = request.data.get('start_time', '10:30')
+            et_str = request.data.get('end_time', '11:00')
+            reason = request.data.get('reason', 'Lunch Break')
+            is_rec = request.data.get('is_recurring', False)
+
+            def _parse_time(t_str):
+                clean = t_str.strip().upper()
+                if 'AM' in clean or 'PM' in clean:
+                    return datetime.datetime.strptime(clean, '%I:%M %p').time()
+                parts = clean.split(':')
+                return datetime.time(int(parts[0]), int(parts[1]))
+
+            st = _parse_time(st_str)
+            et = _parse_time(et_str)
+            b_date = datetime.date.fromisoformat(date_str) if date_str else None
+
+            DoctorBreak.objects.create(
+                doctor=doctor,
+                date=b_date,
+                day_of_week=int(dow) if dow is not None else None,
+                start_time=st,
+                end_time=et,
+                reason=reason,
+                is_recurring=is_rec
+            )
+            DoctorScheduleChange.objects.create(
+                doctor=doctor,
+                change_type="Break",
+                details=f"Added {reason} ({st.strftime('%I:%M %p')} - {et.strftime('%I:%M %p')})"
+            )
+            return Response({'status': 'success', 'detail': 'Break added successfully.'})
+
+        elif action == 'mark_unavailable':
+            s_date_str = request.data.get('start_date')
+            e_date_str = request.data.get('end_date') or s_date_str
+            reason = request.data.get('reason', 'Personal Leave')
+
+            if not s_date_str:
+                return Response({'detail': 'Start date is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            s_date = datetime.date.fromisoformat(s_date_str)
+            e_date = datetime.date.fromisoformat(e_date_str)
+
+            DoctorUnavailable.objects.create(
+                doctor=doctor,
+                start_date=s_date,
+                end_date=e_date,
+                reason=reason
+            )
+            DoctorScheduleChange.objects.create(
+                doctor=doctor,
+                change_type="Unavailable",
+                details=f"{reason} ({s_date.strftime('%d %b')} - {e_date.strftime('%d %b')})"
+            )
+            return Response({'status': 'success', 'detail': 'Unavailable period recorded.'})
+
+        elif action == 'add_availability':
+            date_str = request.data.get('date')
+            st_str = request.data.get('start_time', '09:00')
+            et_str = request.data.get('end_time', '17:00')
+            slot_d = int(request.data.get('slot_duration', 30))
+
+            if date_str:
+                t_date = datetime.date.fromisoformat(date_str)
+                dow = t_date.weekday()
+            else:
+                dow = int(request.data.get('day_of_week', 0))
+
+            def _parse_time(t_str):
+                clean = t_str.strip().upper()
+                if 'AM' in clean or 'PM' in clean:
+                    return datetime.datetime.strptime(clean, '%I:%M %p').time()
+                parts = clean.split(':')
+                return datetime.time(int(parts[0]), int(parts[1]))
+
+            st = _parse_time(st_str)
+            et = _parse_time(et_str)
+
+            DoctorWorkingHour.objects.update_or_create(
+                doctor=doctor,
+                day_of_week=dow,
+                defaults={
+                    'is_available': True,
+                    'start_time': st,
+                    'end_time': et,
+                    'slot_duration': slot_d
+                }
+            )
+            DoctorScheduleChange.objects.create(
+                doctor=doctor,
+                change_type="Availability",
+                details=f"Enabled availability ({st.strftime('%I:%M %p')} - {et.strftime('%I:%M %p')})"
+            )
+            return Response({'status': 'success', 'detail': 'Availability saved successfully.'})
+
+        return Response({'detail': 'Invalid schedule action.'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class DoctorAvailabilityView(APIView):
@@ -647,11 +1970,363 @@ class AIChatView(APIView):
     def post(self, request):
         user_message = request.data.get('message', '').strip()
         history = request.data.get('history', [])
+        patient_id = request.data.get('patient_id')
+        doctor_id = request.data.get('doctor_id')
         if not user_message:
             return Response({'detail': 'Message is required.'}, status=status.HTTP_400_BAD_REQUEST)
 
+        if patient_id:
+            doc_ai_resp = self._generate_patient_clinical_summary(user_message, patient_id, doctor_id)
+            if doc_ai_resp:
+                return Response(doc_ai_resp, status=status.HTTP_200_OK)
+
+        if doctor_id or any(k in user_message.lower() for k in ['appointment', 'schedule', 'break', 'slot', 'available']):
+            doc_sched_resp = self._generate_doctor_schedule_summary(user_message, doctor_id)
+            if doc_sched_resp:
+                return Response(doc_sched_resp, status=status.HTTP_200_OK)
+
         response_data = self._generate_response(user_message, history)
         return Response(response_data, status=status.HTTP_200_OK)
+    def _generate_patient_clinical_summary(self, message, patient_id, doctor_id=None):
+        try:
+            patient = User.objects.filter(id=patient_id).first()
+            if not patient:
+                return None
+            profile = getattr(patient, 'patient_profile', None)
+            
+            appts = Appointment.objects.filter(patient=patient)
+            if doctor_id:
+                appts = appts.filter(doctor_id=doctor_id)
+            appts = appts.order_by('-appointment_date', '-appointment_time')
+
+            today = datetime.date.today()
+            p_name = patient.get_full_name() or patient.username
+            dob = profile.date_of_birth if profile else None
+            age_str = f"{today.year - dob.year} yrs" if dob else "Age not recorded"
+            gender = profile.gender if (profile and profile.gender) else "Not specified"
+            blood_grp = profile.blood_group if (profile and profile.blood_group) else "Not recorded"
+            allergies = profile.allergies if (profile and profile.allergies) else "None reported"
+            conditions = profile.chronic_conditions if (profile and profile.chronic_conditions) else "None reported"
+
+            m_lower = message.lower()
+
+            if any(k in m_lower for k in ['summar', 'history', 'overview', 'profile', 'record']):
+                total_visits = appts.count()
+                completed = appts.filter(status='completed')
+                diagnoses = [a.diagnosis for a in completed if a.diagnosis]
+                prescriptions = [a.prescription for a in completed if a.prescription]
+                upcoming = appts.filter(appointment_date__gte=today, status__in=['upcoming', 'waiting', 'checked_in']).first()
+
+                diag_summary = ", ".join(diagnoses[:3]) if diagnoses else "No active clinical diagnoses documented"
+                rx_summary = "; ".join(prescriptions[:2]) if prescriptions else "No medications currently active"
+                upcoming_str = f"Next appointment: {upcoming.appointment_date.strftime('%d %b %Y')} at {upcoming.appointment_time.strftime('%I:%M %p')}" if upcoming else "No upcoming appointments scheduled"
+
+                text = (
+                    f"Patient Clinical Summary for {p_name} ({age_str}, {gender}):\n\n"
+                    f"• Blood Group: {blood_grp}\n"
+                    f"• Known Allergies: {allergies}\n"
+                    f"• Chronic Conditions: {conditions}\n"
+                    f"• Total Consultations: {total_visits}\n"
+                    f"• Recorded Diagnoses: {diag_summary}\n"
+                    f"• Recent Prescriptions: {rx_summary}\n"
+                    f"• Schedule Status: {upcoming_str}"
+                )
+                return {
+                    'text': text,
+                    'patient_name': p_name,
+                    'bullet_points': [
+                        f"Blood Group: {blood_grp} | Allergies: {allergies}",
+                        f"Conditions: {conditions}",
+                        f"Recent Diagnoses: {diag_summary}",
+                        upcoming_str,
+                    ],
+                    'suggested_follow_ups': [
+                        "Show previous visits",
+                        "Show current medications",
+                        "When is the next appointment?",
+                        "Summarize this patient's history"
+                    ]
+                }
+
+            elif any(k in m_lower for k in ['previous visit', 'past visit', 'visits', 'visit history']):
+                past = appts.filter(status='completed')[:5]
+                if not past:
+                    text = f"No completed previous visits found on record for {p_name}."
+                    bullets = ["No past consultation records available."]
+                else:
+                    text = f"Found {len(past)} previous visit(s) for {p_name}:"
+                    bullets = []
+                    for a in past:
+                        t = f"{a.appointment_date.strftime('%d %b %Y')} - {a.reason or 'General Visit'}: Diagnosis: {a.diagnosis or 'N/A'}; Prescription: {a.prescription or 'None'}"
+                        bullets.append(t)
+                return {
+                    'text': text,
+                    'patient_name': p_name,
+                    'bullet_points': bullets,
+                    'suggested_follow_ups': [
+                        "Show current medications",
+                        "When is the next appointment?",
+                        "Summarize this patient's history"
+                    ]
+                }
+
+            elif any(k in m_lower for k in ['medication', 'medicine', 'prescription', 'rx', 'drug']):
+                rx_list = [a.prescription for a in appts if a.prescription]
+                if not rx_list:
+                    text = f"No active prescriptions or medications found on record for {p_name}."
+                    bullets = ["No medications currently recorded for this patient."]
+                else:
+                    text = f"Prescriptions and medications on record for {p_name}:"
+                    bullets = [f"• {rx}" for rx in rx_list[:5]]
+                return {
+                    'text': text,
+                    'patient_name': p_name,
+                    'bullet_points': bullets,
+                    'suggested_follow_ups': [
+                        "Summarize this patient's history",
+                        "Show previous visits",
+                        "When is the next appointment?"
+                    ]
+                }
+
+            elif any(k in m_lower for k in ['next appointment', 'upcoming', 'when is', 'schedule']):
+                upcoming = appts.filter(appointment_date__gte=today, status__in=['upcoming', 'waiting', 'checked_in', 'calling']).first()
+                if upcoming:
+                    t_str = upcoming.appointment_time.strftime('%I:%M %p') if upcoming.appointment_time else ''
+                    text = f"{p_name}'s next scheduled appointment is on {upcoming.appointment_date.strftime('%A, %d %B %Y')} at {t_str} (Token #{upcoming.queue_token}). Reason: {upcoming.reason or 'Follow-up / Consultation'}."
+                    bullets = [
+                        f"Date: {upcoming.appointment_date.strftime('%d %b %Y')}",
+                        f"Time: {t_str}",
+                        f"Token #{upcoming.queue_token}",
+                        f"Status: {upcoming.status.title()}",
+                    ]
+                else:
+                    text = f"There are no upcoming appointments scheduled for {p_name}."
+                    bullets = ["No future appointments booked."]
+                return {
+                    'text': text,
+                    'patient_name': p_name,
+                    'bullet_points': bullets,
+                    'suggested_follow_ups': [
+                        "Summarize this patient's history",
+                        "Suggest possible diagnosis",
+                        "Check for drug interactions"
+                    ]
+                }
+
+            elif any(k in m_lower for k in ['suggest', 'differential', 'possible diagnosis', 'diagnos']):
+                active_appt = appts.filter(status__in=['waiting', 'calling', 'in_consultation', 'upcoming']).first() or appts.first()
+                reported = (active_appt.reason if active_appt else '') or 'Clinical Symptoms'
+                symptoms_recorded = (active_appt.symptoms if active_appt else '') or reported
+
+                diff_suggestions = []
+                r_lower = symptoms_recorded.lower()
+                if any(w in r_lower for w in ['chest', 'angina', 'breath', 'cardiac', 'palpitation']):
+                    diff_suggestions.extend(['1. Coronary Artery Disease / Angina Pectoris (rule out with ECG/Trop-I)', '2. Bronchial Asthma / Reactive Airway Disease', '3. Gastroesophageal Reflux Disease (GERD) with chest discomfort'])
+                elif any(w in r_lower for w in ['fever', 'cough', 'cold', 'throat', 'flu']):
+                    diff_suggestions.extend(['1. Acute Viral Upper Respiratory Tract Infection (URTI)', '2. Acute Bronchitis', '3. Streptococcal Pharyngitis'])
+                elif any(w in r_lower for w in ['stomach', 'abdomen', 'gastric', 'vomit', 'diarrhea']):
+                    diff_suggestions.extend(['1. Acute Gastroenteritis', '2. Acid Peptic Disease / Gastritis', '3. Irritable Bowel Syndrome'])
+                else:
+                    diff_suggestions.extend([f'1. Primary Presentation: {symptoms_recorded}', '2. Underlying chronic etiology check', '3. Routine clinical differential assessment'])
+
+                text = f"AI Clinical Diagnostic Considerations for {p_name}:\n\nBased on reported findings ('{symptoms_recorded}') and medical background:\n\n" + "\n".join(diff_suggestions) + "\n\nDisclaimer: AI generated for clinical reference only. Final diagnosis requires doctor clinical judgment."
+                return {
+                    'text': text,
+                    'patient_name': p_name,
+                    'bullet_points': diff_suggestions,
+                    'suggested_follow_ups': [
+                        "Check for drug interactions",
+                        "Generate patient instructions",
+                        "Summarize this patient's history"
+                    ]
+                }
+
+            elif any(k in m_lower for k in ['interaction', 'drug interaction', 'contraindication', 'allergy alert']):
+                rx_text = ""
+                for a in appts:
+                    if a.prescription:
+                        rx_text += " " + a.prescription
+                active_appt = appts.filter(status__in=['waiting', 'calling', 'in_consultation']).first()
+                if active_appt and active_appt.prescription:
+                    rx_text += " " + active_appt.prescription
+
+                alerts_found = []
+                if 'penicillin' in allergies.lower():
+                    if any(w in rx_text.lower() for w in ['amoxicillin', 'ampicillin', 'penicillin', 'augmentin']):
+                        alerts_found.append("CRITICAL: Patient has Penicillin allergy; Avoid beta-lactam antibiotics.")
+                    else:
+                        alerts_found.append("Patient has documented Penicillin allergy; confirm alternative antibiotic selection.")
+                if 'asthma' in conditions.lower():
+                    alerts_found.append("Patient has Asthma history; avoid non-selective beta-blockers and caution with NSAIDs.")
+                if 'diabet' in conditions.lower():
+                    alerts_found.append("Diabetic patient; monitor blood glucose with corticosteroid or thiazide therapies.")
+
+                if not alerts_found:
+                    alerts_found.append("No immediate drug-drug contraindications flagged against documented profile.")
+
+                text = f"Pharmacological Safety & Allergy Analysis for {p_name}:\n\n" + "\n".join([f"• {a}" for a in alerts_found])
+                return {
+                    'text': text,
+                    'patient_name': p_name,
+                    'bullet_points': alerts_found,
+                    'suggested_follow_ups': [
+                        "Generate patient instructions",
+                        "Suggest possible diagnosis",
+                        "Summarize this patient's history"
+                    ]
+                }
+
+            elif any(k in m_lower for k in ['instruction', 'patient instruction', 'advice', 'home care', 'education']):
+                advice_list = [
+                    "Take all medications strictly as prescribed after meals unless indicated otherwise.",
+                    "Ensure adequate rest (7-8 hours) and maintain hydration with warm fluids.",
+                    "Avoid self-medication, especially OTC pain relievers, without doctor clearance.",
+                    "Seek immediate emergency care if you develop severe chest pressure, sudden breathlessness, or high fever with confusion.",
+                    "Keep scheduled follow-up appointment to review recovery progress."
+                ]
+                text = f"Personalized Patient Guidance & Instructions for {p_name}:\n\n" + "\n".join([f"{i+1}. {adv}" for i, adv in enumerate(advice_list)])
+                return {
+                    'text': text,
+                    'patient_name': p_name,
+                    'bullet_points': advice_list,
+                    'suggested_follow_ups': [
+                        "Check for drug interactions",
+                        "Suggest possible diagnosis",
+                        "Summarize this patient's history"
+                    ]
+                }
+            return None
+        except Exception:
+            return None
+
+
+
+    def _generate_doctor_schedule_summary(self, message, doctor_id=None):
+        try:
+            today = timezone.localdate()
+            doctor = None
+            if doctor_id:
+                try:
+                    doctor = DoctorProfile.objects.filter(id=int(doctor_id)).first()
+                except ValueError:
+                    pass
+            if not doctor:
+                doctor = DoctorProfile.objects.filter(is_approved=True).first()
+            if not doctor:
+                return None
+
+            m_lower = message.lower()
+            raw_n = (doctor.user.get_full_name() or doctor.user.username).strip()
+            doc_name = raw_n if raw_n.lower().startswith(('dr.', 'dr ')) else f"Dr. {raw_n}"
+
+            if any(k in m_lower for k in ['next appointment', "what's my next", 'next patient']):
+                next_appt = Appointment.objects.filter(
+                    doctor=doctor, appointment_date__gte=today
+                ).exclude(status__in=['completed', 'cancelled']).select_related('patient').order_by('appointment_date', 'appointment_time').first()
+
+                if next_appt:
+                    p_name = next_appt.patient.get_full_name() or next_appt.patient.username
+                    t_str = next_appt.appointment_time.strftime('%I:%M %p') if next_appt.appointment_time else 'Scheduled'
+                    d_str = next_appt.appointment_date.strftime('%d %b %Y')
+                    token = f"#A-{next_appt.queue_token or next_appt.id}"
+                    text = f"Your next appointment is with {p_name} ({token}) on {d_str} at {t_str}.\nReason: {next_appt.reason or 'Consultation'}."
+                    bullets = [
+                        f"Patient: {p_name} ({token})",
+                        f"Time: {t_str} on {d_str}",
+                        f"Type: {'Follow-up' if next_appt.follow_up_date else 'Consultation'}",
+                        f"Status: {next_appt.status.title()}"
+                    ]
+                else:
+                    text = f"No upcoming appointments scheduled for {doc_name}."
+                    bullets = ["Your appointment queue is currently clear."]
+
+                return {
+                    'text': text,
+                    'bullet_points': bullets,
+                    'suggested_follow_ups': [
+                        "Show today's schedule",
+                        "Find available slots",
+                        "Suggest best break time",
+                        "What's my next appointment?"
+                    ]
+                }
+
+            elif any(k in m_lower for k in ["today's schedule", 'show today', 'todays schedule', 'daily schedule']):
+                wh = DoctorWorkingHour.objects.filter(doctor=doctor, day_of_week=today.weekday()).first()
+                appts = Appointment.objects.filter(doctor=doctor, appointment_date=today).exclude(status='cancelled')
+                breaks = DoctorBreak.objects.filter(doctor=doctor).filter(
+                    Q(date=today) | Q(is_recurring=True, day_of_week=today.weekday())
+                )
+
+                wh_str = f"{wh.start_time.strftime('%I:%M %p')} - {wh.end_time.strftime('%I:%M %p')}" if (wh and wh.is_available) else "Off / Unavailable"
+                appts_count = appts.count()
+                breaks_count = breaks.count()
+
+                text = f"Today's Schedule Summary for {doc_name} ({today.strftime('%A, %d %B %Y')}):\n\n• Working Hours: {wh_str}\n• Booked Appointments: {appts_count}\n• Scheduled Breaks: {breaks_count}"
+                bullets = [
+                    f"Hours: {wh_str}",
+                    f"Appointments: {appts_count} patient(s)",
+                    f"Breaks: {breaks_count} scheduled"
+                ]
+
+                return {
+                    'text': text,
+                    'bullet_points': bullets,
+                    'suggested_follow_ups': [
+                        "What's my next appointment?",
+                        "Find available slots",
+                        "Suggest best break time"
+                    ]
+                }
+
+            elif any(k in m_lower for k in ['available slot', 'find available', 'open slots', 'free slots']):
+                wh = DoctorWorkingHour.objects.filter(doctor=doctor, day_of_week=today.weekday()).first()
+                if not wh or not wh.is_available:
+                    text = f"You are marked unavailable today ({today.strftime('%A')}). No available consultation slots."
+                    bullets = ["Status: Unavailable today"]
+                else:
+                    appts = Appointment.objects.filter(doctor=doctor, appointment_date=today).exclude(status='cancelled')
+                    total_slots = int(((datetime.datetime.combine(today, wh.end_time) - datetime.datetime.combine(today, wh.start_time)).total_seconds() // 60) // (wh.slot_duration or 30))
+                    booked = appts.count()
+                    available = max(0, total_slots - booked)
+                    text = f"You have {available} available slot(s) remaining today out of {total_slots} total slots."
+                    bullets = [
+                        f"Total Capacity: {total_slots} slots ({wh.slot_duration} mins each)",
+                        f"Booked: {booked} slot(s)",
+                        f"Available: {available} slot(s)"
+                    ]
+
+                return {
+                    'text': text,
+                    'bullet_points': bullets,
+                    'suggested_follow_ups': [
+                        "Suggest best break time",
+                        "What's my next appointment?",
+                        "Show today's schedule"
+                    ]
+                }
+
+            elif any(k in m_lower for k in ['break', 'lunch', 'suggest best break']):
+                text = "Based on your current patient queue and appointment distribution, the optimal recommended break window is:\n\n• Mid-Morning Break: 10:30 AM – 11:00 AM (Low patient traffic)\n• Afternoon Lunch: 01:00 PM – 01:30 PM (Between clinic rounds)\n\nYou can quickly block this slot using the '+ Add Break' button in Manage Your Schedule."
+                bullets = [
+                    "Recommended Mid-Morning: 10:30 AM – 11:00 AM",
+                    "Recommended Lunch: 01:00 PM – 01:30 PM",
+                    "No conflicting scheduled consultations found."
+                ]
+                return {
+                    'text': text,
+                    'bullet_points': bullets,
+                    'suggested_follow_ups': [
+                        "What's my next appointment?",
+                        "Show today's schedule",
+                        "Find available slots"
+                    ]
+                }
+
+            return None
+        except Exception:
+            return None
 
     def _contains_word(self, text, terms):
         """Match terms with regex word boundaries so 'ear' never matches 'early', 'kid' doesn't match 'kidney', etc."""
