@@ -8,6 +8,9 @@ import '../../services/verification_service.dart';
 import 'patient_records_screen.dart';
 import 'symptom_assistant_screen.dart';
 import '../../services/symptom_assistant_service.dart';
+import 'widgets/patient_global_search_bar.dart';
+import 'widgets/all_departments_dialog.dart';
+import 'widgets/all_doctors_dialog.dart';
 
 class PatientDashboardScreen extends StatefulWidget {
   const PatientDashboardScreen({super.key});
@@ -19,6 +22,7 @@ class PatientDashboardScreen extends StatefulWidget {
 class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
   final service = PatientService.instance;
   final verificationService = VerificationService.instance;
+  final GlobalKey<_BookTabState> _bookTabKey = GlobalKey<_BookTabState>();
   int selectedIndex = 0;
 
   @override
@@ -90,6 +94,20 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                           setState(() => selectedIndex = index),
                       onNotifications: () => _showNotifications(context),
                       onLogout: () => Navigator.pop(context),
+                      onSelectDoctor: (doc) {
+                        setState(() => selectedIndex = 2);
+                        _bookTabKey.currentState?.selectDoctorAndDepartment(doc);
+                      },
+                      onSelectDepartment: (dept) {
+                        setState(() => selectedIndex = 2);
+                        _bookTabKey.currentState?.selectDepartment(dept);
+                      },
+                      onSelectAppointment: (apt) {
+                        setState(() => selectedIndex = 3);
+                      },
+                      onSelectMedicalRecord: (rec) {
+                        setState(() => selectedIndex = 4);
+                      },
                     ),
                     Expanded(
                       child: IndexedStack(
@@ -107,6 +125,7 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                             },
                           ),
                           _BookTab(
+                            key: _bookTabKey,
                             service: service,
                             verificationService: verificationService,
                             onNavigate: (index) =>
@@ -502,6 +521,91 @@ class PatientAvatarWidget extends StatelessWidget {
   }
 }
 
+class _PatientSideRailItem extends StatefulWidget {
+  final IconData icon;
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+  final Color? normalIconColor;
+  final Color? normalTextColor;
+  final Color? hoverColor;
+
+  const _PatientSideRailItem({
+    required this.icon,
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+    this.normalIconColor,
+    this.normalTextColor,
+    this.hoverColor,
+  });
+
+  @override
+  State<_PatientSideRailItem> createState() => _PatientSideRailItemState();
+}
+
+class _PatientSideRailItemState extends State<_PatientSideRailItem> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = widget.isSelected
+        ? const Color(0xFF7C5CFC)
+        : (_isHovered ? (widget.hoverColor ?? const Color(0xFFE8E2FF)) : Colors.transparent);
+    final iconColor = widget.isSelected
+        ? Colors.white
+        : (widget.normalIconColor ?? const Color(0xFF6B63A8));
+    final textColor = widget.isSelected
+        ? Colors.white
+        : (widget.normalTextColor ?? const Color(0xFF334155));
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        margin: const EdgeInsets.only(bottom: 6),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: widget.isSelected
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFF7C5CFC).withValues(alpha: 0.28),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            child: Row(
+              children: [
+                Icon(widget.icon, size: 20, color: iconColor),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    widget.label,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 13,
+                      fontWeight: widget.isSelected ? FontWeight.w700 : FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PatientSideRail extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
@@ -529,9 +633,9 @@ class _PatientSideRail extends StatelessWidget {
     return Container(
       width: 250,
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: Color(0xFFF3F0FF),
         border: Border(
-          right: BorderSide(color: Color(0xFFEDF2F7), width: 1),
+          right: BorderSide(color: Color(0xFFE5E0F5), width: 1),
         ),
       ),
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
@@ -545,7 +649,7 @@ class _PatientSideRail extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFEEF1),
+                  color: const Color(0xFFE9E2FF),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Stack(
@@ -553,14 +657,14 @@ class _PatientSideRail extends StatelessWidget {
                   children: [
                     const Icon(
                       Icons.favorite_rounded,
-                      color: Color(0xFFF43F5E),
+                      color: Color(0xFF7C5CFC),
                       size: 26,
                     ),
                     Container(
                       width: 14,
                       height: 14,
                       decoration: const BoxDecoration(
-                        color: Color(0xFF1D72FE),
+                        color: Color(0xFF7C5CFC),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -580,7 +684,7 @@ class _PatientSideRail extends StatelessWidget {
                     Text(
                       'CareFlow',
                       style: TextStyle(
-                        color: Color(0xFF0F172A),
+                        color: Color(0xFF1E1B4B),
                         fontWeight: FontWeight.w800,
                         fontSize: 16,
                         letterSpacing: -0.2,
@@ -599,7 +703,7 @@ class _PatientSideRail extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F0FE),
+              color: const Color(0xFFE9E2FF),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -607,12 +711,12 @@ class _PatientSideRail extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE0E7FF),
+                    color: const Color(0xFFDDD4FE),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
                     Icons.health_and_safety_rounded,
-                    color: Color(0xFF4F46E5),
+                    color: Color(0xFF7C5CFC),
                     size: 18,
                   ),
                 ),
@@ -624,7 +728,7 @@ class _PatientSideRail extends StatelessWidget {
                       Text(
                         'PATIENT SPACE',
                         style: TextStyle(
-                          color: Color(0xFF4338CA),
+                          color: Color(0xFF5B21B6),
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.8,
@@ -634,7 +738,7 @@ class _PatientSideRail extends StatelessWidget {
                       Text(
                         'Your Health, Our Priority',
                         style: TextStyle(
-                          color: Color(0xFF64748B),
+                          color: Color(0xFF6B7280),
                           fontSize: 10,
                           fontWeight: FontWeight.w500,
                         ),
@@ -648,7 +752,7 @@ class _PatientSideRail extends StatelessWidget {
 
           const SizedBox(height: 20),
 
-          // Navigation Links & Support (Scrollable for responsiveness)
+          // Navigation Links & Support
           Expanded(
             child: SingleChildScrollView(
               child: Column(
@@ -662,58 +766,11 @@ class _PatientSideRail extends StatelessWidget {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: InkWell(
-                            onTap: () => onSelected(index),
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 11,
-                              ),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? const Color(0xFF1D72FE)
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: selected
-                                    ? [
-                                        BoxShadow(
-                                          color: const Color(0xFF1D72FE)
-                                              .withValues(alpha: 0.28),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    selected ? item.$2 : item.$1,
-                                    size: 20,
-                                    color: selected
-                                        ? Colors.white
-                                        : const Color(0xFF475569),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Text(
-                                    item.$3,
-                                    style: TextStyle(
-                                      color: selected
-                                          ? Colors.white
-                                          : const Color(0xFF334155),
-                                      fontSize: 13,
-                                      fontWeight: selected
-                                          ? FontWeight.w700
-                                          : FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                        _PatientSideRailItem(
+                          icon: selected ? item.$2 : item.$1,
+                          label: item.$3,
+                          isSelected: selected,
+                          onTap: () => onSelected(index),
                         ),
                         if (isAiAssistant && selected)
                           _buildAiAssistantSubmenu(),
@@ -722,39 +779,11 @@ class _PatientSideRail extends StatelessWidget {
                   }),
 
                   // Help & Support
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: InkWell(
-                      onTap: onHelpSupport,
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 11,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(
-                              Icons.headset_mic_outlined,
-                              size: 20,
-                              color: Color(0xFF475569),
-                            ),
-                            SizedBox(width: 14),
-                            Text(
-                              'Help & Support',
-                              style: TextStyle(
-                                color: Color(0xFF334155),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  _PatientSideRailItem(
+                    icon: Icons.headset_mic_outlined,
+                    label: 'Help & Support',
+                    isSelected: false,
+                    onTap: onHelpSupport,
                   ),
                 ],
               ),
@@ -762,56 +791,21 @@ class _PatientSideRail extends StatelessWidget {
           ),
 
           // Bottom Items: Patient Account & Logout
-          InkWell(
+          _PatientSideRailItem(
+            icon: Icons.settings_outlined,
+            label: 'Patient Account',
+            isSelected: selectedIndex == 5,
             onTap: () => onSelected(5),
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: const Row(
-                children: [
-                  Icon(
-                    Icons.settings_outlined,
-                    size: 20,
-                    color: Color(0xFF64748B),
-                  ),
-                  SizedBox(width: 14),
-                  Text(
-                    'Patient Account',
-                    style: TextStyle(
-                      color: Color(0xFF334155),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
-          const SizedBox(height: 4),
-          InkWell(
+          const SizedBox(height: 2),
+          _PatientSideRailItem(
+            icon: Icons.logout_rounded,
+            label: 'Logout',
+            isSelected: false,
+            normalIconColor: const Color(0xFFEF4444),
+            normalTextColor: const Color(0xFFEF4444),
+            hoverColor: const Color(0xFFFEE2E2),
             onTap: onLogout,
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: const Row(
-                children: [
-                  Icon(
-                    Icons.logout_rounded,
-                    size: 20,
-                    color: Color(0xFFEF4444),
-                  ),
-                  SizedBox(width: 14),
-                  Text(
-                    'Logout',
-                    style: TextStyle(
-                      color: Color(0xFFEF4444),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ],
       ),
@@ -831,9 +825,9 @@ class _PatientSideRail extends StatelessWidget {
           margin: const EdgeInsets.only(top: 2, bottom: 8, left: 6, right: 6),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: const Color(0xFFE5E0F5)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -852,22 +846,22 @@ class _PatientSideRail extends StatelessWidget {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: const Color(0xFFF3F0FF),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFDCE7F5)),
+                    border: Border.all(color: const Color(0xFFE5E0F5)),
                   ),
                   child: const Row(
                     children: [
                       Icon(
                         Icons.add_rounded,
                         size: 15,
-                        color: Color(0xFF1D72FE),
+                        color: Color(0xFF7C5CFC),
                       ),
                       SizedBox(width: 6),
                       Text(
                         '+ New Chat',
                         style: TextStyle(
-                          color: Color(0xFF1D72FE),
+                          color: Color(0xFF7C5CFC),
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -884,7 +878,7 @@ class _PatientSideRail extends StatelessWidget {
                   child: Text(
                     'RECENT CHATS',
                     style: TextStyle(
-                      color: Color(0xFF64748B),
+                      color: Color(0xFF6B63A8),
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.5,
@@ -908,7 +902,7 @@ class _PatientSideRail extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: isActive
-                              ? const Color(0xFFE0EDFF)
+                              ? const Color(0xFFE9E2FF)
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(6),
                         ),
@@ -918,8 +912,8 @@ class _PatientSideRail extends StatelessWidget {
                               Icons.chat_bubble_outline_rounded,
                               size: 12,
                               color: isActive
-                                  ? const Color(0xFF1D72FE)
-                                  : const Color(0xFF94A3B8),
+                                  ? const Color(0xFF7C5CFC)
+                                  : const Color(0xFF6B63A8),
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -929,8 +923,8 @@ class _PatientSideRail extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: isActive
-                                      ? const Color(0xFF1D72FE)
-                                      : const Color(0xFF475569),
+                                      ? const Color(0xFF7C5CFC)
+                                      : const Color(0xFF334155),
                                   fontSize: 11,
                                   fontWeight: isActive
                                       ? FontWeight.w700
@@ -959,6 +953,10 @@ class _PatientTopBar extends StatelessWidget {
   final ValueChanged<int> onNavigate;
   final VoidCallback onNotifications;
   final VoidCallback onLogout;
+  final ValueChanged<Map<String, dynamic>> onSelectDoctor;
+  final ValueChanged<Map<String, dynamic>> onSelectDepartment;
+  final ValueChanged<Map<String, dynamic>> onSelectAppointment;
+  final ValueChanged<Map<String, dynamic>> onSelectMedicalRecord;
 
   const _PatientTopBar({
     required this.service,
@@ -966,6 +964,10 @@ class _PatientTopBar extends StatelessWidget {
     required this.onNavigate,
     required this.onNotifications,
     required this.onLogout,
+    required this.onSelectDoctor,
+    required this.onSelectDepartment,
+    required this.onSelectAppointment,
+    required this.onSelectMedicalRecord,
   });
 
   @override
@@ -996,35 +998,12 @@ class _PatientTopBar extends StatelessWidget {
           Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 440),
-                height: 42,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(
-                      Icons.search_rounded,
-                      color: Color(0xFF94A3B8),
-                      size: 20,
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Search doctors, appointments, medical records...',
-                        style: TextStyle(
-                          color: Color(0xFF94A3B8),
-                          fontSize: 13,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              child: PatientGlobalSearchBar(
+                token: service.authToken,
+                onSelectDoctor: onSelectDoctor,
+                onSelectDepartment: onSelectDepartment,
+                onSelectAppointment: onSelectAppointment,
+                onSelectMedicalRecord: onSelectMedicalRecord,
               ),
             ),
           ),
@@ -1338,6 +1317,7 @@ class _BookTab extends StatefulWidget {
   final ValueChanged<int>? onNavigate;
 
   const _BookTab({
+    super.key,
     required this.service,
     required this.verificationService,
     this.onNavigate,
@@ -1359,6 +1339,114 @@ class _BookTabState extends State<_BookTab> {
   bool _loadingDepts = true;
   bool _loadingDoctors = false;
   bool _isSubmitting = false;
+  Set<String> _occupiedSlots = {};
+  bool _loadingSlots = false;
+
+  void selectDepartment(Map<String, dynamic> dept) {
+    if (!mounted) return;
+    setState(() {
+      _selectedDept = dept;
+    });
+    if (dept['id'] != null) {
+      _loadDoctors(dept['id'] as int);
+    }
+  }
+
+  void selectDoctorAndDepartment(Map<String, dynamic> doc, [Map<String, dynamic>? dept]) {
+    if (!mounted) return;
+    Map<String, dynamic>? matchingDept = dept;
+    if (matchingDept == null && doc['department'] is Map) {
+      matchingDept = Map<String, dynamic>.from(doc['department']);
+    }
+    if (matchingDept == null) {
+      final docDeptId = doc['department_id'] ?? (doc['department'] is int ? doc['department'] : null);
+      final docDeptName = doc['department_name'] ?? (doc['department'] is String ? doc['department'] : null);
+      matchingDept = _departments.firstWhere(
+        (d) => (docDeptId != null && d['id'] == docDeptId) ||
+               (docDeptName != null && (d['name'] as String).toLowerCase() == docDeptName.toString().toLowerCase()),
+        orElse: () => _selectedDept ?? (_departments.isNotEmpty ? _departments.first : {}),
+      );
+    }
+
+    setState(() {
+      if (matchingDept != null && matchingDept.isNotEmpty) {
+        _selectedDept = matchingDept;
+      }
+      _selectedDoctor = doc;
+    });
+
+    if (matchingDept['id'] != null) {
+      _loadDoctors(matchingDept['id'] as int, selectedDocId: doc['id'] as int?);
+    } else {
+      _fetchOccupiedSlots();
+    }
+  }
+
+  void _openAllDepartmentsDialog() {
+    showDialog(
+      context: context,
+      builder: (_) => AllDepartmentsDialog(
+        departments: _departments,
+        selectedDept: _selectedDept,
+        onSelectDepartment: selectDepartment,
+      ),
+    );
+  }
+
+  void _openAllDoctorsDialog() {
+    showDialog(
+      context: context,
+      builder: (_) => AllDoctorsDialog(
+        departments: _departments,
+        token: widget.service.authToken,
+        onSelectDoctor: selectDoctorAndDepartment,
+      ),
+    );
+  }
+
+  Future<void> _fetchOccupiedSlots() async {
+    if (_selectedDoctor == null) {
+      if (mounted) setState(() => _occupiedSlots = {});
+      return;
+    }
+    final dateStr = '${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}';
+    final docId = _selectedDoctor!['id'] as int?;
+    if (docId == null) return;
+
+    setState(() => _loadingSlots = true);
+    try {
+      final occupied = await PatientApiService.instance.getOccupiedSlots(
+        token: widget.service.authToken,
+        doctorId: docId,
+        date: dateStr,
+      );
+      if (!mounted) return;
+      setState(() {
+        _occupiedSlots = occupied.toSet();
+        _loadingSlots = false;
+        if (_selectedTime != null && _isSlotUnavailable(_selectedTime!, _selectedDate)) {
+          _selectedTime = _getFirstAvailableSlot(_selectedDate);
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingSlots = false);
+    }
+  }
+
+  bool _isSlotUnavailable(String slot, DateTime date) {
+    if (isSlotInPast(slot, date)) return true;
+    if (_occupiedSlots.contains(slot)) return true;
+    return false;
+  }
+
+  String? _getFirstAvailableSlot(DateTime date) {
+    for (final slot in _timeSlots) {
+      if (!_isSlotUnavailable(slot, date)) {
+        return slot;
+      }
+    }
+    return null;
+  }
 
   static const List<String> _shortMonths = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -1488,7 +1576,7 @@ class _BookTabState extends State<_BookTab> {
     }
   }
 
-  Future<void> _loadDoctors(int deptId) async {
+  Future<void> _loadDoctors(int deptId, {int? selectedDocId}) async {
     setState(() {
       _loadingDoctors = true;
       _doctors = [];
@@ -1503,10 +1591,18 @@ class _BookTabState extends State<_BookTab> {
       setState(() {
         _doctors = docs;
         if (docs.isNotEmpty) {
-          _selectedDoctor = docs.first;
+          if (selectedDocId != null) {
+            _selectedDoctor = docs.firstWhere(
+              (d) => d['id'] == selectedDocId,
+              orElse: () => docs.first,
+            );
+          } else {
+            _selectedDoctor = docs.first;
+          }
         }
         _loadingDoctors = false;
       });
+      _fetchOccupiedSlots();
     } catch (_) {
       if (mounted) {
         setState(() => _loadingDoctors = false);
@@ -1549,13 +1645,14 @@ class _BookTabState extends State<_BookTab> {
       );
       return;
     }
-    if (isSlotInPast(_selectedTime!, _selectedDate)) {
+    if (_isSlotUnavailable(_selectedTime!, _selectedDate)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('The selected time slot has already passed. Please select an upcoming slot.'),
+          content: Text('This time slot is no longer available. Please select another time.'),
           backgroundColor: Color(0xFFDC2626),
         ),
       );
+      _fetchOccupiedSlots();
       return;
     }
 
@@ -1655,12 +1752,29 @@ class _BookTabState extends State<_BookTab> {
           ),
         ),
       );
+      _fetchOccupiedSlots();
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
+      final errorMsg = e.toString();
+      final isConflict = errorMsg.contains('no longer available') ||
+          errorMsg.contains('409') ||
+          errorMsg.contains('occupied') ||
+          errorMsg.contains('slot_conflict');
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to book appointment: $e')),
+        SnackBar(
+          content: Text(
+            isConflict
+                ? 'This time slot is no longer available. Please select another time.'
+                : 'Failed to book appointment: $e',
+          ),
+          backgroundColor: const Color(0xFFDC2626),
+        ),
       );
+      if (isConflict) {
+        _fetchOccupiedSlots();
+      }
     }
   }
 
@@ -2220,7 +2334,10 @@ class _BookTabState extends State<_BookTab> {
                 (_selectedDept?['name'] as String? ?? 'Specialist');
 
             return InkWell(
-              onTap: () => setState(() => _selectedDoctor = doc),
+              onTap: () {
+                setState(() => _selectedDoctor = doc);
+                _fetchOccupiedSlots();
+              },
               borderRadius: BorderRadius.circular(14),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
@@ -2338,10 +2455,11 @@ class _BookTabState extends State<_BookTab> {
                 if (picked != null) {
                   setState(() {
                     _selectedDate = picked;
-                    if (_selectedTime == null || isSlotInPast(_selectedTime!, picked)) {
-                      _selectedTime = getDefaultSlotForDate(picked, _timeSlots);
+                    if (_selectedTime == null || _isSlotUnavailable(_selectedTime!, picked)) {
+                      _selectedTime = _getFirstAvailableSlot(picked);
                     }
                   });
+                  _fetchOccupiedSlots();
                 }
               },
               borderRadius: BorderRadius.circular(12),
@@ -2382,7 +2500,7 @@ class _BookTabState extends State<_BookTab> {
             _buildStepHeader(
               number: '4',
               title: 'Select Time',
-              subtitle: 'Available time slots',
+              subtitle: _loadingSlots ? 'Checking available slots...' : 'Available time slots',
             ),
             const SizedBox(height: 10),
             if (!hasAvailableSlots)
@@ -2446,23 +2564,27 @@ class _BookTabState extends State<_BookTab> {
                 runSpacing: 8,
                 children: _timeSlots.map((slot) {
                   final isPast = isSlotInPast(slot, _selectedDate);
-                  final isSelected = _selectedTime == slot && !isPast;
+                  final isBooked = _occupiedSlots.contains(slot);
+                  final isUnavailable = isPast || isBooked;
+                  final isSelected = _selectedTime == slot && !isUnavailable;
                   return Tooltip(
-                    message: isPast ? 'This slot has already passed' : slot,
+                    message: isPast
+                        ? 'This slot has already passed'
+                        : (isBooked ? 'This time slot is no longer available (already booked)' : slot),
                     child: InkWell(
-                      onTap: isPast ? null : () => setState(() => _selectedTime = slot),
+                      onTap: isUnavailable ? null : () => setState(() => _selectedTime = slot),
                       borderRadius: BorderRadius.circular(20),
-                      mouseCursor: isPast ? SystemMouseCursors.forbidden : SystemMouseCursors.click,
+                      mouseCursor: isUnavailable ? SystemMouseCursors.forbidden : SystemMouseCursors.click,
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 150),
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
-                          color: isPast
+                          color: isUnavailable
                               ? const Color(0xFFF1F5F9)
                               : (isSelected ? const Color(0xFF1D72FE) : Colors.white),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: isPast
+                            color: isUnavailable
                                 ? const Color(0xFFE2E8F0)
                                 : (isSelected ? const Color(0xFF1D72FE) : const Color(0xFFCBD5E1)),
                             width: isSelected ? 1.5 : 1.0,
@@ -2482,6 +2604,9 @@ class _BookTabState extends State<_BookTab> {
                           children: [
                             if (isPast) ...[
                               const Icon(Icons.history_toggle_off_rounded, size: 13, color: Color(0xFF94A3B8)),
+                              const SizedBox(width: 4),
+                            ] else if (isBooked) ...[
+                              const Icon(Icons.lock_clock_rounded, size: 13, color: Color(0xFFEF4444)),
                               const SizedBox(width: 4),
                             ],
                             Text(
@@ -3068,7 +3193,7 @@ class _BookTabState extends State<_BookTab> {
               title: 'Select Department',
               subtitle: 'Choose the department you want to visit',
               actionLabel: 'View all departments ➔',
-              onAction: () {},
+              onAction: () => _openAllDepartmentsDialog(),
             ),
             const SizedBox(height: 12),
             _buildDepartmentSection(),
@@ -3078,7 +3203,7 @@ class _BookTabState extends State<_BookTab> {
               title: 'Select Doctor',
               subtitle: 'Choose a doctor from the selected department',
               actionLabel: 'View all doctors ➔',
-              onAction: () {},
+              onAction: () => _openAllDoctorsDialog(),
             ),
             const SizedBox(height: 12),
             _buildDoctorsSection(),

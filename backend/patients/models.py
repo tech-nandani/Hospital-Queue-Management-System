@@ -191,3 +191,25 @@ class DoctorScheduleChange(models.Model):
 
     def __str__(self):
         return f"{self.doctor.user.username} - {self.change_type}: {self.details}"
+
+class StaffActivityLog(models.Model):
+    ACTION_TYPES = [
+        ('check_in', 'Patient Checked In'),
+        ('booking', 'Appointment Booked'),
+        ('token', 'Token Generated'),
+        ('registration', 'Patient Registered'),
+        ('status_change', 'Status Changed'),
+        ('cancellation', 'Appointment Cancelled'),
+    ]
+    action_type = models.CharField(max_length=50, choices=ACTION_TYPES, default='check_in')
+    title = models.CharField(max_length=255)
+    details = models.TextField(blank=True, default='')
+    performed_by = models.CharField(max_length=120, blank=True, default='Receptionist')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.action_type}: {self.title} ({self.created_at})"
+

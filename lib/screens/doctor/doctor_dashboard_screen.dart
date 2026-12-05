@@ -15,6 +15,7 @@ import 'doctor_patients_content.dart';
 import 'doctor_consultation_content.dart';
 import 'doctor_medical_records_content.dart';
 import 'doctor_schedule_content.dart';
+import 'doctor_reports_analytics_content.dart';
 
 class DoctorDashboardScreen extends StatefulWidget {
   final String? doctorName;
@@ -55,8 +56,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   // Full Appointments List across dates
   List<QueuePatient> _allAppointments = [];
   bool _isLoadingAppointments = false;
-
-  String _analyticsRange = 'Today'; // Today, 7 Days, 30 Days
 
   // Digital Prescription Form in Tab 6
   QueuePatient? _rxSelectedPatient;
@@ -2500,59 +2499,12 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   // ============================================================
 
   Widget _buildReportsView() {
-    final totalAppts = _allAppointments.length;
-    final completedCount = _allAppointments.where((a) => a.status == 'Completed').length;
-    final urgentCount = _allAppointments.where((a) => a.priority == 'Emergency' || a.priority == 'High').length;
-    final completionRate = totalAppts == 0 ? 100 : ((completedCount / totalAppts) * 100).toInt();
-
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Reports & Clinical Analytics', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-                  Text('Real-time clinical throughput, triage statistics, and consultation metrics', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
-                ],
-              ),
-            ),
-            // Date Filter
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'Today', label: Text('Today')),
-                ButtonSegment(value: '7 Days', label: Text('7 Days')),
-                ButtonSegment(value: '30 Days', label: Text('30 Days')),
-              ],
-              selected: {_analyticsRange},
-              onSelectionChanged: (set) => setState(() => _analyticsRange = set.first),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-
-        // ANALYTICS STAT CARDS
-        GridView.count(
-          crossAxisCount: MediaQuery.sizeOf(context).width >= 900 ? 4 : 2,
-          crossAxisSpacing: 16,
-          mainAxisSpacing: 16,
-          childAspectRatio: 1.8,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          children: [
-            _buildStatCard(title: 'Total Appointments', value: '$totalAppts', icon: Icons.assignment_rounded, color: AppColors.primary, lightColor: AppColors.primaryLight),
-            _buildStatCard(title: 'Completed Consults', value: '$completedCount', icon: Icons.task_alt_rounded, color: AppColors.success, lightColor: AppColors.successLight),
-            _buildStatCard(title: 'Urgent / Emergency', value: '$urgentCount', icon: Icons.emergency_rounded, color: AppColors.emergency, lightColor: AppColors.emergencyLight),
-            _buildStatCard(title: 'Completion Rate', value: '$completionRate%', icon: Icons.percent_rounded, color: AppColors.secondary, lightColor: AppColors.secondaryLight),
-          ],
-        ),
-
-        const SizedBox(height: 24),
-
-        _buildQueueOverviewChartCard(),
-      ],
+    return DoctorReportsAnalyticsContent(
+      doctorId: _effectiveDoctorId,
+      doctorName: _effectiveDoctorName,
+      department: _effectiveDepartment,
+      onNavigateToTab: (tabIndex) => setState(() => _selectedIndex = tabIndex),
+      onNavigateToDashboard: () => setState(() => _selectedIndex = 0),
     );
   }
 

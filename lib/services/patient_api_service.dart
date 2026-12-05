@@ -230,6 +230,48 @@ class PatientApiService {
     return _decode(response);
   }
 
+  Future<List<String>> getOccupiedSlots({
+    String? token,
+    int? doctorId,
+    int? departmentId,
+    required String date,
+  }) async {
+    final headers = <String, String>{'Content-Type': 'application/json'};
+    if (token != null) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    final params = <String, String>{'date': date};
+    if (doctorId != null) params['doctor'] = doctorId.toString();
+    if (departmentId != null) params['department'] = departmentId.toString();
+
+    final uri = Uri.parse('$baseUrl/appointments/occupied_slots/').replace(queryParameters: params);
+    try {
+      final response = await http.get(uri, headers: headers);
+      final data = _decodeListOrMap(response);
+      if (data is Map && data['occupied_slots'] is List) {
+        return (data['occupied_slots'] as List).map((e) => e.toString()).toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  Future<Map<String, dynamic>> searchGlobal({
+    String? token,
+    required String query,
+  }) async {
+    final headers = <String, String>{'Content-Type': 'application/json'};
+    if (token != null) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    final uri = Uri.parse('$baseUrl/search/').replace(queryParameters: {'q': query});
+    final response = await http.get(uri, headers: headers);
+    final data = _decodeListOrMap(response);
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    return {'doctors': [], 'departments': [], 'appointments': [], 'medical_records': []};
+  }
+
   Future<Map<String, dynamic>> aiChat({
     required String message,
     List<Map<String, dynamic>>? history,
@@ -834,6 +876,132 @@ class PatientApiService {
       }),
     );
     return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> getDoctorAnalytics({
+    int? doctorId,
+    String? range,
+    String? startDate,
+    String? endDate,
+  }) async {
+    final params = <String>[];
+    if (doctorId != null) {
+      params.add('doctor_id=$doctorId');
+    }
+    if (range != null && range.isNotEmpty) {
+      params.add('range=${Uri.encodeComponent(range)}');
+    }
+    if (startDate != null && startDate.isNotEmpty) {
+      params.add('start_date=${Uri.encodeComponent(startDate)}');
+    }
+    if (endDate != null && endDate.isNotEmpty) {
+      params.add('end_date=${Uri.encodeComponent(endDate)}');
+    }
+    final query = params.isNotEmpty ? '?${params.join('&')}' : '';
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/staff/doctor-analytics/$query'),
+      headers: {'Content-Type': 'application/json'},
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> getReceptionistDashboardData({
+    String? date,
+    String? department,
+    String? search,
+    String? priority,
+    String? status,
+  }) async {
+    final params = <String>[];
+    if (date != null && date.isNotEmpty) {
+      params.add('date=${Uri.encodeComponent(date)}');
+    }
+    if (department != null && department.isNotEmpty && department.toLowerCase() != 'all') {
+      params.add('department=${Uri.encodeComponent(department)}');
+    }
+    if (search != null && search.isNotEmpty) {
+      params.add('search=${Uri.encodeComponent(search)}');
+    }
+    if (priority != null && priority.isNotEmpty && priority.toLowerCase() != 'all') {
+      params.add('priority=${Uri.encodeComponent(priority)}');
+    }
+    if (status != null && status.isNotEmpty && status.toLowerCase() != 'all') {
+      params.add('status=${Uri.encodeComponent(status)}');
+    }
+    final query = params.isNotEmpty ? '?${params.join('&')}' : '';
+    final response = await http.get(
+      Uri.parse('$baseUrl/staff/receptionist-dashboard/$query'),
+      headers: {'Content-Type': 'application/json'},
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> registerPatientStaff({
+    required String name,
+    required String mobile,
+    String? email,
+    String? gender,
+    int? age,
+    String? dob,
+    String? address,
+    String? bloodGroup,
+    String? allergies,
+    String? chronicConditions,
+  }) async {
+    final payload = <String, dynamic>{
+      'name': name,
+      'mobile': mobile,
+    };
+    if (email != null && email.isNotEmpty) payload['email'] = email;
+    if (gender != null && gender.isNotEmpty) payload['gender'] = gender;
+    if (age != null) payload['age'] = age;
+    if (dob != null && dob.isNotEmpty) payload['date_of_birth'] = dob;
+    if (address != null && address.isNotEmpty) payload['address'] = address;
+    if (bloodGroup != null && bloodGroup.isNotEmpty) payload['blood_group'] = bloodGroup;
+    if (allergies != null && allergies.isNotEmpty) payload['allergies'] = allergies;
+    if (chronicConditions != null && chronicConditions.isNotEmpty) {
+      payload['chronic_conditions'] = chronicConditions;
+    }
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/staff/register-patient/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(payload),
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> bookAppointmentStaff({
+    required int doctorId,
+    required int patientId,
+    required String appointmentDate,
+    required String appointmentTime,
+    String priority = 'Normal',
+    String reason = '',
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/appointments/?for_staff=true'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'doctor': doctorId,
+        'patient': patientId,
+        'appointment_date': appointmentDate,
+        'appointment_time': appointmentTime,
+        'priority': priority,
+        'reason': reason,
+      }),
+    );
+    return _decode(response);
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    try {
+      await http.post(
+        Uri.parse('$baseUrl/staff/mark-all-notifications-read/'),
+        headers: {'Content-Type': 'application/json'},
+      );
+    } catch (_) {}
   }
 
   dynamic _decodeListOrMap(http.Response response) {
