@@ -684,12 +684,14 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
           children: [
             Icon(Icons.info_outline_rounded, size: 14, color: Color(0xFF64748B)),
             SizedBox(width: 6),
-            Text(
-              'Password must be at least 8 characters long',
-              style: TextStyle(
-                fontSize: 12,
-                color: Color(0xFF64748B),
-                fontWeight: FontWeight.w500,
+            Expanded(
+              child: Text(
+                'Password must be at least 8 characters long',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF64748B),
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ],
@@ -707,14 +709,16 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
             color: hasMinLength ? const Color(0xFF10B981) : const Color(0xFFE11D48),
           ),
           const SizedBox(width: 6),
-          Text(
-            hasMinLength
-                ? 'Strong length requirement met (${text.length} characters)'
-                : 'Too short (${text.length}/8 characters needed)',
-            style: TextStyle(
-              fontSize: 12,
-              color: hasMinLength ? const Color(0xFF059669) : const Color(0xFFE11D48),
-              fontWeight: FontWeight.w600,
+          Expanded(
+            child: Text(
+              hasMinLength
+                  ? 'Strong length requirement met (${text.length} characters)'
+                  : 'Too short (${text.length}/8 characters needed)',
+              style: TextStyle(
+                fontSize: 12,
+                color: hasMinLength ? const Color(0xFF059669) : const Color(0xFFE11D48),
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],

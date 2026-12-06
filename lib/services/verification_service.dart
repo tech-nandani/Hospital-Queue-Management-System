@@ -124,6 +124,7 @@ class VerificationService extends ChangeNotifier {
 
   void logout() {
     _currentStaff = null;
+    PatientApiService.instance.staffAuthToken = null;
     notifyListeners();
   }
 
@@ -261,6 +262,13 @@ class VerificationService extends ChangeNotifier {
     final clean = identifier.trim();
     final local = authenticate(clean, password);
     if (local != null) {
+      // Ensure backend JWT token is also obtained for authenticated staff requests
+      try {
+        await PatientApiService.instance.staffLogin(
+          email: clean,
+          password: password,
+        );
+      } catch (_) {}
       _saveToStorage();
       return local;
     }

@@ -115,6 +115,21 @@ DOCTORS_DATA = [
         'consultation_start': datetime.time(9, 0),
         'consultation_end': datetime.time(17, 0),
     },
+    # Receptionist (matches frontend VerificationService default staff)
+    {
+        'username': 'receptionist_sunita',
+        'first_name': 'Sunita Rao',
+        'email': 'receptionist@hospital.org',
+        'password': 'ReceptionPass123!',
+        'department': 'General Medicine',
+        'role': 'Receptionist',
+        'qualification': 'Hospital Front Desk',
+        'specialty': 'Reception & Queue Triage',
+        'is_approved': True,
+        'is_available': True,
+        'consultation_start': datetime.time(8, 0),
+        'consultation_end': datetime.time(20, 0),
+    },
 ]
 
 
@@ -134,7 +149,7 @@ class Command(BaseCommand):
                 },
             )
             if was_created:
-                user.set_password('DoctorPass123!')
+                user.set_password(doc.get('password', 'DoctorPass123!'))
                 user.save()
 
             profile, prof_created = DoctorProfile.objects.update_or_create(

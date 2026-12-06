@@ -12,7 +12,20 @@ class PatientApiService {
   List<Map<String, dynamic>>? mockStaffAppointmentsForTesting;
 
   // Android emulator uses 10.0.2.2; web and desktop use localhost.
-  static const String baseUrl = 'http://127.0.0.1:8000/api/patient';
+  // Override via --dart-define=API_BASE_URL=http://127.0.0.1:8001/api/patient when port 8000 is busy.
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://127.0.0.1:8000/api/patient',
+  );
+  String? staffAuthToken;
+
+  Map<String, String> _staffHeaders() {
+    final headers = <String, String>{'Content-Type': 'application/json'};
+    if (staffAuthToken != null && staffAuthToken!.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $staffAuthToken';
+    }
+    return headers;
+  }
 
   Future<Map<String, dynamic>> register({
     required String name,
@@ -332,7 +345,11 @@ class PatientApiService {
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'email': email, 'password': password}),
     );
-    return _decode(response);
+    final data = _decode(response);
+    if (data['access'] != null) {
+      staffAuthToken = data['access'].toString();
+    }
+    return data;
   }
 
   Future<Map<String, dynamic>> staffRegister({
@@ -365,7 +382,11 @@ class PatientApiService {
         'city': city ?? '',
       }),
     );
-    return _decode(response);
+    final data = _decode(response);
+    if (data['access'] != null) {
+      staffAuthToken = data['access'].toString();
+    }
+    return data;
   }
 
   Future<List<Map<String, dynamic>>> getStaffQueue({
@@ -381,7 +402,7 @@ class PatientApiService {
 
     final response = await http.get(
       Uri.parse('$baseUrl/staff/queue/$query'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
     );
     final data = _decodeListOrMap(response);
     if (data is List) {
@@ -421,7 +442,7 @@ class PatientApiService {
 
     final response = await http.post(
       Uri.parse('$baseUrl/staff/generate-token/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
       body: jsonEncode(payload),
     );
     return _decode(response);
@@ -430,7 +451,7 @@ class PatientApiService {
   Future<List<Map<String, dynamic>>> getDoctorAvailability() async {
     final response = await http.get(
       Uri.parse('$baseUrl/staff/doctor-availability/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
     );
     final data = _decodeListOrMap(response);
     if (data is List) {
@@ -442,7 +463,7 @@ class PatientApiService {
   Future<Map<String, dynamic>> toggleDoctorAvailability(int doctorId, bool isAvailable) async {
     final response = await http.post(
       Uri.parse('$baseUrl/staff/doctors/$doctorId/toggle-availability/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
       body: jsonEncode({'is_available': isAvailable}),
     );
     return _decode(response);
@@ -482,7 +503,7 @@ class PatientApiService {
 
     final response = await http.get(
       Uri.parse('$baseUrl/appointments/$query'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
     );
     final data = _decodeListOrMap(response);
     if (data is List) {
@@ -494,7 +515,7 @@ class PatientApiService {
   Future<Map<String, dynamic>> callAppointment(int appointmentId) async {
     final response = await http.post(
       Uri.parse('$baseUrl/appointments/$appointmentId/call/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
     );
     return _decode(response);
   }
@@ -502,7 +523,7 @@ class PatientApiService {
   Future<Map<String, dynamic>> startConsultation(int appointmentId) async {
     final response = await http.post(
       Uri.parse('$baseUrl/appointments/$appointmentId/start_consultation/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
     );
     return _decode(response);
   }
@@ -510,7 +531,7 @@ class PatientApiService {
   Future<Map<String, dynamic>> getConsultationContext(int appointmentId) async {
     final response = await http.get(
       Uri.parse('$baseUrl/appointments/$appointmentId/consultation_context/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
     );
     return _decode(response);
   }
@@ -562,7 +583,7 @@ class PatientApiService {
 
     final response = await http.post(
       Uri.parse('$baseUrl/appointments/$appointmentId/save_draft/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
       body: jsonEncode(payload),
     );
     return _decode(response);
@@ -618,7 +639,7 @@ class PatientApiService {
 
     final response = await http.post(
       Uri.parse('$baseUrl/appointments/$appointmentId/complete_consultation/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
       body: jsonEncode(payload),
     );
     return _decode(response);
@@ -627,7 +648,7 @@ class PatientApiService {
   Future<Map<String, dynamic>> checkInAppointment(int appointmentId) async {
     final response = await http.post(
       Uri.parse('$baseUrl/appointments/$appointmentId/check_in/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
     );
     return _decode(response);
   }
@@ -635,7 +656,7 @@ class PatientApiService {
   Future<Map<String, dynamic>> markAppointmentNoShow(int appointmentId) async {
     final response = await http.post(
       Uri.parse('$baseUrl/appointments/$appointmentId/no_show/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
     );
     return _decode(response);
   }
@@ -643,7 +664,7 @@ class PatientApiService {
   Future<Map<String, dynamic>> staffCancelAppointment(int appointmentId) async {
     final response = await http.post(
       Uri.parse('$baseUrl/appointments/$appointmentId/cancel/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
     );
     return _decode(response);
   }
@@ -686,7 +707,7 @@ class PatientApiService {
 
     final response = await http.get(
       Uri.parse('$baseUrl/staff/doctor-patients/$query'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
     );
     final data = _decode(response);
     return data;
@@ -708,7 +729,7 @@ class PatientApiService {
     };
     final response = await http.post(
       Uri.parse('$baseUrl/staff/doctor-patients/add-follow-up/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
       body: jsonEncode(payload),
     );
     return _decode(response);
@@ -767,7 +788,7 @@ class PatientApiService {
 
     final response = await http.get(
       Uri.parse('$baseUrl/staff/medical-records/$query'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
     );
     return _decode(response);
   }
@@ -787,7 +808,7 @@ class PatientApiService {
 
     final response = await http.get(
       Uri.parse('$baseUrl/staff/doctor-schedule/$query'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
     );
     return _decode(response);
   }
@@ -798,7 +819,7 @@ class PatientApiService {
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/staff/doctor-schedule/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
       body: jsonEncode({
         'action': 'set_working_hours',
         'doctor_id': doctorId,
@@ -819,7 +840,7 @@ class PatientApiService {
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/staff/doctor-schedule/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
       body: jsonEncode({
         'action': 'add_break',
         'doctor_id': doctorId,
@@ -842,7 +863,7 @@ class PatientApiService {
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/staff/doctor-schedule/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
       body: jsonEncode({
         'action': 'mark_unavailable',
         'doctor_id': doctorId,
@@ -864,7 +885,7 @@ class PatientApiService {
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/staff/doctor-schedule/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
       body: jsonEncode({
         'action': 'add_availability',
         'doctor_id': doctorId,
@@ -901,7 +922,7 @@ class PatientApiService {
 
     final response = await http.get(
       Uri.parse('$baseUrl/staff/doctor-analytics/$query'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
     );
     return _decode(response);
   }
@@ -932,7 +953,7 @@ class PatientApiService {
     final query = params.isNotEmpty ? '?${params.join('&')}' : '';
     final response = await http.get(
       Uri.parse('$baseUrl/staff/receptionist-dashboard/$query'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
     );
     return _decode(response);
   }
@@ -966,7 +987,7 @@ class PatientApiService {
 
     final response = await http.post(
       Uri.parse('$baseUrl/staff/register-patient/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
       body: jsonEncode(payload),
     );
     return _decode(response);
@@ -982,7 +1003,7 @@ class PatientApiService {
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/appointments/?for_staff=true'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _staffHeaders(),
       body: jsonEncode({
         'doctor': doctorId,
         'patient': patientId,
@@ -999,7 +1020,7 @@ class PatientApiService {
     try {
       await http.post(
         Uri.parse('$baseUrl/staff/mark-all-notifications-read/'),
-        headers: {'Content-Type': 'application/json'},
+        headers: _staffHeaders(),
       );
     } catch (_) {}
   }

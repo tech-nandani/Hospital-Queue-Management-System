@@ -16,6 +16,32 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
+
+class IsStaffMember(permissions.BasePermission):
+    """Allow access only to authenticated staff users (doctors, nurses, receptionists, or admins)."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(
+            user
+            and user.is_authenticated
+            and (user.is_staff or hasattr(user, 'doctor_profile'))
+        )
+
+
+def _parse_time_str(time_str, default=None):
+    """Parse 12-hour (AM/PM) or 24-hour (HH:MM) time strings cleanly."""
+    if not time_str:
+        return default
+    try:
+        clean = str(time_str).strip().upper()
+        if 'AM' in clean or 'PM' in clean:
+            return datetime.datetime.strptime(clean, '%I:%M %p').time()
+        parts = clean.split(':')
+        return datetime.time(int(parts[0]), int(parts[1]))
+    except Exception:
+        return default
+
 from .models import (
     Appointment,
     Department,
@@ -170,10 +196,10 @@ class AppointmentViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'head', 'options']
 
     def get_permissions(self):
-        if self.action in ['call', 'start_consultation', 'complete_consultation', 'save_draft', 'consultation_context', 'check_in', 'no_show', 'cancel', 'reschedule', 'occupied_slots']:
+        if self.action == 'occupied_slots':
             return [permissions.AllowAny()]
-        if self.request.query_params.get('for_staff') in ['1', 'true']:
-            return [permissions.AllowAny()]
+        if self.action in ['call', 'start_consultation', 'complete_consultation', 'save_draft', 'consultation_context', 'check_in', 'no_show']:
+            return [IsStaffMember()]
         return [permissions.IsAuthenticated()]
 
     @action(detail=False, methods=['get'])
@@ -211,8 +237,9 @@ class AppointmentViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         queryset = Appointment.objects.all().select_related('patient', 'doctor__user', 'doctor__department')
         user = self.request.user
-        is_staff_req = self.request.query_params.get('for_staff') == 'true' or not (user.is_authenticated and hasattr(user, 'patient_profile'))
-        if user.is_authenticated and hasattr(user, 'patient_profile') and not is_staff_req:
+        is_staff_user = user.is_authenticated and (user.is_staff or hasattr(user, 'doctor_profile'))
+        is_staff_req = is_staff_user and (self.request.query_params.get('for_staff') in ['1', 'true'] or not hasattr(user, 'patient_profile'))
+        if not is_staff_req:
             queryset = queryset.filter(patient=user)
 
         doctor_id = self.request.query_params.get('doctor')
@@ -278,11 +305,15 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         priority = self.request.data.get('priority', 'Normal')
         last_token = Appointment.objects.filter(doctor=doctor, appointment_date=date).aggregate(max_token=Max('queue_token'))['max_token'] or 0
         waiting_count = Appointment.objects.filter(doctor=doctor, appointment_date=date, status__in=['waiting', 'checked_in', 'calling']).count()
-        user = self.request.user if (self.request.user and self.request.user.is_authenticated) else None
-        if not user:
+        auth_user = self.request.user if (self.request.user and self.request.user.is_authenticated) else None
+        is_staff_user = bool(auth_user and (auth_user.is_staff or hasattr(auth_user, 'doctor_profile')))
+        user = None
+        if is_staff_user or not auth_user:
             patient_id = self.request.data.get('patient') or self.request.data.get('patient_id')
             if patient_id:
                 user = User.objects.filter(id=patient_id).first()
+        if not user:
+            user = auth_user
         if not user:
             user = User.objects.filter(patient_profile__isnull=False).first() or User.objects.first()
 
@@ -605,7 +636,7 @@ class AppointmentViewSet(viewsets.ModelViewSet):
 
 
 class StaffQueueView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsStaffMember]
 
     def get(self, request):
         date_str = request.query_params.get('date')
@@ -735,7 +766,7 @@ class StaffQueueView(APIView):
 
 
 class StaffDoctorPatientsView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsStaffMember]
 
     def get(self, request):
         doctor_id = request.query_params.get('doctor_id') or request.query_params.get('doctor')
@@ -1033,7 +1064,7 @@ class StaffMedicalRecordsView(APIView):
     clinical consultation history, digital prescriptions, lab investigations,
     and patient timelines directly from MySQL.
     """
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsStaffMember]
 
     def get(self, request):
         today = timezone.localdate()
@@ -1413,7 +1444,7 @@ class StaffDoctorAnalyticsView(APIView):
     waiting times, queue performance, priority, departments, prescriptions,
     peak hours, and previous-period comparative growth.
     """
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsStaffMember]
 
     def get(self, request):
         today = timezone.localdate()
@@ -1822,7 +1853,7 @@ class StaffDoctorScheduleView(APIView):
     slot generation, calendar event indicators, upcoming appointments,
     and schedule change audit history.
     """
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsStaffMember]
 
     def _ensure_default_working_hours(self, doctor):
         if not DoctorWorkingHour.objects.filter(doctor=doctor).exists():
@@ -2178,15 +2209,8 @@ class StaffDoctorScheduleView(APIView):
                     et_str = item.get('end_time', '17:00')
                     slot_d = int(item.get('slot_duration', 30))
 
-                    def _parse_time(t_str):
-                        clean = t_str.strip().upper()
-                        if 'AM' in clean or 'PM' in clean:
-                            return datetime.datetime.strptime(clean, '%I:%M %p').time()
-                        parts = clean.split(':')
-                        return datetime.time(int(parts[0]), int(parts[1]))
-
-                    st = _parse_time(st_str)
-                    et = _parse_time(et_str)
+                    st = _parse_time_str(st_str, datetime.time(9, 0))
+                    et = _parse_time_str(et_str, datetime.time(17, 0))
 
                     DoctorWorkingHour.objects.update_or_create(
                         doctor=doctor,
@@ -2213,15 +2237,8 @@ class StaffDoctorScheduleView(APIView):
             reason = request.data.get('reason', 'Lunch Break')
             is_rec = request.data.get('is_recurring', False)
 
-            def _parse_time(t_str):
-                clean = t_str.strip().upper()
-                if 'AM' in clean or 'PM' in clean:
-                    return datetime.datetime.strptime(clean, '%I:%M %p').time()
-                parts = clean.split(':')
-                return datetime.time(int(parts[0]), int(parts[1]))
-
-            st = _parse_time(st_str)
-            et = _parse_time(et_str)
+            st = _parse_time_str(st_str, datetime.time(10, 30))
+            et = _parse_time_str(et_str, datetime.time(11, 0))
             b_date = datetime.date.fromisoformat(date_str) if date_str else None
 
             DoctorBreak.objects.create(
@@ -2276,15 +2293,8 @@ class StaffDoctorScheduleView(APIView):
             else:
                 dow = int(request.data.get('day_of_week', 0))
 
-            def _parse_time(t_str):
-                clean = t_str.strip().upper()
-                if 'AM' in clean or 'PM' in clean:
-                    return datetime.datetime.strptime(clean, '%I:%M %p').time()
-                parts = clean.split(':')
-                return datetime.time(int(parts[0]), int(parts[1]))
-
-            st = _parse_time(st_str)
-            et = _parse_time(et_str)
+            st = _parse_time_str(st_str, datetime.time(9, 0))
+            et = _parse_time_str(et_str, datetime.time(17, 0))
 
             DoctorWorkingHour.objects.update_or_create(
                 doctor=doctor,
@@ -2307,7 +2317,7 @@ class StaffDoctorScheduleView(APIView):
 
 
 class DoctorAvailabilityView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsStaffMember]
 
     def get(self, request):
         doctors = DoctorProfile.objects.filter(is_approved=True).select_related('user', 'department')
@@ -2345,65 +2355,24 @@ class StaffLoginView(APIView):
         identifier = request.data.get('email', '').strip().lower()
         password = request.data.get('password', '').strip()
 
+        if not identifier or not password:
+            return Response({'detail': 'Email and password are required.'}, status=status.HTTP_401_UNAUTHORIZED)
+
         user = authenticate(username=identifier, password=password)
         if not user:
-            user_by_email = User.objects.filter(email=identifier).first()
+            user_by_email = User.objects.filter(email__iexact=identifier).first()
             if user_by_email:
                 user = authenticate(username=user_by_email.username, password=password)
-                if not user and password:
-                    # Sync password for existing staff user so user isn't locked out due to test overrides
-                    user_by_email.set_password(password)
-                    user_by_email.save(update_fields=['password'])
-                    user = user_by_email
-
-        if not user and identifier and '@' in identifier and password:
-            # Auto-provision if staff registered on client or logging in directly
-            parts = identifier.split('@')[0].replace('.', ' ').split(' ')
-            clean_name = ' '.join([p.capitalize() for p in parts])
-            if not clean_name.lower().startswith('dr'):
-                clean_name = f"Dr. {clean_name}"
-            dept, _ = Department.objects.get_or_create(
-                name='General Medicine',
-                defaults={'description': 'General Medicine Department', 'is_active': True}
-            )
-            user = User.objects.create_user(
-                username=identifier,
-                email=identifier,
-                password=password,
-                first_name=clean_name,
-            )
-            DoctorProfile.objects.create(
-                user=user,
-                department=dept,
-                role='Doctor',
-                qualification='MBBS, MD',
-                specialty='General Medicine',
-                is_approved=True,
-                is_available=True,
-            )
 
         if not user:
             return Response({'detail': 'Invalid staff credentials.'}, status=status.HTTP_401_UNAUTHORIZED)
 
         profile = getattr(user, 'doctor_profile', None)
         if not profile:
-            dept, _ = Department.objects.get_or_create(
-                name='General Medicine',
-                defaults={'description': 'General Medicine Department', 'is_active': True}
-            )
-            profile = DoctorProfile.objects.create(
-                user=user,
-                department=dept,
-                role='Doctor',
-                qualification='MBBS, MD',
-                specialty='General Medicine',
-                is_approved=True,
-                is_available=True,
-            )
+            return Response({'detail': 'No staff profile found for this account.'}, status=status.HTTP_401_UNAUTHORIZED)
 
         if not profile.is_approved:
-            profile.is_approved = True
-            profile.save(update_fields=['is_approved'])
+            return Response({'detail': 'Staff account is pending admin approval.'}, status=status.HTTP_403_FORBIDDEN)
 
         tokens = RefreshToken.for_user(user)
         return Response({
@@ -2442,28 +2411,24 @@ class StaffRegisterView(APIView):
         if not email or not password:
             return Response({'detail': 'Email and password are required.'}, status=status.HTTP_400_BAD_REQUEST)
 
+        if User.objects.filter(email__iexact=email).exists() or User.objects.filter(username__iexact=email).exists():
+            return Response(
+                {'detail': 'An account with this email already exists. Please login instead.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         # Split name into first and last name
         parts = name.split(' ', 1) if name else ['', '']
         first_name = parts[0]
         last_name = parts[1] if len(parts) > 1 else ''
 
-        # Check existing user
-        user = User.objects.filter(email=email).first() or User.objects.filter(username=email).first()
-        if user:
-            user.set_password(password)
-            if first_name:
-                user.first_name = first_name
-            if last_name:
-                user.last_name = last_name
-            user.save()
-        else:
-            user = User.objects.create_user(
-                username=email,
-                email=email,
-                password=password,
-                first_name=first_name,
-                last_name=last_name,
-            )
+        user = User.objects.create_user(
+            username=email,
+            email=email,
+            password=password,
+            first_name=first_name,
+            last_name=last_name,
+        )
 
         # Resolve or create department
         dept, _ = Department.objects.get_or_create(
@@ -4209,7 +4174,7 @@ class AIChatView(APIView):
         }
 
 class StaffReceptionistDashboardView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsStaffMember]
 
     def get(self, request):
         date_str = request.query_params.get('date')
@@ -4400,7 +4365,7 @@ class StaffReceptionistDashboardView(APIView):
 
 
 class StaffRegisterPatientView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsStaffMember]
 
     @transaction.atomic
     def post(self, request):
@@ -4500,7 +4465,7 @@ class StaffRegisterPatientView(APIView):
         }, status=status.HTTP_201_CREATED)
 
 class StaffMarkNotificationsReadView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsStaffMember]
 
     def post(self, request):
         Notification.objects.filter(is_read=False).update(is_read=True)

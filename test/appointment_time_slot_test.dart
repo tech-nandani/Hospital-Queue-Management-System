@@ -44,18 +44,23 @@ void main() {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
 
-      // A slot definitively in the past today
-      final pastHour = now.hour > 0 ? (now.hour - 1) : 0;
-      if (pastHour >= 9) {
-        final isPm = pastHour >= 12;
-        final displayHour = isPm ? (pastHour > 12 ? pastHour - 12 : 12) : (pastHour == 0 ? 12 : pastHour);
-        final hourStr = displayHour.toString().padLeft(2, '0');
-        final testSlot = '$hourStr:00 ${isPm ? 'PM' : 'AM'}';
-        expect(AppointmentTimeUtils.isSlotInPast(testSlot, today), isTrue);
+      // A slot definitively in the past today (handles midnight hours too)
+      if (now.hour > 0 || now.minute > 0) {
+        expect(AppointmentTimeUtils.isSlotInPast('12:00 AM', today), isTrue);
+      }
+      if (now.hour < 23) {
+        expect(AppointmentTimeUtils.isSlotInPast('11:59 PM', today), isFalse);
       }
 
       final futureDt = DateTime(now.year, now.month, now.day + 1);
       expect(AppointmentTimeUtils.isSlotInPast('05:00 PM', futureDt), isFalse);
+    });
+
+    test('Invalid slot string on today evaluates null-slot structural path safely', () {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      expect(AppointmentTimeUtils.parseSlotDateTime('INVALID', today), isNull);
+      expect(AppointmentTimeUtils.isSlotInPast('INVALID', today), isFalse);
     });
   });
 }

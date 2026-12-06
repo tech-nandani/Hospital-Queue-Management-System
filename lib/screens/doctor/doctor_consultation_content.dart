@@ -1769,26 +1769,28 @@ class _DoctorConsultationContentState extends State<DoctorConsultationContent> {
           Row(
             children: [
               // Follow-up Required Radio
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Follow-up Required', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
-                  const SizedBox(width: 6),
-                  Radio<bool>(
-                    value: true,
-                    groupValue: _followupRequired,
-                    activeColor: const Color(0xFF2563EB),
-                    onChanged: (v) => setState(() => _followupRequired = v ?? true),
-                  ),
-                  const Text('Yes', style: TextStyle(fontSize: 12)),
-                  Radio<bool>(
-                    value: false,
-                    groupValue: _followupRequired,
-                    activeColor: const Color(0xFF2563EB),
-                    onChanged: (v) => setState(() => _followupRequired = v ?? false),
-                  ),
-                  const Text('No', style: TextStyle(fontSize: 12)),
-                ],
+              RadioGroup<bool>(
+                groupValue: _followupRequired,
+                onChanged: (v) {
+                  if (v != null) setState(() => _followupRequired = v);
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Follow-up Required', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+                    const SizedBox(width: 6),
+                    Radio<bool>(
+                      value: true,
+                      activeColor: const Color(0xFF2563EB),
+                    ),
+                    const Text('Yes', style: TextStyle(fontSize: 12)),
+                    Radio<bool>(
+                      value: false,
+                      activeColor: const Color(0xFF2563EB),
+                    ),
+                    const Text('No', style: TextStyle(fontSize: 12)),
+                  ],
+                ),
               ),
               const SizedBox(width: 14),
 
