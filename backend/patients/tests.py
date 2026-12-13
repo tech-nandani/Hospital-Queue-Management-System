@@ -1,4 +1,5 @@
 from datetime import date, time
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from rest_framework.test import APITestCase
@@ -344,6 +345,33 @@ class CareFlowMLEngineAndClinicalFeatureTests(APITestCase):
         self.assertEqual(login_res.status_code, 200)
         self.assertIn('access', login_res.data)
         self.assertEqual(login_res.data['patient']['email'], 'new.google.user@gmail.com')
+
+        with self.settings(
+            GOOGLE_OAUTH_CLIENT_ID='test-client-id.apps.googleusercontent.com',
+            GOOGLE_OAUTH_CLIENT_SECRET='test-client-secret',
+        ):
+            with patch(
+                'patients.views.GoogleLoginView._exchange_auth_code',
+                return_value={
+                    'email': 'oauth.verified@gmail.com',
+                    'name': 'OAuth Verified',
+                    'google_id': 'sub-123',
+                },
+            ) as mock_exchange:
+                code_res = self.client.post(
+                    '/api/patient/auth/google/',
+                    {'code': 'sample-auth-code', 'redirect_uri': 'postmessage'},
+                    format='json',
+                )
+                self.assertEqual(code_res.status_code, 200)
+                self.assertEqual(code_res.data['patient']['email'], 'oauth.verified@gmail.com')
+                self.assertTrue(code_res.data['oauth_configured'])
+                mock_exchange.assert_called_once_with(
+                    'sample-auth-code',
+                    'postmessage',
+                    'test-client-id.apps.googleusercontent.com',
+                    'test-client-secret',
+                )
 
     def test_cancelled_visit_deletion_clear_and_retention(self):
         from datetime import timedelta

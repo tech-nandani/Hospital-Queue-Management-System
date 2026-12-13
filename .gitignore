@@ -44,7 +44,19 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# React / Vite frontend dependencies & build outputs
+node_modules/
+**/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/*.local
+
 # Django backend local environment and database
+.env
+*.env
+!*.env.example
+backend/.env
+!backend/.env.example
 backend/.venv/
 backend/db.sqlite3
 backend/__pycache__/

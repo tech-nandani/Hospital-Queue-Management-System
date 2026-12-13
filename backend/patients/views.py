@@ -161,8 +161,17 @@ class GoogleLoginView(APIView):
             headers={'Content-Type': 'application/x-www-form-urlencoded'},
             method='POST',
         )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            token_data = json.loads(resp.read().decode('utf-8'))
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                token_data = json.loads(resp.read().decode('utf-8'))
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode('utf-8', errors='ignore')
+            try:
+                err_json = json.loads(err_body)
+                msg = err_json.get('error_description') or err_json.get('error') or err_body
+            except ValueError:
+                msg = err_body or str(exc)
+            raise ValueError(msg) from exc
         id_token = token_data.get('id_token', '')
         if not id_token:
             raise ValueError('Google did not return an ID token.')
