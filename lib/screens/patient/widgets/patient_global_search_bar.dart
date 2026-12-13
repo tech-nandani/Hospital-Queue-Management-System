@@ -41,17 +41,26 @@ class _PatientGlobalSearchBarState extends State<PatientGlobalSearchBar> {
   @override
   void initState() {
     super.initState();
-    _focusNode.addListener(() {
-      if (!_focusNode.hasFocus) {
-        _hideOverlay();
-      } else if (_controller.text.trim().isNotEmpty) {
-        _showOverlay();
-      }
-    });
+    _focusNode.addListener(_onFocusChanged);
+  }
+
+  void _onFocusChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (!_focusNode.hasFocus) {
+      Future.delayed(const Duration(milliseconds: 160), () {
+        if (mounted && !_focusNode.hasFocus) {
+          _hideOverlay();
+        }
+      });
+    } else if (_controller.text.trim().isNotEmpty) {
+      _showOverlay();
+    }
   }
 
   @override
   void dispose() {
+    _focusNode.removeListener(_onFocusChanged);
     _debounce?.cancel();
     _hideOverlay();
     _controller.dispose();
@@ -149,21 +158,23 @@ class _PatientGlobalSearchBarState extends State<PatientGlobalSearchBar> {
           link: _layerLink,
           showWhenUnlinked: false,
           offset: Offset(0, size.height + 6),
-          child: Material(
-            elevation: 12,
-            shadowColor: Colors.black.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(16),
-            color: Colors.white,
-            child: Container(
-              constraints: const BoxConstraints(maxHeight: 460),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: _buildOverlayContent(),
+          child: TextFieldTapRegion(
+            child: Material(
+              elevation: 12,
+              shadowColor: Colors.black.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(16),
+              color: Colors.white,
+              child: Container(
+                constraints: const BoxConstraints(maxHeight: 460),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: _buildOverlayContent(),
+                ),
               ),
             ),
           ),
@@ -535,7 +546,10 @@ class _PatientGlobalSearchBarState extends State<PatientGlobalSearchBar> {
                     fontSize: 13,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  filled: false,
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
                   isDense: true,
                   contentPadding: EdgeInsets.symmetric(vertical: 10),
                 ),

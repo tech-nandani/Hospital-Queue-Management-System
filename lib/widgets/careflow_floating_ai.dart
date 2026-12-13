@@ -154,7 +154,9 @@ class _AIChatSheetState extends State<_AIChatSheet> {
       final res = await PatientApiService.instance.chatWithAI(
         message: 'Role: ${widget.role}. Request: $query',
       );
-      final reply = res['reply'] as String? ?? 'I have recorded your request.';
+      final reply = (res['reply'] as String?) ??
+          (res['text'] as String?) ??
+          'I have recorded your request.';
       if (!mounted) return;
       setState(() {
         _messages.add({'role': 'assistant', 'text': reply});

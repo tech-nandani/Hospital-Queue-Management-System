@@ -23,7 +23,7 @@ class _PatientRecordsScreenState extends State<PatientRecordsScreen> {
         .toList();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+      padding: const EdgeInsets.fromLTRB(18, 4, 18, 100),
       children: [
         const Text(
           'Medical records',

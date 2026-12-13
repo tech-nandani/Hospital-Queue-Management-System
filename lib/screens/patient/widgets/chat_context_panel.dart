@@ -1,45 +1,82 @@
 import 'package:flutter/material.dart';
 
+import '../../../widgets/careflow_dialogs.dart';
+
 class ChatContextPanel extends StatelessWidget {
   final VoidCallback? onClose;
+  final VoidCallback? onOpenBooking;
+  final VoidCallback? onOpenRecords;
+  final VoidCallback? onOpenQueueBoard;
 
   const ChatContextPanel({
     super.key,
     this.onClose,
+    this.onOpenBooking,
+    this.onOpenRecords,
+    this.onOpenQueueBoard,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 280,
+      width: 300,
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(
-          left: BorderSide(color: Color(0xFFEDF2F7), width: 1),
+          left: BorderSide(color: Color(0xFFE5E0F5), width: 1),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFFF8F6FF), Color(0xFFFFFFFF)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              border: Border(
+                bottom: BorderSide(color: Color(0xFFEDF2F7), width: 1),
+              ),
+            ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.shield_outlined,
-                  size: 18,
-                  color: Color(0xFF1D72FE),
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F0FF),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: const Icon(
+                    Icons.shield_outlined,
+                    size: 16,
+                    color: Color(0xFF7C5CFC),
+                  ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 const Expanded(
-                  child: Text(
-                    'Care Guide',
-                    style: TextStyle(
-                      color: Color(0xFF0F172A),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Care Guide',
+                        style: TextStyle(
+                          color: Color(0xFF0F172A),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        'Hotlines & visit prep',
+                        style: TextStyle(
+                          color: Color(0xFF64748B),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 if (onClose != null)
@@ -54,16 +91,15 @@ class ChatContextPanel extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFEDF2F7)),
 
           // Scrollable Info Items
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                // Emergency Quick Card
+                // Interactive Emergency Hotlines Card
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(13),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFF1F2),
                     borderRadius: BorderRadius.circular(14),
@@ -74,8 +110,11 @@ class ChatContextPanel extends StatelessWidget {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.emergency_rounded,
-                              size: 16, color: Color(0xFFE11D48)),
+                          Icon(
+                            Icons.emergency_rounded,
+                            size: 16,
+                            color: Color(0xFFE11D48),
+                          ),
                           SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -90,48 +129,97 @@ class ChatContextPanel extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      _contactRow('Ambulance', '108'),
-                      _contactRow('National SOS', '112'),
-                      _contactRow('Hospital Desk', '1800-419-7890'),
+                      _contactRow(
+                        context,
+                        label: 'Ambulance',
+                        number: '108',
+                      ),
+                      _contactRow(
+                        context,
+                        label: 'National SOS',
+                        number: '112',
+                      ),
+                      _contactRow(
+                        context,
+                        label: 'Hospital Desk',
+                        number: '1800-419-7890',
+                        isLast: true,
+                      ),
                     ],
                   ),
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
+
+                // Quick Portal Navigation
+                const Text(
+                  'QUICK ACTIONS',
+                  style: TextStyle(
+                    color: Color(0xFF64748B),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.7,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (onOpenBooking != null)
+                  _quickLinkTile(
+                    icon: Icons.calendar_month_rounded,
+                    color: const Color(0xFF1D72FE),
+                    bgColor: const Color(0xFFEFF6FF),
+                    title: 'Schedule a Visit',
+                    subtitle: 'Choose doctor & time slot',
+                    onTap: onOpenBooking!,
+                  ),
+                if (onOpenQueueBoard != null)
+                  _quickLinkTile(
+                    icon: Icons.tv_rounded,
+                    color: const Color(0xFF7C5CFC),
+                    bgColor: const Color(0xFFF3F0FF),
+                    title: 'Live OPD Queue',
+                    subtitle: 'Check current token waits',
+                    onTap: onOpenQueueBoard!,
+                  ),
+                if (onOpenRecords != null)
+                  _quickLinkTile(
+                    icon: Icons.folder_shared_outlined,
+                    color: const Color(0xFF059669),
+                    bgColor: const Color(0xFFECFDF5),
+                    title: 'Medical Records',
+                    subtitle: 'Open prescriptions & visits',
+                    onTap: onOpenRecords!,
+                  ),
+
+                const SizedBox(height: 16),
 
                 // Preparation Checklist
                 const Text(
                   'BEFORE YOUR DOCTOR VISIT',
                   style: TextStyle(
                     color: Color(0xFF64748B),
-                    fontSize: 11,
+                    fontSize: 10.5,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 0.6,
+                    letterSpacing: 0.7,
                   ),
                 ),
                 const SizedBox(height: 10),
                 _tipItem(
                   Icons.timer_outlined,
                   'Track onset',
-                  'Note the exact day and time your symptoms started.',
+                  'Note the day and time your symptoms started.',
                 ),
                 _tipItem(
                   Icons.medication_outlined,
                   'Medication list',
-                  'Keep a note of any current prescriptions or supplements.',
+                  'Keep active prescriptions and supplements handy.',
                 ),
                 _tipItem(
                   Icons.trending_up_rounded,
-                  'Severity changes',
-                  'Observe if pain or discomfort worsens after specific triggers.',
-                ),
-                _tipItem(
-                  Icons.folder_shared_outlined,
-                  'Past records',
-                  'View your previous visits in the Medical Records tab.',
+                  'Severity triggers',
+                  'Share what worsens or relieves discomfort.',
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
 
                 // Privacy Note
                 Container(
@@ -147,7 +235,7 @@ class ChatContextPanel extends StatelessWidget {
                       Icon(
                         Icons.lock_outline_rounded,
                         size: 15,
-                        color: Color(0xFF64748B),
+                        color: Color(0xFF7C5CFC),
                       ),
                       SizedBox(width: 8),
                       Expanded(
@@ -171,47 +259,138 @@ class ChatContextPanel extends StatelessWidget {
     );
   }
 
-  Widget _contactRow(String label, String number) {
+  Widget _contactRow(
+    BuildContext context, {
+    required String label,
+    required String number,
+    bool isLast = false,
+  }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Color(0xFF881337),
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
+      padding: EdgeInsets.only(bottom: isLast ? 0 : 6),
+      child: InkWell(
+        onTap: () => CareFlowActions.callOrCopyNumber(
+          context,
+          number,
+          label: label,
+        ),
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.75),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: Color(0xFF881337),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
-            ),
+              Text(
+                number,
+                style: const TextStyle(
+                  color: Color(0xFFBE123C),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.phone_rounded,
+                size: 13,
+                color: Color(0xFFE11D48),
+              ),
+            ],
           ),
-          Text(
-            number,
-            style: const TextStyle(
-              color: Color(0xFF9F1239),
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
+        ),
+      ),
+    );
+  }
+
+  Widget _quickLinkTile({
+    required IconData icon,
+    required Color color,
+    required Color bgColor,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFBFDFF),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
-        ],
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(icon, size: 15, color: color),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Color(0xFF0F172A),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: Color(0xFF64748B),
+                        fontSize: 10.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 16,
+                color: Color(0xFF94A3B8),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _tipItem(IconData icon, String title, String detail) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: const Color(0xFFF3F0FF),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, size: 14, color: const Color(0xFF1D72FE)),
+            child: Icon(icon, size: 14, color: const Color(0xFF7C5CFC)),
           ),
           const SizedBox(width: 10),
           Expanded(

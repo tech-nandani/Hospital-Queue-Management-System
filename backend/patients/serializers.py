@@ -2,7 +2,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from rest_framework import serializers
 
-from .models import Appointment, Department, DoctorProfile, Notification, PatientProfile
+from .models import AIFeedbackLog, Appointment, Department, DoctorProfile, Notification, PatientProfile
 
 
 class PatientRegisterSerializer(serializers.Serializer):
@@ -10,7 +10,11 @@ class PatientRegisterSerializer(serializers.Serializer):
     email = serializers.EmailField()
     mobile = serializers.CharField(max_length=20)
     password = serializers.CharField(write_only=True, min_length=8)
-    date_of_birth = serializers.DateField(required=False, allow_null=True)
+    date_of_birth = serializers.DateField(
+        required=False,
+        allow_null=True,
+        input_formats=['%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y', '%Y/%m/%d'],
+    )
     gender = serializers.CharField(max_length=20, required=False, allow_blank=True)
     address = serializers.CharField(required=False, allow_blank=True)
     blood_group = serializers.CharField(max_length=10, required=False, allow_blank=True)
@@ -64,7 +68,11 @@ class PatientRegisterSerializer(serializers.Serializer):
 class PatientProfileSerializer(serializers.ModelSerializer):
     name = serializers.CharField(source='user.first_name', required=False)
     email = serializers.EmailField(source='user.email', read_only=True)
-    date_of_birth = serializers.DateField(required=False, allow_null=True)
+    date_of_birth = serializers.DateField(
+        required=False,
+        allow_null=True,
+        input_formats=['%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y', '%Y/%m/%d'],
+    )
     gender = serializers.CharField(max_length=20, required=False, allow_blank=True)
     address = serializers.CharField(required=False, allow_blank=True)
     blood_group = serializers.CharField(max_length=10, required=False, allow_blank=True)
@@ -187,3 +195,31 @@ class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification
         fields = ['id', 'title', 'message', 'is_read', 'created_at']
+
+
+class AIFeedbackLogSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AIFeedbackLog
+        fields = [
+            'id', 'query_text', 'predicted_intent', 'predicted_department',
+            'confidence', 'helpful', 'corrected_department', 'notes', 'created_at',
+        ]
+        read_only_fields = ['id', 'created_at']
+
+
+class StaffApplicationSerializer(serializers.ModelSerializer):
+    name = serializers.SerializerMethodField()
+    email = serializers.EmailField(source='user.email', read_only=True)
+    department_name = serializers.CharField(source='department.name', read_only=True)
+
+    class Meta:
+        model = DoctorProfile
+        fields = [
+            'id', 'name', 'email', 'role', 'department', 'department_name',
+            'qualification', 'specialty', 'hospital_name', 'city',
+            'is_approved', 'is_available',
+        ]
+
+    def get_name(self, obj):
+        return obj.user.get_full_name() or obj.user.username
+

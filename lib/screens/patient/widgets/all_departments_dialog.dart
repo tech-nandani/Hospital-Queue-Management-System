@@ -124,7 +124,10 @@ class _AllDepartmentsDialogState extends State<AllDepartmentsDialog> {
                         decoration: const InputDecoration(
                           hintText: 'Search departments by name or description...',
                           hintStyle: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                          filled: false,
                           border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
                           isDense: true,
                           contentPadding: EdgeInsets.symmetric(vertical: 10),
                         ),

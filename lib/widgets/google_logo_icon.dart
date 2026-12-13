@@ -22,41 +22,46 @@ class _GoogleLogoPainter extends CustomPainter {
     final double w = size.width;
     final double r = w / 2;
     final center = Offset(r, r);
-    final double stroke = w * 0.22;
+    final double stroke = w * 0.19;
     final rect = Rect.fromCircle(center: center, radius: r - stroke / 2);
+
+    canvas.save();
+    // Clip strictly to the outer G circle so the crossbar stays flush on the edge.
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: center, radius: r)));
 
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.butt;
 
-    // Red (Top arc)
+    // Red (top arc)
     paint.color = const Color(0xFFEA4335);
-    canvas.drawArc(rect, 3.65, 1.85, false, paint);
+    canvas.drawArc(rect, 3.68, 1.82, false, paint);
 
-    // Yellow (Left arc)
+    // Yellow (left arc)
     paint.color = const Color(0xFFFBBC05);
-    canvas.drawArc(rect, 2.05, 1.6, false, paint);
+    canvas.drawArc(rect, 2.08, 1.62, false, paint);
 
-    // Green (Bottom arc)
+    // Green (bottom arc)
     paint.color = const Color(0xFF34A853);
-    canvas.drawArc(rect, 0.45, 1.6, false, paint);
+    canvas.drawArc(rect, 0.48, 1.62, false, paint);
 
-    // Blue (Right arc)
+    // Blue (bottom-right arc)
     paint.color = const Color(0xFF4285F4);
-    canvas.drawArc(rect, -0.65, 1.1, false, paint);
+    canvas.drawArc(rect, -0.02, 0.56, false, paint);
 
-    // Blue horizontal bar
+    // Crisp horizontal blue crossbar from center to outer right arc
     final barPaint = Paint()
       ..style = PaintingStyle.fill
       ..color = const Color(0xFF4285F4);
     final barRect = Rect.fromLTWH(
-      center.dx - 1,
+      center.dx + stroke * 0.05,
       center.dy - stroke / 2,
-      r + 0.5,
+      r - stroke * 0.05,
       stroke,
     );
     canvas.drawRect(barRect, barPaint);
+    canvas.restore();
   }
 
   @override

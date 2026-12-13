@@ -4,6 +4,7 @@ import '../../models/queue_patient.dart';
 import '../../models/staff_application.dart';
 import '../../services/queue_service.dart';
 import '../../services/verification_service.dart';
+import '../../widgets/careflow_dialogs.dart';
 import 'admin_approval_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
@@ -85,7 +86,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           IconButton(
             tooltip: 'Sign out',
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => CareFlowActions.logoutToRoleSelection(
+              context,
+              isPatient: false,
+            ),
             icon: const Icon(Icons.logout_rounded),
           ),
           const SizedBox(width: 8),

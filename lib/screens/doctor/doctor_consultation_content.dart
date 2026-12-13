@@ -1407,10 +1407,34 @@ class _DoctorConsultationContentState extends State<DoctorConsultationContent> {
                     _notesCtrl.text += '\n1. ';
                   },
                 ),
-                IconButton(
+                PopupMenuButton<String>(
                   icon: const Icon(Icons.link_rounded, size: 16),
-                  tooltip: 'Insert Reference',
-                  onPressed: () {},
+                  tooltip: 'Insert Clinical Reference',
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  onSelected: (template) {
+                    final prefix = _notesCtrl.text.trim().isEmpty ? '' : '\n';
+                    _notesCtrl.text += '$prefix$template';
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: '[Ref: Vitals & baseline assessment reviewed]',
+                      child: Text('Vitals assessment reference'),
+                    ),
+                    PopupMenuItem(
+                      value: '[Ref: Diagnostic lab panel advised]',
+                      child: Text('Diagnostic lab panel'),
+                    ),
+                    PopupMenuItem(
+                      value: '[Ref: Medication & allergy history reconciled]',
+                      child: Text('Medication reconciliation'),
+                    ),
+                    PopupMenuItem(
+                      value: '[Ref: Follow-up review in 7 days]',
+                      child: Text('7-day follow-up reference'),
+                    ),
+                  ],
                 ),
               ],
             ),

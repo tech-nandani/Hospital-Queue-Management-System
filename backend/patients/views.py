@@ -3,6 +3,10 @@ from math import ceil
 import datetime
 from datetime import timedelta
 import re
+import urllib.error
+import urllib.parse
+import urllib.request
+from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.db import transaction
@@ -42,7 +46,15 @@ def _parse_time_str(time_str, default=None):
     except Exception:
         return default
 
+from .ai_engine import (
+    DEPARTMENT_METADATA,
+    MODEL_VERSION,
+    NON_SYMPTOM_INTENTS,
+    ai_engine,
+    analyze_vitals,
+)
 from .models import (
+    AIFeedbackLog,
     Appointment,
     Department,
     DoctorProfile,
@@ -55,12 +67,14 @@ from .models import (
     StaffActivityLog,
 )
 from .serializers import (
+    AIFeedbackLogSerializer,
     AppointmentSerializer,
     DepartmentSerializer,
     DoctorSerializer,
     NotificationSerializer,
     PatientProfileSerializer,
     PatientRegisterSerializer,
+    StaffApplicationSerializer,
 )
 
 
@@ -97,13 +111,113 @@ class LoginView(APIView):
         return Response({'access': str(tokens.access_token), 'refresh': str(tokens), 'patient': PatientProfileSerializer(user.patient_profile).data})
 
 
+class GoogleOAuthConfigView(APIView):
+    """Expose public Google OAuth readiness & Client ID (never Client Secret)."""
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        client_id = getattr(settings, 'GOOGLE_OAUTH_CLIENT_ID', '').strip()
+        client_secret = getattr(settings, 'GOOGLE_OAUTH_CLIENT_SECRET', '').strip()
+        redirect_uri = getattr(settings, 'GOOGLE_OAUTH_REDIRECT_URI', '').strip()
+        configured = bool(client_id and client_secret)
+        return Response({
+            'configured': configured,
+            'client_id': client_id if configured else '',
+            'redirect_uri': redirect_uri,
+            'mode': 'oauth2' if configured else 'quick_account_link',
+        })
+
+
 class GoogleLoginView(APIView):
     permission_classes = [permissions.AllowAny]
 
+    def _verify_google_id_token(self, id_token, expected_client_id=''):
+        url = f"https://oauth2.googleapis.com/tokeninfo?id_token={urllib.parse.quote(id_token)}"
+        req = urllib.request.Request(url, method='GET')
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            info = json.loads(resp.read().decode('utf-8'))
+        if expected_client_id and info.get('aud') != expected_client_id:
+            raise ValueError('Google token audience mismatch.')
+        if str(info.get('email_verified', '')).lower() not in ('true', '1'):
+            raise ValueError('Google email is not verified.')
+        return {
+            'email': (info.get('email') or '').strip().lower(),
+            'name': (info.get('name') or '').strip(),
+            'google_id': (info.get('sub') or '').strip(),
+        }
+
+    def _exchange_auth_code(self, code, redirect_uri, client_id, client_secret):
+        form_data = urllib.parse.urlencode({
+            'code': code,
+            'client_id': client_id,
+            'client_secret': client_secret,
+            'redirect_uri': redirect_uri,
+            'grant_type': 'authorization_code',
+        }).encode('utf-8')
+        req = urllib.request.Request(
+            'https://oauth2.googleapis.com/token',
+            data=form_data,
+            headers={'Content-Type': 'application/x-www-form-urlencoded'},
+            method='POST',
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            token_data = json.loads(resp.read().decode('utf-8'))
+        id_token = token_data.get('id_token', '')
+        if not id_token:
+            raise ValueError('Google did not return an ID token.')
+        return self._verify_google_id_token(id_token, expected_client_id=client_id)
+
     def post(self, request):
+        client_id = getattr(settings, 'GOOGLE_OAUTH_CLIENT_ID', '').strip()
+        client_secret = getattr(settings, 'GOOGLE_OAUTH_CLIENT_SECRET', '').strip()
+        oauth_configured = bool(client_id and client_secret)
+
         email = request.data.get('email', '').strip().lower()
         name = request.data.get('name', '').strip()
         google_id = request.data.get('google_id', '').strip()
+        id_token = request.data.get('id_token', '').strip()
+        auth_code = request.data.get('code', '').strip()
+        redirect_uri = (
+            request.data.get('redirect_uri', '').strip()
+            or getattr(settings, 'GOOGLE_OAUTH_REDIRECT_URI', '')
+        )
+
+        if auth_code:
+            if not oauth_configured:
+                return Response(
+                    {'detail': 'Google OAuth Client ID and Secret are not configured on the server yet.'},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
+            try:
+                verified = self._exchange_auth_code(
+                    auth_code,
+                    redirect_uri,
+                    client_id,
+                    client_secret,
+                )
+                email = verified['email']
+                name = verified['name'] or name
+                google_id = verified['google_id'] or google_id
+            except (urllib.error.URLError, ValueError, KeyError) as exc:
+                return Response(
+                    {'detail': f'Google authorization verification failed: {exc}'},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+        elif id_token:
+            try:
+                verified = self._verify_google_id_token(
+                    id_token,
+                    expected_client_id=client_id if oauth_configured else '',
+                )
+                email = verified['email']
+                name = verified['name'] or name
+                google_id = verified['google_id'] or google_id
+            except (urllib.error.URLError, ValueError, KeyError) as exc:
+                return Response(
+                    {'detail': f'Invalid Google ID token: {exc}'},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
 
         if not email or '@' not in email:
             return Response({'detail': 'A valid email address is required.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -130,7 +244,8 @@ class GoogleLoginView(APIView):
         return Response({
             'access': str(tokens.access_token),
             'refresh': str(tokens),
-            'patient': PatientProfileSerializer(profile).data
+            'patient': PatientProfileSerializer(profile).data,
+            'oauth_configured': oauth_configured,
         })
 
 
@@ -193,14 +308,32 @@ class DoctorViewSet(viewsets.ReadOnlyModelViewSet):
 
 class AppointmentViewSet(viewsets.ModelViewSet):
     serializer_class = AppointmentSerializer
-    http_method_names = ['get', 'post', 'patch', 'head', 'options']
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_permissions(self):
         if self.action == 'occupied_slots':
             return [permissions.AllowAny()]
-        if self.action in ['call', 'start_consultation', 'complete_consultation', 'save_draft', 'consultation_context', 'check_in', 'no_show']:
+        if self.action in ['call', 'start_consultation', 'complete_consultation', 'save_draft', 'consultation_context', 'check_in', 'no_show', 'record_vitals']:
             return [IsStaffMember()]
         return [permissions.IsAuthenticated()]
+
+    def destroy(self, request, *args, **kwargs):
+        appointment = self.get_object()
+        if appointment.status not in ['cancelled', 'completed']:
+            return Response(
+                {'detail': 'Please cancel an active visit before deleting it from your history.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        appointment.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=False, methods=['post'])
+    def clear_cancelled(self, request):
+        deleted_count, _ = Appointment.objects.filter(
+            patient=request.user,
+            status='cancelled',
+        ).delete()
+        return Response({'deleted_count': deleted_count}, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=['get'])
     def occupied_slots(self, request):
@@ -240,6 +373,14 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         is_staff_user = user.is_authenticated and (user.is_staff or hasattr(user, 'doctor_profile'))
         is_staff_req = is_staff_user and (self.request.query_params.get('for_staff') in ['1', 'true'] or not hasattr(user, 'patient_profile'))
         if not is_staff_req:
+            if self.action == 'list' and user.is_authenticated:
+                retention_days = max(1, int(getattr(settings, 'CANCELLED_VISIT_RETENTION_DAYS', 7)))
+                cutoff = timezone.now() - timedelta(days=retention_days)
+                Appointment.objects.filter(
+                    patient=user,
+                    status='cancelled',
+                    updated_at__lt=cutoff,
+                ).delete()
             queryset = queryset.filter(patient=user)
 
         doctor_id = self.request.query_params.get('doctor')
@@ -304,7 +445,20 @@ class AppointmentViewSet(viewsets.ModelViewSet):
 
         priority = self.request.data.get('priority', 'Normal')
         last_token = Appointment.objects.filter(doctor=doctor, appointment_date=date).aggregate(max_token=Max('queue_token'))['max_token'] or 0
-        waiting_count = Appointment.objects.filter(doctor=doctor, appointment_date=date, status__in=['waiting', 'checked_in', 'calling']).count()
+        active_qs = Appointment.objects.filter(doctor=doctor, appointment_date=date, status__in=['upcoming', 'waiting', 'checked_in', 'calling'])
+        waiting_count = active_qs.count()
+        emergency_ahead = active_qs.filter(priority__iexact='Emergency').count()
+        high_ahead = active_qs.filter(priority__iexact='High').count()
+        dept_name = doctor.department.name if doctor and doctor.department else 'General Medicine'
+        ml_wait = ai_engine.predict_wait_minutes(
+            patients_ahead=waiting_count,
+            emergency_ahead=emergency_ahead,
+            high_priority_ahead=high_ahead,
+            priority=priority,
+            hour=time.hour if time else None,
+            department_name=dept_name,
+            doctor_is_available=bool(doctor.is_available),
+        )
         auth_user = self.request.user if (self.request.user and self.request.user.is_authenticated) else None
         is_staff_user = bool(auth_user and (auth_user.is_staff or hasattr(auth_user, 'doctor_profile')))
         user = None
@@ -324,7 +478,7 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         appointment = serializer.save(
             patient=user,
             queue_token=last_token + 1,
-            estimated_wait_minutes=max(10, (waiting_count + 1) * 12),
+            estimated_wait_minutes=ml_wait,
             priority=priority,
             hospital_name=doc_hospital,
             status='upcoming',
@@ -634,6 +788,142 @@ class AppointmentViewSet(viewsets.ModelViewSet):
             Notification.objects.create(patient=appointment.patient, title='Appointment rescheduled', message=f'Appointment #{appointment.queue_token} was rescheduled.')
         return Response(AppointmentSerializer(appointment).data)
 
+    @action(detail=True, methods=['get'])
+    def queue_status(self, request, pk=None):
+        """Return live patient queue position & ML-predicted wait time."""
+        appointment = self.get_object()
+        priority_rank = {'Emergency': 3, 'High': 2, 'Normal': 1}
+        my_rank = priority_rank.get(appointment.priority, 1)
+
+        day_qs = Appointment.objects.filter(
+            doctor=appointment.doctor,
+            appointment_date=appointment.appointment_date,
+        )
+        calling_appt = day_qs.filter(status__in=['calling', 'in_consultation']).order_by('-updated_at').first()
+
+        waiting_pool = day_qs.filter(status__in=['upcoming', 'waiting', 'checked_in']).exclude(id=appointment.id)
+        ahead_count = 0
+        emergency_ahead = 0
+        high_ahead = 0
+        for other in waiting_pool:
+            other_rank = priority_rank.get(other.priority, 1)
+            is_ahead = (other_rank > my_rank) or (other_rank == my_rank and other.queue_token < appointment.queue_token)
+            if is_ahead:
+                ahead_count += 1
+                if other.priority == 'Emergency':
+                    emergency_ahead += 1
+                elif other.priority == 'High':
+                    high_ahead += 1
+
+        if appointment.status in ['completed', 'cancelled', 'no_show', 'in_consultation']:
+            est_wait = 0
+        else:
+            dept_name = appointment.doctor.department.name if appointment.doctor and appointment.doctor.department else 'General Medicine'
+            est_wait = ai_engine.predict_wait_minutes(
+                patients_ahead=ahead_count,
+                emergency_ahead=emergency_ahead,
+                high_priority_ahead=high_ahead,
+                priority=appointment.priority,
+                hour=appointment.appointment_time.hour if appointment.appointment_time else None,
+                department_name=dept_name,
+                doctor_is_available=bool(appointment.doctor.is_available),
+            )
+            if appointment.estimated_wait_minutes != est_wait:
+                appointment.estimated_wait_minutes = est_wait
+                appointment.save(update_fields=['estimated_wait_minutes', 'updated_at'])
+
+        vitals_analysis = analyze_vitals(
+            appointment.vital_bp,
+            appointment.vital_pulse,
+            appointment.vital_temp,
+            appointment.vital_spo2,
+        )
+
+        return Response({
+            'appointment_id': appointment.id,
+            'queue_token': appointment.queue_token,
+            'status': appointment.status,
+            'priority': appointment.priority,
+            'ahead_count': ahead_count,
+            'emergency_ahead': emergency_ahead,
+            'high_priority_ahead': high_ahead,
+            'estimated_wait_minutes': est_wait,
+            'current_calling_token': calling_appt.queue_token if calling_appt else None,
+            'doctor_name': appointment.doctor.user.get_full_name() or appointment.doctor.user.username,
+            'department': appointment.doctor.department.name if appointment.doctor and appointment.doctor.department else '',
+            'vitals_recorded': bool(appointment.vital_bp or appointment.vital_pulse or appointment.vital_temp or appointment.vital_spo2),
+            'triage_alerts': vitals_analysis['alerts'],
+            'wait_model_version': MODEL_VERSION,
+        })
+
+    @action(detail=True, methods=['post'])
+    def record_vitals(self, request, pk=None):
+        """Record pre-consultation nurse vitals and run automatic clinical triage priority escalation."""
+        appointment = self.get_object()
+        appointment.vital_bp = str(request.data.get('vital_bp', appointment.vital_bp) or '').strip()
+        appointment.vital_pulse = str(request.data.get('vital_pulse', appointment.vital_pulse) or '').strip()
+        appointment.vital_temp = str(request.data.get('vital_temp', appointment.vital_temp) or '').strip()
+        appointment.vital_spo2 = str(request.data.get('vital_spo2', appointment.vital_spo2) or '').strip()
+        appointment.vital_weight = str(request.data.get('vital_weight', appointment.vital_weight) or '').strip()
+        appointment.vital_height = str(request.data.get('vital_height', appointment.vital_height) or '').strip()
+
+        triage = analyze_vitals(
+            appointment.vital_bp,
+            appointment.vital_pulse,
+            appointment.vital_temp,
+            appointment.vital_spo2,
+        )
+
+        auto_escalate = request.data.get('auto_escalate', True)
+        if isinstance(auto_escalate, str):
+            auto_escalate = auto_escalate.lower() not in ('0', 'false', 'no')
+
+        priority_rank = {'Normal': 1, 'High': 2, 'Emergency': 3}
+        escalated = False
+        previous_priority = appointment.priority
+        if auto_escalate and priority_rank.get(triage['recommended_priority'], 1) > priority_rank.get(appointment.priority, 1):
+            appointment.priority = triage['recommended_priority']
+            escalated = True
+
+        if appointment.status == 'upcoming':
+            appointment.status = 'waiting'
+
+        dept_name = appointment.doctor.department.name if appointment.doctor and appointment.doctor.department else 'General Medicine'
+        ahead_qs = Appointment.objects.filter(
+            doctor=appointment.doctor,
+            appointment_date=appointment.appointment_date,
+            status__in=['waiting', 'checked_in', 'calling'],
+        ).exclude(id=appointment.id)
+        appointment.estimated_wait_minutes = ai_engine.predict_wait_minutes(
+            patients_ahead=ahead_qs.count(),
+            emergency_ahead=ahead_qs.filter(priority='Emergency').count(),
+            high_priority_ahead=ahead_qs.filter(priority='High').count(),
+            priority=appointment.priority,
+            department_name=dept_name,
+            doctor_is_available=bool(appointment.doctor.is_available),
+        )
+        appointment.save()
+
+        StaffActivityLog.objects.create(
+            action_type='status_change',
+            title=f'Vitals recorded – Token #{appointment.queue_token}',
+            details=f"BP:{appointment.vital_bp or '-'} Pulse:{appointment.vital_pulse or '-'} Temp:{appointment.vital_temp or '-'} SpO2:{appointment.vital_spo2 or '-'} | Priority: {appointment.priority}",
+            performed_by=(request.user.get_full_name() or request.user.username) if request.user.is_authenticated else 'Nurse',
+        )
+        if escalated and appointment.patient:
+            Notification.objects.create(
+                patient=appointment.patient,
+                title='Triage Priority Updated',
+                message=f'Token #{appointment.queue_token} priority escalated from {previous_priority} to {appointment.priority} based on nurse triage vitals.',
+            )
+
+        return Response({
+            'appointment': AppointmentSerializer(appointment).data,
+            'triage_analysis': triage,
+            'priority_escalated': escalated,
+            'previous_priority': previous_priority,
+        })
+
 
 class StaffQueueView(APIView):
     permission_classes = [IsStaffMember]
@@ -719,8 +1009,16 @@ class StaffQueueView(APIView):
         last_token = Appointment.objects.filter(doctor=doctor, appointment_date=today).aggregate(max_token=Max('queue_token'))['max_token'] or 0
         new_token = last_token + 1
 
-        waiting_count = Appointment.objects.filter(doctor=doctor, appointment_date=today, status__in=['waiting', 'calling']).count()
-        est_wait = max(5, (waiting_count + 1) * 12)
+        waiting_qs = Appointment.objects.filter(doctor=doctor, appointment_date=today, status__in=['waiting', 'checked_in', 'calling'])
+        waiting_count = waiting_qs.count()
+        est_wait = ai_engine.predict_wait_minutes(
+            patients_ahead=waiting_count,
+            emergency_ahead=waiting_qs.filter(priority__iexact='Emergency').count(),
+            high_priority_ahead=waiting_qs.filter(priority__iexact='High').count(),
+            priority=priority,
+            department_name=doctor.department.name if doctor and doctor.department else 'General Medicine',
+            doctor_is_available=bool(doctor.is_available),
+        )
 
         app_time = datetime.datetime.now().time()
         if time_str:
@@ -2535,6 +2833,225 @@ class AIChatView(APIView):
     """
     permission_classes = [permissions.AllowAny]
 
+    DEPARTMENT_DEFAULT_DOCTORS = {
+        'General Medicine': 'Dr. Priya Sharma',
+        'Cardiology': 'Dr. Vikram Sen',
+        'Neurology': 'Dr. Arjun Mehta',
+        'Gastroenterology': 'Dr. Emily Joseph',
+        'Pulmonology': 'Dr. Rohan Nair',
+        'Dermatology': 'Dr. Kavita Shukla',
+        'ENT': 'Dr. Meera Iyer',
+        'Orthopedics': 'Dr. Rajesh Khanna',
+        'Ophthalmology': 'Dr. Kabir Verma',
+        'Pediatrics': 'Dr. Sneha Roy',
+        'Dentistry': 'Dr. Nisha Kapoor',
+        'Gynecology': 'Dr. Sunita Rao',
+        'Psychiatry': 'Dr. Devika Menon',
+        'Oncology': 'Dr. Aditya Rao',
+        'Emergency Medicine': 'Emergency Response Team',
+    }
+
+    @staticmethod
+    def _is_staff_caller(user):
+        return bool(user and user.is_authenticated and (user.is_staff or hasattr(user, 'doctor_profile')))
+
+    @classmethod
+    def _resolve_doctor_for_department(cls, department_name, fallback_doctor=None):
+        if department_name == 'Emergency Medicine':
+            return fallback_doctor or cls.DEPARTMENT_DEFAULT_DOCTORS['Emergency Medicine']
+        try:
+            doc = (
+                DoctorProfile.objects.filter(
+                    department__name__iexact=department_name,
+                    is_approved=True,
+                    is_available=True,
+                    role='Doctor',
+                )
+                .select_related('user')
+                .first()
+            )
+            if not doc:
+                doc = (
+                    DoctorProfile.objects.filter(
+                        department__name__iexact=department_name,
+                        is_approved=True,
+                        role='Doctor',
+                    )
+                    .select_related('user')
+                    .first()
+                )
+            if doc:
+                full = (doc.user.get_full_name() or doc.user.username).strip()
+                return full if full.lower().startswith(('dr.', 'dr ')) else f"Dr. {full}"
+        except Exception:
+            pass
+        return fallback_doctor or cls.DEPARTMENT_DEFAULT_DOCTORS.get(
+            department_name, f"On-call {department_name} Specialist"
+        )
+
+    def _enrich_response(self, resp, default_source='clinical_rule'):
+        data = dict(resp)
+        if 'reply' not in data:
+            data['reply'] = data.get('text', '')
+        data.setdefault('triage_source', default_source)
+        data.setdefault('confidence', 1.0 if data.get('department') or data.get('is_emergency') else 0.95)
+        data['ml_model_version'] = MODEL_VERSION
+        return data
+
+    DEPARTMENT_CLINICAL_GUIDANCE = {
+        'Cardiology': (
+            'Symptoms involving heart rhythm, palpitations, blood pressure fluctuations, or chest discomfort '
+            'warrant focused cardiovascular assessment'
+        ),
+        'Neurology': (
+            'Recurring headaches, migraines, dizziness, vertigo, or nerve-related tingling benefit from '
+            'a specialized neurological exam'
+        ),
+        'Gastroenterology': (
+            'Digestive complaints such as acidity, heartburn, bloating, nausea, loose motions, or abdominal '
+            'pain are best evaluated to pinpoint gastric, reflux, or intestinal causes'
+        ),
+        'Pulmonology': (
+            'Persistent cough, wheezing, chest congestion, or asthma flare-ups involve the airways and lungs '
+            'and need targeted respiratory care'
+        ),
+        'Dermatology': (
+            'Skin rashes, itching, acne, fungal patches, scalp flaking, or pigmentation changes should be '
+            'examined directly to match treatment to the exact skin condition'
+        ),
+        'ENT': (
+            'Earache, blocked sinuses, ringing in the ears, runny nose, or throat irritation involve the ear, '
+            'nose, and throat passages'
+        ),
+        'Orthopedics': (
+            'Joint, bone, muscle, back, neck, or limb pain is commonly linked to muscle strain, posture stress, '
+            'ligament sprain, or joint inflammation'
+        ),
+        'Ophthalmology': (
+            'Eye pain, redness, dryness, sensitivity to light, or blurred vision should be checked carefully '
+            'to protect eye health and vision clarity'
+        ),
+        'Pediatrics': (
+            'Infants, toddlers, and children benefit from pediatric evaluation for fever, feeding changes, '
+            'ear tugging, cough, or rashes'
+        ),
+        'Dentistry': (
+            'Toothache, enamel sensitivity, swollen gums, cavities, or jaw discomfort require a focused oral '
+            'exam to relieve pain and prevent infection'
+        ),
+        'Gynecology': (
+            'Menstrual changes, delayed cycles, severe cramps, pelvic discomfort, or prenatal questions are '
+            'best evaluated by a women’s health specialist'
+        ),
+        'Psychiatry': (
+            'Ongoing anxiety, panic episodes, stress overload, low mood, or disrupted sleep respond best to '
+            'compassionate mental health and sleep support'
+        ),
+        'Oncology': (
+            'Persistent unexplained lumps, changing lesions, unexpected weight loss, or biopsy reports need '
+            'prompt specialist review and diagnostic imaging'
+        ),
+        'General Medicine': (
+            'Systemic symptoms such as fever, full-body aches, fatigue, blood sugar concerns, or urinary '
+            'burning benefit from a primary clinical workup and lab evaluation'
+        ),
+    }
+
+    def _build_department_guidance_response(
+        self,
+        department,
+        user_text='',
+        duration=None,
+        doc=None,
+        urgency=None,
+        explanation=None,
+        triage_source='clinical_context_rule',
+        confidence=None,
+        ml_top_candidates=None,
+    ):
+        meta = DEPARTMENT_METADATA.get(department, DEPARTMENT_METADATA['General Medicine'])
+        is_emerg = bool(meta.get('is_emergency', False))
+        resolved_doc = (
+            'Emergency Response Team'
+            if is_emerg
+            else (doc or self._resolve_doctor_for_department(department))
+        )
+        if is_emerg:
+            return {
+                'text': (
+                    'Based on your description, your symptoms require immediate urgent medical evaluation. '
+                    'Please go to the nearest Emergency Department or call emergency services (108/112) right away.'
+                ),
+                'department': 'Emergency Medicine',
+                'doctor': resolved_doc,
+                'urgency': urgency or meta['urgency'],
+                'explanation': explanation or meta['explanation'],
+                'is_emergency': True,
+                'bullet_points': list(meta['bullets']),
+                'suggested_follow_ups': [
+                    'What should I tell the emergency team?',
+                    'Emergency contact numbers',
+                ],
+                'triage_source': triage_source,
+                **({'confidence': confidence} if confidence is not None else {}),
+                **({'ml_top_candidates': ml_top_candidates} if ml_top_candidates is not None else {}),
+            }
+
+        guidance_lead = self.DEPARTMENT_CLINICAL_GUIDANCE.get(
+            department, meta['explanation']
+        )
+        dur_note = f" (noted duration: {duration})" if duration else ""
+        lower_u = str(user_text or '').lower()
+
+        extra_bullets = []
+        advice_note = ''
+        if self._contains_word(lower_u, ['medicine', 'medicines', 'tablet', 'tablets', 'pill', 'pills', 'medication', 'drug', 'antibiotic']):
+            advice_note = (
+                ' Avoid starting antibiotics or strong painkillers without a doctor checking your dose.'
+            )
+            extra_bullets.append(
+                'Do not self-medicate with antibiotics or strong drugs before a physician confirms the cause'
+            )
+        elif self._contains_word(lower_u, ['eat', 'food', 'diet', 'drink']):
+            advice_note = ' Stick to light, easily digestible fluids and mild meals until evaluated.'
+            extra_bullets.append(
+                'Prefer light meals and oral fluids; avoid spicy, greasy, or irritating foods right now'
+            )
+
+        bullets = extra_bullets + list(meta['bullets'])
+        resp = {
+            'text': (
+                f"{guidance_lead}{dur_note}.{advice_note} "
+                f"Consulting **{department}** with {resolved_doc} is recommended for proper evaluation and treatment:"
+            ),
+            'department': department,
+            'doctor': resolved_doc,
+            'urgency': urgency or meta['urgency'],
+            'explanation': explanation or meta['explanation'],
+            'is_emergency': False,
+            'bullet_points': bullets[:4],
+            'suggested_follow_ups': [
+                'What should I bring to my appointment?',
+                'Can I take home remedies?',
+                f"Book appointment with {department}",
+            ],
+            'triage_source': triage_source,
+        }
+        if confidence is not None:
+            resp['confidence'] = confidence
+        if ml_top_candidates is not None:
+            resp['ml_top_candidates'] = ml_top_candidates
+        return resp
+
+    def _build_ml_department_response(self, dept, ml_pred):
+        return self._build_department_guidance_response(
+            dept,
+            user_text='',
+            triage_source='ml_nlp_classifier',
+            confidence=ml_pred['confidence'],
+            ml_top_candidates=ml_pred.get('top_predictions', []),
+        )
+
     def post(self, request):
         user_message = request.data.get('message', '').strip()
         history = request.data.get('history', [])
@@ -2543,23 +3060,41 @@ class AIChatView(APIView):
         if not user_message:
             return Response({'detail': 'Message is required.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if patient_id:
-            doc_ai_resp = self._generate_patient_clinical_summary(user_message, patient_id, doctor_id)
+        caller = request.user if (request.user and request.user.is_authenticated) else None
+        is_staff_caller = self._is_staff_caller(caller)
+
+        if patient_id is not None and str(patient_id).strip() != '':
+            if not caller:
+                return Response({'detail': 'Authentication required to access patient clinical summaries.'}, status=status.HTTP_401_UNAUTHORIZED)
+            try:
+                pid_int = int(patient_id)
+            except (ValueError, TypeError):
+                return Response({'detail': 'Invalid patient_id.'}, status=status.HTTP_400_BAD_REQUEST)
+            if not is_staff_caller and caller.id != pid_int:
+                return Response({'detail': 'Not authorized to access another patient clinical summary.'}, status=status.HTTP_403_FORBIDDEN)
+            doc_ai_resp = self._generate_patient_clinical_summary(user_message, pid_int, doctor_id)
             if doc_ai_resp:
-                return Response(doc_ai_resp, status=status.HTTP_200_OK)
+                return Response(self._enrich_response(doc_ai_resp, 'clinical_summary'), status=status.HTTP_200_OK)
 
-        if doctor_id or any(k in user_message.lower() for k in ['analytics', 'performance', 'busiest', 'cancellation', 'compare with previous', 'report', 'metric']):
-            doc_analytics_resp = self._generate_doctor_analytics_summary(user_message, doctor_id)
-            if doc_analytics_resp:
-                return Response(doc_analytics_resp, status=status.HTTP_200_OK)
+        if doctor_id is not None and str(doctor_id).strip() != '':
+            if not caller:
+                return Response({'detail': 'Authentication required for doctor analytics/schedule AI.'}, status=status.HTTP_401_UNAUTHORIZED)
+            if not is_staff_caller:
+                return Response({'detail': 'Only staff members can access doctor clinical analytics.'}, status=status.HTTP_403_FORBIDDEN)
 
-        if doctor_id or any(k in user_message.lower() for k in ['appointment', 'schedule', 'break', 'slot', 'available']):
-            doc_sched_resp = self._generate_doctor_schedule_summary(user_message, doctor_id)
-            if doc_sched_resp:
-                return Response(doc_sched_resp, status=status.HTTP_200_OK)
+        if is_staff_caller or (doctor_id is not None and str(doctor_id).strip() != ''):
+            if doctor_id or any(k in user_message.lower() for k in ['analytics', 'performance', 'busiest', 'cancellation', 'compare with previous', 'report', 'metric']):
+                doc_analytics_resp = self._generate_doctor_analytics_summary(user_message, doctor_id)
+                if doc_analytics_resp:
+                    return Response(self._enrich_response(doc_analytics_resp, 'staff_analytics'), status=status.HTTP_200_OK)
+
+            if doctor_id or any(k in user_message.lower() for k in ['next appointment', "today's schedule", 'available slot', 'find available', 'suggest best break', 'break']):
+                doc_sched_resp = self._generate_doctor_schedule_summary(user_message, doctor_id)
+                if doc_sched_resp:
+                    return Response(self._enrich_response(doc_sched_resp, 'staff_schedule'), status=status.HTTP_200_OK)
 
         response_data = self._generate_response(user_message, history)
-        return Response(response_data, status=status.HTTP_200_OK)
+        return Response(self._enrich_response(response_data, response_data.get('triage_source', 'clinical_context_rule')), status=status.HTTP_200_OK)
     def _generate_patient_clinical_summary(self, message, patient_id, doctor_id=None):
         try:
             patient = User.objects.filter(id=patient_id).first()
@@ -3098,9 +3633,75 @@ class AIChatView(APIView):
                 return m.group(0).strip()
         return None
 
+    _PAIN_VERBS = [
+        'pain', 'pains', 'paining', 'painful', 'ache', 'aches', 'aching',
+        'hurt', 'hurts', 'hurting', 'sore', 'stiff', 'cramp', 'cramps', 'cramping',
+    ]
+
+    def _is_topic_switch_turn(self, prev_text, next_lower):
+        if not prev_text:
+            return False
+        prev_syms = set(self._extract_symptoms(prev_text))
+        prev_locs = set(self._extract_locations(prev_text))
+        prev_match = self._match_department_from_text(prev_text)
+        prev_dept = prev_match['department'] if prev_match else None
+        if not (prev_syms or prev_locs or prev_dept or self._extract_duration(prev_text)):
+            return False
+
+        cur_syms = set(self._extract_symptoms(next_lower))
+        cur_locs = set(self._extract_locations(next_lower))
+        cur_match = self._match_department_from_text(next_lower)
+        cur_dept = cur_match['department'] if cur_match else None
+
+        if not (cur_syms or cur_dept):
+            return False
+        if 'fever' in prev_syms and any(s in cur_syms for s in ['cough', 'sore throat']):
+            return False
+        if cur_locs.intersection(prev_locs) - {'joints/limbs'}:
+            return False
+        if cur_syms.intersection(prev_syms):
+            return False
+        if cur_dept and prev_dept and cur_dept == prev_dept:
+            return False
+        return True
+
+    def _active_prior_user_text(self, prior_user_msgs):
+        active_msgs = []
+        for raw_msg in prior_user_msgs:
+            msg_lower = raw_msg.strip().lower()
+            if not msg_lower:
+                continue
+            if self._is_topic_switch_turn(' '.join(active_msgs), msg_lower):
+                active_msgs = [msg_lower]
+            else:
+                active_msgs.append(msg_lower)
+        return ' '.join(active_msgs)
+
+    def _dept_match(self, department, urgency, explanation, is_emergency=False):
+        return {
+            'department': department,
+            'doctor': self.DEPARTMENT_DEFAULT_DOCTORS.get(
+                department, f"On-call {department} Specialist"
+            ),
+            'urgency': urgency,
+            'explanation': explanation,
+            'is_emergency': is_emergency,
+        }
+
+    def _is_reflux_chest_burn(self, text):
+        t = text.lower()
+        return bool(
+            self._contains_word(t, ['acidity', 'acid reflux', 'heartburn', 'gerd', 'indigestion'])
+            and not self._contains_word(t, [
+                'heart', 'palpitation', 'palpitations', 'crushing', 'squeezing',
+                'sweating', 'chest pressure', 'chest tightness', 'left arm', 'jaw',
+            ])
+        )
+
     def _extract_locations(self, text):
         locations = []
-        if self._contains_word(text, ['chest', 'breastbone', 'ribs']) or self._contains_any(text, ['in chest', 'in my chest']):
+        if (self._contains_word(text, ['chest', 'breastbone', 'ribs']) or self._contains_any(text, ['in chest', 'in my chest'])) and \
+           not self._is_reflux_chest_burn(text):
             locations.append('chest')
         if self._contains_word(text, ['lower right side', 'right side of abdomen', 'right lower side', 'right lower abdomen']) or \
            self._contains_any(text, ['lower right', 'right lower']):
@@ -3111,12 +3712,23 @@ class AIChatView(APIView):
             locations.append('head')
         if self._contains_word(text, ['throat']) or 'sore throat' in text.lower():
             locations.append('throat')
-        if self._contains_word(text, ['back', 'spine', 'lower back']):
+        if self._contains_word(text, ['spine', 'lower back', 'upper back', 'backache', 'back pain']) or \
+           (self._contains_word(text, ['back']) and self._contains_word(text, self._PAIN_VERBS)):
             locations.append('back')
         if self._contains_word(text, ['skin']):
             locations.append('skin')
-        if self._contains_word(text, ['knee', 'joint', 'shoulder', 'leg', 'arm']):
+        if self._contains_word(text, [
+            'knee', 'knees', 'joint', 'joints', 'shoulder', 'shoulders',
+            'leg', 'legs', 'arm', 'arms', 'hand', 'hands',
+            'wrist', 'wrists', 'elbow', 'elbows', 'hip', 'hips', 'calf', 'thigh',
+        ]) or (self._contains_word(text, ['ankle', 'ankles', 'foot', 'feet', 'heel']) and self._contains_word(text, self._PAIN_VERBS)):
             locations.append('joints/limbs')
+        if self._contains_word(text, ['eye', 'eyes']):
+            locations.append('eye')
+        if self._contains_word(text, ['ear', 'ears', 'earache', 'sinus', 'sinuses']):
+            locations.append('ear/sinus')
+        if self._contains_word(text, ['tooth', 'teeth', 'toothache', 'gum', 'gums', 'jaw']):
+            locations.append('dental/jaw')
         return locations
 
     def _extract_symptoms(self, text):
@@ -3124,7 +3736,7 @@ class AIChatView(APIView):
         if self._contains_word(text, ['chest pain', 'chest discomfort', 'tightness in chest', 'chest pressure']) or \
            ('chest' in text.lower() and any(w in text.lower() for w in ['pain', 'discomfort', 'tight', 'pressure', 'heavy', 'hurt', 'ache'])):
             syms.append('chest discomfort')
-        if self._contains_word(text, ['difficulty breathing', 'shortness of breath', 'cannot breathe', "can't breathe", 'breathing problem', 'breathless']):
+        if self._contains_word(text, ['difficulty breathing', 'shortness of breath', 'cannot breathe', "can't breathe", 'breathing problem', 'breathless', 'short of breath']):
             syms.append('breathing difficulty')
         if self._contains_word(text, ['fever', 'chills', 'high temperature', 'feverish']):
             syms.append('fever')
@@ -3141,8 +3753,27 @@ class AIChatView(APIView):
             syms.append('sore throat')
         if self._contains_word(text, ['dizziness', 'dizzy', 'vertigo', 'lightheaded']):
             syms.append('dizziness')
-        if self._contains_word(text, ['rash', 'itching', 'hives', 'skin allergy', 'eczema']):
+        if self._contains_word(text, ['rash', 'rashes', 'itch', 'itchy', 'itching', 'hives', 'skin allergy', 'eczema']):
             syms.append('rash')
+        if self._contains_word(text, [
+            'back pain', 'backache', 'back ache', 'joint pain', 'knee pain', 'leg pain',
+            'ankle pain', 'shoulder pain', 'neck pain', 'arm pain', 'foot pain', 'hand pain',
+            'wrist pain', 'hip pain', 'muscle pain', 'fracture', 'sprain', 'arthritis',
+        ]) or (self._contains_word(text, [
+            'back', 'spine', 'lower back', 'upper back', 'knee', 'knees', 'ankle', 'ankles',
+            'leg', 'legs', 'arm', 'arms', 'foot', 'feet', 'hand', 'hands', 'wrist', 'wrists',
+            'elbow', 'shoulder', 'shoulders', 'hip', 'hips', 'neck', 'joint', 'joints', 'muscle', 'muscles', 'heel',
+        ]) and self._contains_word(text, self._PAIN_VERBS)):
+            syms.append('musculoskeletal pain')
+        if self._contains_word(text, ['eye pain', 'blurry vision', 'blurred vision', 'red eye', 'conjunctivitis', 'watery eyes']) or \
+           (self._contains_word(text, ['eye', 'eyes', 'vision']) and self._contains_word(text, self._PAIN_VERBS + ['blur', 'blurry', 'red', 'itchy', 'watery', 'dry'])):
+            syms.append('eye symptoms')
+        if self._contains_word(text, ['earache', 'ear pain', 'blocked nose', 'sinusitis']) or \
+           (self._contains_word(text, ['ear', 'ears', 'sinus', 'sinuses', 'nose', 'tonsil', 'tonsils']) and self._contains_word(text, self._PAIN_VERBS + ['blocked', 'infection', 'ringing', 'discharge'])):
+            syms.append('ear/sinus symptoms')
+        if self._contains_word(text, ['toothache', 'tooth pain', 'gum pain', 'jaw pain', 'cavity']) or \
+           (self._contains_word(text, ['tooth', 'teeth', 'gum', 'gums', 'jaw']) and self._contains_word(text, self._PAIN_VERBS)):
+            syms.append('dental pain')
         return syms
 
     def _extract_triggers(self, text):
@@ -3162,158 +3793,170 @@ class AIChatView(APIView):
             'severe chest pain', 'cannot breathe', "can't breathe", 'unconscious', 'passed out',
             'severe bleeding', 'stroke', 'paralysis', 'sudden numbness', 'heart attack', 'difficulty breathing'
         ]):
-            return {
-                'department': 'Emergency Medicine',
-                'doctor': 'On-call Emergency Physician',
-                'urgency': 'Urgent attention',
-                'explanation': 'These symptoms need immediate in-person assessment by emergency medical staff.',
-                'is_emergency': True
-            }
+            return self._dept_match(
+                'Emergency Medicine',
+                'Urgent attention',
+                'These symptoms need immediate in-person assessment by emergency medical staff.',
+                is_emergency=True,
+            )
 
-        # 2. Cardiology
-        if self._contains_word(t, ['heart', 'palpitation', 'palpitations', 'cardiac', 'irregular heartbeat', 'angina']) or \
-           self._contains_word(t, ['chest pain', 'chest discomfort', 'chest tightness', 'chest pressure']):
-            return {
-                'department': 'Cardiology',
-                'doctor': 'Dr. Sarah Khan',
-                'urgency': 'Priority visit',
-                'explanation': 'A heart specialist can assess circulation, blood pressure, and cardiovascular health.',
-                'is_emergency': False
-            }
+        # 2. Cardiology (skip when clear acid reflux / heartburn without cardiac red flags)
+        if not self._is_reflux_chest_burn(t) and (
+            self._contains_word(t, ['heart', 'palpitation', 'palpitations', 'cardiac', 'irregular heartbeat', 'angina', 'blood pressure', 'hypertension']) or
+            self._contains_word(t, ['chest pain', 'chest discomfort', 'chest tightness', 'chest pressure']) or
+            (self._contains_word(t, ['chest']) and self._contains_word(t, self._PAIN_VERBS + ['tight', 'pressure', 'heavy', 'discomfort']))
+        ):
+            return self._dept_match(
+                'Cardiology',
+                'Priority visit',
+                'A heart specialist can assess circulation, blood pressure, and cardiovascular health.',
+            )
 
         # 3. Neurology
-        if self._contains_word(t, ['headache', 'migraine', 'head ache', 'seizure', 'vertigo', 'tremor', 'numbness', 'neurology', 'neurologist']) or \
+        if self._contains_word(t, ['headache', 'migraine', 'head ache', 'seizure', 'vertigo', 'tremor', 'numbness', 'neurology', 'neurologist', 'nerve pain', 'tingling']) or \
+           (self._contains_word(t, ['head']) and self._contains_word(t, self._PAIN_VERBS)) or \
            (self._contains_word(t, ['dizziness', 'dizzy']) and self._contains_word(t, ['head', 'faint'])):
-            return {
-                'department': 'Neurology',
-                'doctor': 'Dr. Arjun Mehta',
-                'urgency': 'Priority visit',
-                'explanation': 'A neurologist can evaluate headaches, dizziness, and nerve-related symptoms.',
-                'is_emergency': False
-            }
+            return self._dept_match(
+                'Neurology',
+                'Priority visit',
+                'A neurologist can evaluate headaches, dizziness, and nerve-related symptoms.',
+            )
 
         # 4. Gastroenterology
         if self._contains_word(t, [
-            'stomach', 'abdomen', 'vomiting', 'nausea', 'diarrhea', 'acidity', 'belly pain', 'constipation',
-            'food poisoning', 'indigestion', 'acid reflux', 'gastric', 'gastroenterology'
+            'stomach', 'abdomen', 'vomiting', 'nausea', 'diarrhea', 'acidity', 'belly pain', 'belly ache',
+            'constipation', 'food poisoning', 'indigestion', 'acid reflux', 'gastric', 'gastritis',
+            'bloating', 'heartburn', 'gastroenterology',
         ]) or 'abdominal' in t:
-            return {
-                'department': 'Gastroenterology',
-                'doctor': 'Dr. Emily Joseph',
-                'urgency': 'Priority visit' if self._contains_any(t, ['lower right', 'severe', 'vomiting']) else 'Routine visit',
-                'explanation': 'A gastroenterologist can examine abdominal symptoms, digestion, and stomach health.',
-                'is_emergency': False
-            }
+            return self._dept_match(
+                'Gastroenterology',
+                'Priority visit' if self._contains_any(t, ['lower right', 'severe', 'vomiting']) else 'Routine visit',
+                'A gastroenterologist can examine abdominal symptoms, digestion, and stomach health.',
+            )
 
         # 5. Pulmonology
-        if self._contains_word(t, ['asthma', 'wheezing', 'persistent cough', 'bronchitis', 'pulmonology', 'lungs']):
-            return {
-                'department': 'Pulmonology',
-                'doctor': 'Dr. Sarah Khan',
-                'urgency': 'Priority visit',
-                'explanation': 'A pulmonologist specializes in lung health, airways, and respiratory conditions.',
-                'is_emergency': False
-            }
+        if self._contains_word(t, ['asthma', 'wheezing', 'persistent cough', 'bronchitis', 'pulmonology', 'pulmonologist', 'lungs', 'lung pain', 'shortness of breath', 'short of breath']):
+            return self._dept_match(
+                'Pulmonology',
+                'Priority visit',
+                'A pulmonologist specializes in lung health, airways, and respiratory conditions.',
+            )
 
         # 6. Dermatology
-        if self._contains_word(t, ['skin', 'rash', 'itching', 'acne', 'eczema', 'hives', 'lesion', 'dermatology', 'dermatologist']):
-            return {
-                'department': 'Dermatology',
-                'doctor': 'Dr. Emily Joseph',
-                'urgency': 'Routine visit',
-                'explanation': 'A dermatologist specializes in skin disorders, rashes, and cutaneous allergies.',
-                'is_emergency': False
-            }
+        if self._contains_word(t, [
+            'skin', 'rash', 'rashes', 'itch', 'itchy', 'itching', 'acne', 'eczema',
+            'hives', 'lesion', 'dermatology', 'dermatologist', 'pimples', 'fungal',
+            'hair fall', 'hair loss', 'dandruff', 'dark circles', 'dark spots', 'pigmentation',
+        ]):
+            return self._dept_match(
+                'Dermatology',
+                'Routine visit',
+                'A dermatologist specializes in skin disorders, rashes, and cutaneous allergies.',
+            )
 
         # 7. ENT (using word boundaries so "early" does NOT match "ear"!)
-        if self._contains_word(t, ['ear', 'ears', 'earache', 'throat', 'sore throat', 'nose', 'sinus', 'sinuses', 'tonsil', 'tonsils', 'hearing', 'blocked nose', 'nasal']):
-            return {
-                'department': 'ENT',
-                'doctor': 'Dr. Arjun Mehta',
-                'urgency': 'Routine visit',
-                'explanation': 'An ENT specialist assesses ear infections, throat pain, and nasal/sinus disorders.',
-                'is_emergency': False
-            }
+        if self._contains_word(t, [
+            'ear', 'ears', 'earache', 'ear pain', 'ear blocked', 'tinnitus', 'ringing',
+            'throat', 'sore throat', 'throat pain', 'throat irritation', 'hoarse',
+            'nose', 'runny nose', 'sneezing', 'sinus', 'sinuses', 'tonsil', 'tonsils',
+            'hearing', 'blocked nose', 'nasal', 'ent',
+        ]):
+            return self._dept_match(
+                'ENT',
+                'Routine visit',
+                'An ENT specialist assesses ear infections, throat pain, and nasal/sinus disorders.',
+            )
 
         # 8. Orthopedics
-        if self._contains_word(t, ['bone', 'joint', 'joints', 'back pain', 'fracture', 'knee', 'shoulder', 'spine', 'sprain', 'arthritis', 'neck pain']):
-            return {
-                'department': 'Orthopedics',
-                'doctor': 'Dr. Emily Joseph',
-                'urgency': 'Routine visit',
-                'explanation': 'An orthopedic specialist assesses bones, joints, spine, and musculoskeletal movement.',
-                'is_emergency': False
-            }
+        if self._contains_word(t, [
+            'bone', 'bones', 'joint', 'joints', 'back pain', 'backache', 'back ache', 'lower back', 'upper back',
+            'fracture', 'knee', 'knees', 'shoulder', 'shoulders', 'spine', 'sprain', 'arthritis',
+            'neck pain', 'leg pain', 'arm pain', 'foot pain', 'hand pain', 'wrist pain', 'hip pain', 'ankle pain', 'muscle pain',
+            'orthopedic', 'orthopedics', 'orthopedist',
+        ]) or (
+            self._contains_word(t, [
+                'back', 'ankle', 'ankles', 'leg', 'legs', 'arm', 'arms', 'foot', 'feet', 'hand', 'hands',
+                'wrist', 'wrists', 'elbow', 'elbows', 'hip', 'hips', 'calf', 'thigh',
+                'muscle', 'muscles', 'neck', 'heel',
+            ])
+            and self._contains_word(t, self._PAIN_VERBS)
+        ):
+            return self._dept_match(
+                'Orthopedics',
+                'Routine visit',
+                'An orthopedic specialist assesses bones, joints, spine, and musculoskeletal movement.',
+            )
 
         # 9. Ophthalmology
-        if self._contains_word(t, ['eye', 'eyes', 'vision', 'blur', 'red eye', 'sight', 'conjunctivitis', 'watery eyes', 'eye pain']):
-            return {
-                'department': 'Ophthalmology',
-                'doctor': 'Dr. Emily Joseph',
-                'urgency': 'Routine visit',
-                'explanation': 'An ophthalmologist provides vision care, ocular assessments, and treatment for eye conditions.',
-                'is_emergency': False
-            }
+        if self._contains_word(t, [
+            'eye', 'eyes', 'vision', 'blur', 'blurry', 'blurred', 'red eye', 'sight',
+            'conjunctivitis', 'watery eyes', 'eye pain', 'see clearly', 'poor vision',
+            'eyesight', 'spectacles', 'ophthalmology', 'ophthalmologist',
+        ]):
+            return self._dept_match(
+                'Ophthalmology',
+                'Routine visit',
+                'An ophthalmologist provides vision care, ocular assessments, and treatment for eye conditions.',
+            )
 
         # 10. Pediatrics
-        if self._contains_word(t, ['child', 'baby', 'infant', 'toddler', 'pediatric', 'pediatrics', 'kid', 'newborn']):
-            return {
-                'department': 'Pediatrics',
-                'doctor': 'Dr. Sarah Khan',
-                'urgency': 'Priority visit',
-                'explanation': 'Pediatric specialists provide tailored clinical care for infants, children, and teens.',
-                'is_emergency': False
-            }
+        if self._contains_word(t, ['child', 'baby', 'infant', 'toddler', 'pediatric', 'pediatrics', 'pediatrician', 'kid', 'newborn']):
+            return self._dept_match(
+                'Pediatrics',
+                'Priority visit',
+                'Pediatric specialists provide tailored clinical care for infants, children, and teens.',
+            )
 
         # 11. Dentistry
-        if self._contains_word(t, ['tooth', 'teeth', 'gum', 'gums', 'dental', 'dentist', 'toothache', 'cavity', 'jaw pain']):
-            return {
-                'department': 'Dentistry',
-                'doctor': 'Dr. Arjun Mehta',
-                'urgency': 'Routine visit',
-                'explanation': 'A dental specialist treats toothache, cavities, gum issues, and oral health concerns.',
-                'is_emergency': False
-            }
+        if self._contains_word(t, ['tooth', 'teeth', 'gum', 'gums', 'dental', 'dentist', 'dentistry', 'toothache', 'cavity', 'cavities', 'jaw pain']) or \
+           (self._contains_word(t, ['jaw']) and self._contains_word(t, self._PAIN_VERBS)):
+            return self._dept_match(
+                'Dentistry',
+                'Routine visit',
+                'A dental specialist treats toothache, cavities, gum issues, and oral health concerns.',
+            )
 
         # 12. Gynecology
         if self._contains_word(t, ['period', 'periods', 'menstrual', 'pregnancy', 'pregnant', 'pelvic pain', 'gynecology', 'gynecologist', 'ovary']):
-            return {
-                'department': 'Gynecology',
-                'doctor': 'Dr. Sarah Khan',
-                'urgency': 'Routine visit',
-                'explanation': 'A gynecologist provides specialized healthcare for reproductive and pelvic conditions.',
-                'is_emergency': False
-            }
+            return self._dept_match(
+                'Gynecology',
+                'Routine visit',
+                'A gynecologist provides specialized healthcare for reproductive and pelvic conditions.',
+            )
 
         # 13. Psychiatry
-        if self._contains_word(t, ['anxiety', 'depression', 'panic', 'stress', 'insomnia', 'mental health', 'cannot sleep', 'psychiatry']):
-            return {
-                'department': 'Psychiatry',
-                'doctor': 'Dr. Arjun Mehta',
-                'urgency': 'Routine visit',
-                'explanation': 'A mental health specialist offers evaluation and care for emotional wellbeing, stress, and anxiety.',
-                'is_emergency': False
-            }
+        if self._contains_word(t, [
+            'anxiety', 'depression', 'depressed', 'panic', 'stress', 'stressed',
+            'insomnia', 'mental health', 'cannot sleep', "can't sleep", 'cant sleep',
+            'overthinking', 'sleepless', 'burnout', 'psychiatry', 'psychiatrist',
+        ]):
+            return self._dept_match(
+                'Psychiatry',
+                'Routine visit',
+                'A mental health specialist offers evaluation and care for emotional wellbeing, stress, and anxiety.',
+            )
 
         # 14. Oncology
-        if self._contains_word(t, ['tumor', 'lump', 'oncology', 'chemotherapy', 'cancer']):
-            return {
-                'department': 'Oncology',
-                'doctor': 'Dr. Sarah Khan',
-                'urgency': 'Priority visit',
-                'explanation': 'An oncologist provides evaluation and management for growths, lumps, and cancer care.',
-                'is_emergency': False
-            }
+        if self._contains_word(t, ['tumor', 'lump', 'oncology', 'oncologist', 'chemotherapy', 'cancer']):
+            return self._dept_match(
+                'Oncology',
+                'Priority visit',
+                'An oncologist provides evaluation and management for growths, lumps, and cancer care.',
+            )
 
-        # 15. General Medicine (fever, chills, body ache)
-        if self._contains_word(t, ['fever', 'chills', 'fatigue', 'weakness', 'body ache', 'body aches', 'malaise', 'flu', 'viral']):
-            return {
-                'department': 'General Medicine',
-                'doctor': 'Dr. Sarah Khan',
-                'urgency': 'Routine visit',
-                'explanation': 'General Medicine is ideal for systemic symptoms, acute viral infections, and general medical care.',
-                'is_emergency': False
-            }
+        # 15. General Medicine (fever, chills, systemic aches, metabolic & urinary infection checks)
+        if self._contains_word(t, [
+            'fever', 'chills', 'fatigue', 'weakness', 'weak', 'tired', 'tiredness',
+            'body ache', 'body aches', 'body pain', 'body paining', 'body is paining',
+            'malaise', 'flu', 'viral', 'i am sick', 'feeling sick', 'unwell', 'not feeling well',
+            'diabetes', 'blood sugar', 'sugar level', 'thyroid', 'urine', 'urine infection',
+            'urinating', 'peeing', 'uti',
+        ]) or ('sugar' in t and self._contains_word(t, ['high', 'low', 'level', 'test', 'check'])):
+            return self._dept_match(
+                'General Medicine',
+                'Routine visit',
+                'General Medicine is ideal for systemic symptoms, acute viral infections, and general medical care.',
+            )
 
         return None
 
@@ -3323,7 +3966,7 @@ class AIChatView(APIView):
         messages = self._normalize_history(history, user_message)
 
         prior_user_msgs = [m['content'] for m in messages if m['role'] == 'user']
-        prior_user_text = ' '.join(prior_user_msgs).lower()
+        prior_user_text = self._active_prior_user_text(prior_user_msgs)
 
         # =============================================================
         # 1. EMERGENCY CHECK (CURRENT MESSAGE + MULTI-TURN COMBINATION)
@@ -3777,34 +4420,50 @@ class AIChatView(APIView):
             }
 
         # =============================================================
-        # 5. DEPARTMENT INQUIRIES ("Which department should I visit?")
+        # 5. DEPARTMENT INQUIRIES ("Which department/doctor should I visit?")
         # =============================================================
         if self._contains_any(current_lower, [
             'which department', 'what department', 'who should i see', 'suggest department',
-            'department to visit', 'which doctor', 'recommend department', 'department should i visit'
+            'department to visit', 'which doctor', 'what doctor', 'suggest doctor', 'suggest a doctor',
+            'recommend doctor', 'recommend a doctor', 'doctor should i visit', 'doctor should i see',
+            'doctor to see', 'doctor to visit', 'recommend department', 'department should i visit',
         ]):
             # Check if symptoms are mentioned in the current query itself!
             current_match = self._match_department_from_text(current_lower)
+            if not current_match and not self._contains_word(current_lower, ['pain', 'ache', 'hurt']):
+                ml_pred = ai_engine.predict_triage(current_text)
+                if ml_pred['is_department'] and ml_pred['confidence'] >= 0.36:
+                    target_dept = ml_pred['label']
+                    meta = DEPARTMENT_METADATA.get(target_dept, DEPARTMENT_METADATA['General Medicine'])
+                    current_match = self._dept_match(
+                        target_dept,
+                        meta['urgency'],
+                        meta['explanation'],
+                        is_emergency=bool(meta.get('is_emergency', False)),
+                    )
             if current_match:
+                doc = self._resolve_doctor_for_department(
+                    current_match['department'], current_match['doctor']
+                )
                 return {
                     'text': (
                         f"Based on your inquiry, {current_match['department']} is the appropriate hospital department "
                         f"to consult for these symptoms."
                     ),
                     'department': current_match['department'],
-                    'doctor': current_match['doctor'],
+                    'doctor': doc,
                     'urgency': current_match['urgency'],
                     'explanation': current_match['explanation'],
-                    'is_emergency': False,
+                    'is_emergency': current_match.get('is_emergency', False),
                     'bullet_points': [
-                        f"Specialist: {current_match['doctor']} in {current_match['department']}",
+                        f"Specialist: {doc} in {current_match['department']}",
                         'Mention how long symptoms have persisted during consultation',
                         'Bring previous medical records or test reports if available'
                     ],
                     'suggested_follow_ups': [
                         'What should I bring to my appointment?',
                         'How do I book an appointment?',
-                        'Can I take home remedies?'
+                        f"Book appointment with {current_match['department']}"
                     ]
                 }
 
@@ -3813,8 +4472,21 @@ class AIChatView(APIView):
             prior_locations = self._extract_locations(prior_user_text)
             if prior_symptoms or prior_locations:
                 prior_match = self._match_department_from_text(prior_user_text)
+                if not prior_match:
+                    prior_ml = ai_engine.predict_triage(prior_user_text)
+                    if prior_ml['is_department'] and prior_ml['confidence'] >= 0.36:
+                        p_dept = prior_ml['label']
+                        p_meta = DEPARTMENT_METADATA.get(p_dept, DEPARTMENT_METADATA['General Medicine'])
+                        prior_match = self._dept_match(
+                            p_dept,
+                            p_meta['urgency'],
+                            p_meta['explanation'],
+                            is_emergency=bool(p_meta.get('is_emergency', False)),
+                        )
                 target_dept = prior_match['department'] if prior_match else 'General Medicine'
-                doc = prior_match['doctor'] if prior_match else 'Dr. Sarah Khan'
+                doc = self._resolve_doctor_for_department(
+                    target_dept, prior_match['doctor'] if prior_match else None
+                )
                 return {
                     'text': (
                         f"Based on the symptoms discussed in our conversation, "
@@ -3822,9 +4494,9 @@ class AIChatView(APIView):
                     ),
                     'department': target_dept,
                     'doctor': doc,
-                    'urgency': 'Routine visit',
+                    'urgency': prior_match['urgency'] if prior_match else 'Routine visit',
                     'explanation': f"A consultation with {target_dept} can evaluate your specific symptoms thoroughly.",
-                    'is_emergency': False,
+                    'is_emergency': prior_match.get('is_emergency', False) if prior_match else False,
                     'bullet_points': [
                         f"Specialist: {doc} in {target_dept}",
                         'Mention the timeline and specific symptoms during consultation',
@@ -3833,7 +4505,31 @@ class AIChatView(APIView):
                     'suggested_follow_ups': [
                         'What should I bring to my appointment?',
                         'How do I book an appointment?',
-                        'Can I take home remedies?'
+                        f"Book appointment with {target_dept}"
+                    ]
+                }
+            elif self._contains_word(current_lower, ['pain', 'ache', 'hurt', 'hurting', 'paining']):
+                return {
+                    'text': (
+                        'I can point you to the right specialist right away—could you tell me where in your body '
+                        'you are feeling pain so I match the right doctor?'
+                    ),
+                    'department': None,
+                    'doctor': None,
+                    'urgency': None,
+                    'explanation': None,
+                    'is_emergency': False,
+                    'bullet_points': [
+                        'Back, knee, leg, shoulder, or joint pain -> Orthopedics (Dr. Rajesh Khanna)',
+                        'Chest tightness or heart discomfort -> Cardiology (Dr. Vikram Sen)',
+                        'Stomach pain, bloating, or acidity -> Gastroenterology (Dr. Emily Joseph)',
+                        'Toothache, jaw, or gum pain -> Dentistry (Dr. Nisha Kapoor)',
+                    ],
+                    'suggested_follow_ups': [
+                        'My back or leg is paining',
+                        'I have stomach pain',
+                        'I have toothache',
+                        'I have a headache',
                     ]
                 }
             else:
@@ -3861,9 +4557,19 @@ class AIChatView(APIView):
                 }
 
         # =============================================================
-        # 6. OFF-TOPIC / OUT-OF-SCOPE
+        # 6. OFF-TOPIC / OUT-OF-SCOPE (only when no symptom/injury signal present)
         # =============================================================
-        if self._contains_any(current_lower, [
+        has_medical_signal = bool(
+            self._extract_symptoms(current_lower)
+            or self._extract_locations(current_lower)
+            or self._match_department_from_text(current_lower)
+            or self._contains_word(current_lower, [
+                'pain', 'ache', 'hurt', 'injury', 'sprain', 'twisted', 'swollen', 'fever',
+                'cough', 'bleeding', 'fracture', 'dizzy', 'sick', 'symptom', 'vomit',
+                'rash', 'knee', 'ankle', 'shoulder', 'doctor', 'hospital'
+            ])
+        )
+        if not has_medical_signal and self._contains_any(current_lower, [
             'weather', 'sports', 'football', 'cricket', 'movie', 'joke', 'song',
             'president', 'crypto', 'stock market', 'recipe', 'coding', 'python', 'flutter'
         ]):
@@ -3899,34 +4605,95 @@ class AIChatView(APIView):
         cur_symptoms = self._extract_symptoms(current_lower)
         cur_triggers = self._extract_triggers(current_lower)
 
+        cur_direct_match = self._match_department_from_text(current_lower)
+
         # Prior context
         prior_symptoms = self._extract_symptoms(prior_user_text)
         prior_locations = self._extract_locations(prior_user_text)
         prior_duration = self._extract_duration(prior_user_text)
         prior_triggers = self._extract_triggers(prior_user_text)
-        had_prior_symptom_context = bool(prior_symptoms or prior_locations or prior_duration)
+        prior_direct_match = self._match_department_from_text(prior_user_text)
+        had_prior_symptom_context = bool(
+            prior_symptoms or prior_locations or prior_duration or prior_direct_match
+        )
+
+        # ML classifier check on current turn when keyword match didn't already classify a clear new complaint
+        cur_ml_pred = None
+        if (
+            not cur_direct_match
+            and not cur_duration
+            and not cur_triggers
+            and current_lower not in {'yes', 'no', 'ok', 'okay', 'yeah', 'yep', 'nope', 'sure'}
+        ):
+            candidate_ml = ai_engine.predict_triage(current_text)
+            if candidate_ml['is_department'] and candidate_ml['confidence'] >= 0.48:
+                cur_ml_pred = candidate_ml
+
+        # Detect whether user switched to a completely new unrelated complaint in this turn
+        # (e.g. Turn 1: chest pain -> Turn 2: itching on arms or back pain), vs. a follow-up clarification!
+        is_fever_respiratory_combo = (
+            'fever' in prior_symptoms and any(s in cur_symptoms for s in ['cough', 'sore throat'])
+        )
+        same_location_overlap = bool(set(cur_locations).intersection(prior_locations) - {'joints/limbs'})
+        same_symptom_overlap = bool(set(cur_symptoms).intersection(prior_symptoms))
+        cur_dept = (
+            cur_direct_match['department']
+            if cur_direct_match
+            else (cur_ml_pred['label'] if cur_ml_pred else None)
+        )
+        prior_dept = prior_direct_match['department'] if prior_direct_match else None
+        same_dept_overlap = bool(cur_dept and prior_dept and cur_dept == prior_dept)
+        has_new_symptom_topic = bool(
+            cur_symptoms or cur_dept
+        )
+        is_topic_switch = bool(
+            had_prior_symptom_context
+            and has_new_symptom_topic
+            and not same_symptom_overlap
+            and not same_location_overlap
+            and not same_dept_overlap
+            and not is_fever_respiratory_combo
+        )
 
         # We are only in symptom flow if:
-        # A) Current message describes symptoms or bodily locations, OR
+        # A) Current message describes symptoms, locations, or a direct specialist match, OR
         # B) Current message is a clinical follow-up (duration/location/trigger/short answer) to prior symptoms!
-        if cur_symptoms or cur_locations or (had_prior_symptom_context and (cur_duration or cur_triggers or self._contains_any(current_lower, ['yes', 'no', 'cough', 'throat', 'chest', 'stomach', 'right side']))):
-            all_duration = cur_duration or prior_duration
-            all_locations = list(dict.fromkeys(cur_locations + prior_locations))
-            all_symptoms = list(dict.fromkeys(cur_symptoms + prior_symptoms))
-            all_triggers = list(dict.fromkeys(cur_triggers + prior_triggers))
+        if cur_symptoms or cur_locations or cur_direct_match or cur_ml_pred or (had_prior_symptom_context and (cur_duration or cur_triggers or self._contains_any(current_lower, ['yes', 'no', 'cough', 'throat', 'chest', 'stomach', 'right side']))):
+            if is_topic_switch:
+                all_duration = cur_duration
+                all_locations = list(dict.fromkeys(cur_locations))
+                all_symptoms = list(dict.fromkeys(cur_symptoms))
+                all_triggers = list(dict.fromkeys(cur_triggers))
+            else:
+                all_duration = cur_duration or prior_duration
+                all_locations = list(dict.fromkeys(cur_locations + prior_locations))
+                all_symptoms = list(dict.fromkeys(cur_symptoms + prior_symptoms))
+                all_triggers = list(dict.fromkeys(cur_triggers + prior_triggers))
 
             # 7A. Chest Symptoms Context
-            if 'chest' in all_locations or 'chest discomfort' in all_symptoms or 'chest' in current_lower:
+            is_non_cardiac_chest = (
+                (cur_direct_match and cur_direct_match['department'] == 'Gastroenterology')
+                or self._is_reflux_chest_burn(current_lower)
+            )
+            if not is_non_cardiac_chest and ('chest' in all_locations or 'chest discomfort' in all_symptoms or 'chest' in current_lower):
+                is_followup_clarification = bool(
+                    ('chest' in prior_locations or 'chest discomfort' in prior_symptoms)
+                    and (cur_duration or cur_triggers)
+                )
                 duration_str = f"started about {all_duration}" if all_duration else "is present in your chest"
                 trigger_note = f" You also noted that this occurs {all_triggers[0]}." if all_triggers else ""
+                if is_followup_clarification:
+                    chest_intro = f"Thanks for clarifying. So the chest discomfort {duration_str}.{trigger_note} "
+                else:
+                    chest_intro = f"I understand you are experiencing symptoms involving your chest ({duration_str}).{trigger_note} "
                 return {
                     'text': (
-                        f"Thanks for clarifying. So the chest discomfort {duration_str}.{trigger_note} "
+                        f"{chest_intro}"
                         f"Because symptoms involving the chest require careful attention, I want to check a few important warning signs: "
                         f"are you currently experiencing severe pain, difficulty breathing, dizziness, sweating, or pain spreading to your arm, jaw, or back?"
                     ),
                     'department': 'Cardiology',
-                    'doctor': 'Dr. Sarah Khan',
+                    'doctor': self._resolve_doctor_for_department('Cardiology'),
                     'urgency': 'Priority visit',
                     'explanation': 'A heart and chest specialist should evaluate the origin of your chest symptoms.',
                     'is_emergency': False,
@@ -3950,7 +4717,7 @@ class AIChatView(APIView):
                         'is an important clinical detail that warrants careful attention:'
                     ),
                     'department': 'Gastroenterology',
-                    'doctor': 'Dr. Emily Joseph',
+                    'doctor': self._resolve_doctor_for_department('Gastroenterology'),
                     'urgency': 'Priority visit',
                     'explanation': 'Lower right abdominal symptoms should be evaluated promptly by a specialist to rule out appendicitis.',
                     'is_emergency': False,
@@ -3978,7 +4745,7 @@ class AIChatView(APIView):
                         f"to properly evaluate the causes and ensure symptom relief:"
                     ),
                     'department': 'Neurology',
-                    'doctor': 'Dr. Arjun Mehta',
+                    'doctor': self._resolve_doctor_for_department('Neurology'),
                     'urgency': 'Priority visit',
                     'explanation': 'A neurologist can evaluate headaches, migraine patterns, and nerve-related symptoms.',
                     'is_emergency': False,
@@ -4008,7 +4775,7 @@ class AIChatView(APIView):
                             f"When fever and respiratory symptoms persist for several days, a clinical examination of the chest and airways is advisable:"
                         ),
                         'department': 'General Medicine',
-                        'doctor': 'Dr. Sarah Khan',
+                        'doctor': self._resolve_doctor_for_department('General Medicine'),
                         'urgency': 'Routine visit',
                         'explanation': 'General Medicine can examine your respiratory tract, listen to your lungs, and prescribe appropriate therapy.',
                         'is_emergency': False,
@@ -4032,7 +4799,7 @@ class AIChatView(APIView):
                             'strongly indicates an acute upper respiratory infection (such as a viral infection, influenza, or pharyngitis):'
                         ),
                         'department': 'General Medicine',
-                        'doctor': 'Dr. Sarah Khan',
+                        'doctor': self._resolve_doctor_for_department('General Medicine'),
                         'urgency': 'Routine visit',
                         'explanation': 'General Medicine is ideal for managing acute viral infections, fever, and upper respiratory symptoms.',
                         'is_emergency': False,
@@ -4056,7 +4823,7 @@ class AIChatView(APIView):
                             f"helps assess the course of illness. Acute fever often indicates an active immune response to a viral or bacterial pathogen:"
                         ),
                         'department': 'General Medicine',
-                        'doctor': 'Dr. Sarah Khan',
+                        'doctor': self._resolve_doctor_for_department('General Medicine'),
                         'urgency': 'Routine visit',
                         'explanation': 'General Medicine can evaluate fever duration, systemic infection markers, and provide supportive care.',
                         'is_emergency': False,
@@ -4080,7 +4847,7 @@ class AIChatView(APIView):
                         'Based on what you have described, Gastroenterology may be an appropriate department to consult:'
                     ),
                     'department': 'Gastroenterology',
-                    'doctor': 'Dr. Emily Joseph',
+                    'doctor': self._resolve_doctor_for_department('Gastroenterology'),
                     'urgency': 'Routine visit',
                     'explanation': 'A gastroenterologist examines digestive health, stomach pain, and gastrointestinal symptoms.',
                     'is_emergency': False,
@@ -4103,7 +4870,7 @@ class AIChatView(APIView):
                         'Based on what you have described, Dermatology is the most appropriate department to consult:'
                     ),
                     'department': 'Dermatology',
-                    'doctor': 'Dr. Emily Joseph',
+                    'doctor': self._resolve_doctor_for_department('Dermatology'),
                     'urgency': 'Routine visit',
                     'explanation': 'A dermatologist specializes in skin disorders, rashes, and cutaneous allergies.',
                     'is_emergency': False,
@@ -4119,41 +4886,109 @@ class AIChatView(APIView):
                     ]
                 }
 
-            # Match any other specialist department using current or prior symptoms
-            matched = self._match_department_from_text(current_lower) or self._match_department_from_text(prior_user_text)
+            if cur_ml_pred and not cur_direct_match:
+                return self._build_ml_department_response(cur_ml_pred['label'], cur_ml_pred)
+
+            # Match any other specialist department using current turn (or prior only if not topic-switched)
+            matched = cur_direct_match or (None if is_topic_switch else prior_direct_match)
             if matched:
-                return {
-                    'text': (
-                        f"I understand you are experiencing these symptoms. "
-                        f"Based on what you have described, {matched['department']} may be an appropriate department "
-                        f"to consult for an evaluation."
-                    ),
-                    'department': matched['department'],
-                    'doctor': matched['doctor'],
-                    'urgency': matched['urgency'],
-                    'explanation': matched['explanation'],
-                    'is_emergency': False,
-                    'bullet_points': [
-                        'Track whether your symptoms are constant or come in waves',
-                        'Note any specific triggers (e.g. food, exertion, posture)',
-                        'Seek urgent medical attention if symptoms worsen rapidly or cause severe distress'
-                    ],
-                    'suggested_follow_ups': [
-                        'What should I bring to my appointment?',
-                        'Can I take home remedies?',
-                        f"Book appointment with {matched['department']}"
-                    ]
-                }
+                live_doc = self._resolve_doctor_for_department(matched['department'], matched['doctor'])
+                return self._build_department_guidance_response(
+                    matched['department'],
+                    user_text=current_text,
+                    duration=all_duration,
+                    doc=live_doc,
+                    urgency=matched['urgency'],
+                    explanation=matched['explanation'],
+                    triage_source='clinical_context_rule',
+                )
+
+        # Bare pain query without any body location -> guide user cleanly to pinpoint the pain spot
+        if not self._extract_locations(current_lower) and self._contains_word(current_lower, ['pain', 'ache', 'hurt', 'hurting', 'paining']):
+            return {
+                'text': (
+                    'I can connect you with the right specialist right away—which part of your body is hurting? '
+                    'Share the location or choose an option below:'
+                ),
+                'department': None,
+                'doctor': None,
+                'urgency': None,
+                'explanation': None,
+                'is_emergency': False,
+                'bullet_points': [
+                    'Back, leg, knee, or shoulder pain -> Orthopedics (Dr. Rajesh Khanna)',
+                    'Chest tightness or pressure -> Cardiology (Dr. Vikram Sen)',
+                    'Stomach cramps, acidity, or reflux -> Gastroenterology (Dr. Emily Joseph)',
+                    'Tooth, gum, or jaw pain -> Dentistry (Dr. Nisha Kapoor)',
+                ],
+                'suggested_follow_ups': [
+                    'My back or leg is paining',
+                    'I have stomach pain',
+                    'I have toothache',
+                    'I have a headache',
+                ],
+            }
+
+        # =============================================================
+        # 7.5 TRAINED ML NLP CLASSIFIER (TF-IDF + LogisticRegression)
+        # Generalizes to paraphrased, unseen, or typo-containing complaints
+        # =============================================================
+        ml_pred = ai_engine.predict_triage(current_text)
+        ml_label = ml_pred['label']
+        ml_conf = ml_pred['confidence']
+
+        if ml_label == 'off_topic' and ml_conf >= 0.48:
+            return {
+                'text': (
+                    'I am the CareFlow Healthcare AI Assistant, specialized in patient symptom guidance, '
+                    'hospital department recommendations, and clinic navigation. '
+                    'I cannot assist with general non-medical topics, but I would be glad to help with '
+                    'any health symptoms, hospital visits, or appointment booking questions you have.'
+                ),
+                'department': None,
+                'doctor': None,
+                'urgency': None,
+                'explanation': None,
+                'is_emergency': False,
+                'bullet_points': [
+                    'Describe symptoms you are experiencing',
+                    'Ask how to book an appointment with a hospital doctor',
+                    'Check what documents to bring to your visit'
+                ],
+                'suggested_follow_ups': [
+                    '🤒 I have a fever',
+                    'How early should I arrive?',
+                    'How do I book an appointment?'
+                ],
+                'triage_source': 'ml_nlp_classifier',
+                'confidence': ml_conf,
+            }
+
+        if ml_label in NON_SYMPTOM_INTENTS and ml_conf >= 0.48:
+            faq_map = {
+                'faq_arrival': 'how early should i arrive',
+                'faq_companion': 'can i bring a companion',
+                'faq_documents': 'what should i bring',
+                'faq_booking': 'how do i book',
+                'faq_home_care': 'can i take home remedies',
+            }
+            mapped_faq_prompt = faq_map.get(ml_label)
+            if mapped_faq_prompt and mapped_faq_prompt != current_lower:
+                faq_resp = self._generate_response(mapped_faq_prompt, [])
+                faq_resp['triage_source'] = 'ml_nlp_classifier'
+                faq_resp['confidence'] = ml_conf
+                return faq_resp
+
+        if ml_pred['is_department'] and ((ml_label == 'Emergency Medicine' and ml_conf >= 0.45) or (ml_label != 'Emergency Medicine' and ml_conf >= 0.25)):
+            return self._build_ml_department_response(ml_label, ml_pred)
 
         # =============================================================
         # 8. GENERAL INQUIRY / NATURAL CLARIFICATION FALLBACK
-        # (NOT assuming symptoms! NO General Medicine fallback!)
         # =============================================================
         return {
             'text': (
-                f"Thank you for reaching out to CareFlow AI regarding: \"{current_text}\". "
-                f"I am here to assist you with hospital visit navigation, appointment guidelines, "
-                f"or symptom guidance. Could you please provide a few more details so I can assist you accurately?"
+                'Tell me a bit more about what you are experiencing—such as where it hurts, what symptoms you notice, '
+                'or how long it has lasted—so I can recommend the right CareFlow specialist and next steps.'
             ),
             'department': None,
             'doctor': None,
@@ -4161,15 +4996,15 @@ class AIChatView(APIView):
             'explanation': None,
             'is_emergency': False,
             'bullet_points': [
-                'Ask appointment questions (arrival times, visitor policies, documents to bring)',
-                'Describe any health symptoms you are experiencing for department recommendations',
-                'Inquire about how to book or manage your consultation in CareFlow'
+                'Share your main symptom (for example: fever, cough, leg pain, toothache, or eye irritation)',
+                'Mention how long the symptoms have lasted or any triggers',
+                'Ask about booking an appointment, visiting hours, or required documents',
             ],
             'suggested_follow_ups': [
-                'How early should I arrive?',
-                'Can I bring a companion?',
-                'What should I bring to my appointment?',
-                'How do I book an appointment?'
+                'My back and leg are paining',
+                'I have fever and weakness',
+                'I have stomach pain and acidity',
+                'How do I book an appointment?',
             ]
         }
 
@@ -4587,3 +5422,141 @@ class PatientGlobalSearchView(APIView):
             'appointments': appointments_data,
             'medical_records': medical_records_data,
         })
+
+
+class PublicQueueBoardView(APIView):
+    """Privacy-safe anonymized OPD waiting-room display board (tokens & ML wait times only, no patient PII)."""
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        date_str = request.query_params.get('date')
+        try:
+            target_date = datetime.date.fromisoformat(date_str) if date_str else datetime.date.today()
+        except Exception:
+            target_date = datetime.date.today()
+
+        qs = (
+            Appointment.objects.filter(
+                appointment_date=target_date,
+                status__in=['calling', 'in_consultation', 'waiting', 'checked_in'],
+            )
+            .select_related('doctor__user', 'doctor__department')
+            .order_by('doctor__department__name', 'queue_token')
+        )
+
+        department_param = request.query_params.get('department')
+        if department_param:
+            qs = qs.filter(doctor__department__name__iexact=department_param.strip())
+
+        now_serving = []
+        waiting_list = []
+        priority_rank = {'Emergency': 3, 'High': 2, 'Normal': 1}
+
+        for apt in qs:
+            doc_name = apt.doctor.user.get_full_name() or apt.doctor.user.username
+            doc_display = doc_name if doc_name.lower().startswith(('dr.', 'dr ')) else f"Dr. {doc_name}"
+            dept_name = apt.doctor.department.name if apt.doctor and apt.doctor.department else 'General'
+            item = {
+                'queue_token': apt.queue_token,
+                'status': apt.status,
+                'priority': apt.priority,
+                'department': dept_name,
+                'doctor_name': doc_display,
+                'estimated_wait_minutes': apt.estimated_wait_minutes,
+            }
+            if apt.status in ['calling', 'in_consultation']:
+                now_serving.append(item)
+            else:
+                waiting_list.append(item)
+
+        waiting_list.sort(key=lambda x: (-priority_rank.get(x['priority'], 1), x['queue_token']))
+
+        return Response({
+            'date': str(target_date),
+            'now_serving': now_serving,
+            'waiting_queue': waiting_list,
+            'total_active': len(now_serving) + len(waiting_list),
+        })
+
+
+class AIFeedbackView(APIView):
+    """Collect user thumbs-up/down & optional corrected department labels for AI retraining."""
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [IsStaffMember()]
+        return [permissions.AllowAny()]
+
+    def get(self, request):
+        logs = AIFeedbackLog.objects.all()[:50]
+        return Response(AIFeedbackLogSerializer(logs, many=True).data)
+
+    def post(self, request):
+        serializer = AIFeedbackLogSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        caller = request.user if (request.user and request.user.is_authenticated) else None
+        log = serializer.save(user=caller)
+        return Response(AIFeedbackLogSerializer(log).data, status=status.HTTP_201_CREATED)
+
+
+class AIMetricsView(APIView):
+    """Expose ML training metrics and allow staff to retrain models with live feedback."""
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [IsStaffMember()]
+        return [permissions.AllowAny()]
+
+    def get(self, request):
+        return Response(ai_engine.get_metrics())
+
+    def post(self, request):
+        metrics = ai_engine.train_all(include_db_feedback=True)
+        return Response({
+            'detail': 'CareFlow ML models retrained successfully.',
+            'metrics': metrics,
+        })
+
+
+class StaffApplicationsView(APIView):
+    """List pending, approved, or all Doctor/Nurse/Receptionist staff registrations from DB."""
+    permission_classes = [IsStaffMember]
+
+    def get(self, request):
+        status_filter = (request.query_params.get('status') or 'all').strip().lower()
+        qs = DoctorProfile.objects.select_related('user', 'department').order_by('-id')
+        if status_filter == 'pending':
+            qs = qs.filter(is_approved=False, user__is_active=True)
+        elif status_filter == 'approved':
+            qs = qs.filter(is_approved=True, user__is_active=True)
+        elif status_filter == 'rejected':
+            qs = qs.filter(is_approved=False, user__is_active=False)
+        return Response(StaffApplicationSerializer(qs, many=True).data)
+
+
+class StaffApplicationDecisionView(APIView):
+    """Approve or reject a DoctorProfile staff application cleanly in the DB."""
+    permission_classes = [IsStaffMember]
+
+    def post(self, request, pk):
+        profile = get_object_or_404(DoctorProfile.objects.select_related('user', 'department'), pk=pk)
+        decision = (request.data.get('action') or '').strip().lower()
+        if decision not in ['approve', 'reject']:
+            return Response({'detail': 'Action must be "approve" or "reject".'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if decision == 'approve':
+            profile.is_approved = True
+            profile.user.is_active = True
+        else:
+            profile.is_approved = False
+            profile.user.is_active = False
+        profile.user.save(update_fields=['is_active'])
+        profile.save(update_fields=['is_approved'])
+
+        StaffActivityLog.objects.create(
+            action_type='status_change',
+            title=f'Staff application {decision}d – {profile.user.get_full_name() or profile.user.username}',
+            details=f'Role: {profile.role}, Department: {profile.department.name}',
+            performed_by=(request.user.get_full_name() or request.user.username) if request.user.is_authenticated else 'Admin',
+        )
+        return Response(StaffApplicationSerializer(profile).data)

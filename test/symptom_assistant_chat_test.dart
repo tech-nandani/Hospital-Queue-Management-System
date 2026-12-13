@@ -569,6 +569,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(bookedDept, 'Dermatology');
+
+      bookedDept = null;
+      await tester.tap(find.text('Book appointment with Dermatology'));
+      await tester.pumpAndSettle();
+
+      expect(bookedDept, 'Dermatology');
     });
 
     testWidgets('Emergency symptoms trigger Red Emergency Response Card with 108/112 buttons and NO Book Appointment', (tester) async {
@@ -712,6 +718,110 @@ void main() {
       expect(bookingMsg.isEmergency, isTrue);
       expect(bookingMsg.text.toLowerCase(), contains('routine appointment is not advised'));
       expect(bookingMsg.text.toLowerCase(), contains('immediate emergency'));
+    });
+
+    test('AI response preserves ML confidence metadata and updates feedback rating state', () async {
+      final service = SymptomAssistantService.instance;
+      service.useLocalEngine = false;
+      service.chatApiHandler = ({required message, history, token}) async => {
+            'text': 'Orthopedics is recommended for your knee injury.',
+            'department': 'Orthopedics',
+            'doctor': 'Dr. Rajesh Khanna',
+            'urgency': 'Routine visit',
+            'explanation': 'Evaluates bone and joint injuries.',
+            'is_emergency': false,
+            'triage_source': 'ml_nlp_classifier',
+            'confidence': 0.87,
+            'bullet_points': ['Rest the joint'],
+            'suggested_follow_ups': ['Book appointment with Orthopedics'],
+          };
+
+      await service.sendMessage('I twisted my knee playing cricket');
+      expect(service.currentMessages.length, 2);
+      final aiMsg = service.currentMessages[1];
+      expect(aiMsg.triageSource, 'ml_nlp_classifier');
+      expect(aiMsg.confidence, 0.87);
+
+      await service.submitFeedback(aiMsg.id, helpful: true);
+      expect(service.currentMessages[1].feedbackHelpful, isTrue);
+    });
+
+    test('Different pains recommend distinct matching doctors and update on multi-turn switch', () async {
+      final service = SymptomAssistantService.instance;
+      service.useLocalEngine = true;
+
+      final cases = <List<String>>[
+        ['I have chest pain and palpitations', 'Cardiology', 'Dr. Vikram Sen'],
+        ['my back is paining', 'Orthopedics', 'Dr. Rajesh Khanna'],
+        ['which doctor should I see for leg pain', 'Orthopedics', 'Dr. Rajesh Khanna'],
+        ['I have toothache and gum pain', 'Dentistry', 'Dr. Nisha Kapoor'],
+        ['I have ear pain and sore throat', 'ENT', 'Dr. Meera Iyer'],
+        ['my eyes are red and vision is blurry', 'Ophthalmology', 'Dr. Kabir Verma'],
+        ['I have a skin rash and itching', 'Dermatology', 'Dr. Kavita Shukla'],
+        ['I have stomach pain and vomiting', 'Gastroenterology', 'Dr. Emily Joseph'],
+        ['I have a headache', 'Neurology', 'Dr. Arjun Mehta'],
+        ['I have fever and chills', 'General Medicine', 'Dr. Priya Sharma'],
+      ];
+
+      final uniqueDoctors = <String>{};
+      for (final c in cases) {
+        service.createNewSession();
+        await service.sendMessage(c[0]);
+        final aiMsg = service.currentMessages.last;
+        expect(aiMsg.recommendation, isNotNull, reason: 'No recommendation for: ${c[0]}');
+        expect(aiMsg.recommendation!.department, c[1], reason: 'Wrong dept for: ${c[0]}');
+        expect(aiMsg.recommendation!.doctor, c[2], reason: 'Wrong doctor for: ${c[0]}');
+        expect(aiMsg.recommendation!.doctor, isNot('Dr. Sarah Khan'));
+        uniqueDoctors.add(aiMsg.recommendation!.doctor);
+      }
+      expect(uniqueDoctors.length, greaterThanOrEqualTo(9));
+
+      // Multi-turn switch within same session: chest pain -> back pain -> itching -> toothache
+      service.createNewSession();
+      await service.sendMessage('I have chest pain');
+      expect(service.currentMessages.last.recommendation?.department, 'Cardiology');
+      expect(service.currentMessages.last.recommendation?.doctor, 'Dr. Vikram Sen');
+
+      await service.sendMessage('my back is paining');
+      expect(service.currentMessages.last.recommendation?.department, 'Orthopedics');
+      expect(service.currentMessages.last.recommendation?.doctor, 'Dr. Rajesh Khanna');
+
+      await service.sendMessage('i am having itching on arms');
+      expect(service.currentMessages.last.recommendation?.department, 'Dermatology');
+      expect(service.currentMessages.last.recommendation?.doctor, 'Dr. Kavita Shukla');
+
+      await service.sendMessage('which doctor should I see for toothache');
+      expect(service.currentMessages.last.recommendation?.department, 'Dentistry');
+      expect(service.currentMessages.last.recommendation?.doctor, 'Dr. Nisha Kapoor');
+    });
+
+    test('Casual complaints and specialty replies give tailored guidance without generic boilerplate', () async {
+      final service = SymptomAssistantService.instance;
+      service.useLocalEngine = true;
+
+      final casualCases = <List<String>>[
+        ['my body is paining', 'General Medicine', 'Dr. Priya Sharma'],
+        ['feeling weak and tired', 'General Medicine', 'Dr. Priya Sharma'],
+        ['burning when peeing', 'General Medicine', 'Dr. Priya Sharma'],
+        ['chest burning acidity', 'Gastroenterology', 'Dr. Emily Joseph'],
+        ['cant sleep at night', 'Psychiatry', 'Dr. Devika Menon'],
+        ['cant see clearly', 'Ophthalmology', 'Dr. Kabir Verma'],
+        ['hair fall problem', 'Dermatology', 'Dr. Kavita Shukla'],
+        ['my back and leg are paining', 'Orthopedics', 'Dr. Rajesh Khanna'],
+        ['I have toothache', 'Dentistry', 'Dr. Nisha Kapoor'],
+      ];
+
+      for (final c in casualCases) {
+        service.createNewSession();
+        await service.sendMessage(c[0]);
+        final aiMsg = service.currentMessages.last;
+        expect(aiMsg.recommendation, isNotNull, reason: 'Missing card for ${c[0]}');
+        expect(aiMsg.recommendation!.department, c[1], reason: 'Wrong dept for ${c[0]}');
+        expect(aiMsg.recommendation!.doctor, c[2], reason: 'Wrong doc for ${c[0]}');
+        expect(aiMsg.text, isNot(contains('I understand you are experiencing these symptoms')));
+        expect(aiMsg.text, isNot(contains('Thank you for reaching out to CareFlow AI regarding')));
+        expect(aiMsg.bulletPoints.length, greaterThanOrEqualTo(3));
+      }
     });
   });
 }

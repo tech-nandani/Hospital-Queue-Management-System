@@ -5,6 +5,7 @@ class AppTheme {
   static ThemeData lightTheme = ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
+    visualDensity: VisualDensity.standard,
     scaffoldBackgroundColor: AppColors.background,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.primary,
@@ -112,6 +113,27 @@ class AppTheme {
       dataTextStyle: TextStyle(
         color: AppColors.mainText,
         fontSize: 13,
+      ),
+    ),
+    scrollbarTheme: ScrollbarThemeData(
+      interactive: true,
+      radius: const Radius.circular(8),
+      thickness: WidgetStateProperty.all(7),
+      thumbVisibility: WidgetStateProperty.resolveWith((_) => false),
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.hovered)
+            ? const Color(0xFF8CA0B5)
+            : const Color(0xFFC2CFDD),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
   );

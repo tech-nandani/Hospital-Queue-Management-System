@@ -6,6 +6,7 @@ import '../doctor/doctor_dashboard_screen.dart';
 import '../receptionist/receptionist_dashboard_screen.dart';
 import '../../models/staff_application.dart';
 import '../../services/verification_service.dart';
+import '../../widgets/careflow_dialogs.dart';
 import '../../widgets/hospital_workflow_visual.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -385,7 +386,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {},
+                    onPressed: () => CareFlowActions.showForgotPasswordDialog(
+                      context,
+                      initialEmail: emailController.text.trim(),
+                      isStaff: true,
+                    ),
                     child: const Text(
                       'Forgot Password?',
                       style: TextStyle(

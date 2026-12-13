@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+
+import '../../../widgets/careflow_dialogs.dart';
 
 class UrgentCareCard extends StatelessWidget {
   final VoidCallback? onEmergencyCall;
@@ -20,23 +21,11 @@ class UrgentCareCard extends StatelessWidget {
       onEmergencyCall!();
       return;
     }
-    final uri = Uri.parse('tel:$number');
-    try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri);
-      } else {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-    } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Please dial $number immediately from your phone.'),
-            backgroundColor: const Color(0xFFE11D48),
-          ),
-        );
-      }
-    }
+    await CareFlowActions.callOrCopyNumber(
+      context,
+      number,
+      label: number == '108' ? 'Emergency Ambulance' : 'National SOS',
+    );
   }
 
   @override
@@ -130,7 +119,10 @@ class UrgentCareCard extends StatelessWidget {
                             width: isNarrow ? double.infinity : null,
                             child: ElevatedButton.icon(
                               onPressed: () => _makeCall(context, '108'),
-                              icon: const Icon(Icons.phone_in_talk_rounded, size: 17),
+                              icon: const Icon(
+                                Icons.phone_in_talk_rounded,
+                                size: 17,
+                              ),
                               label: const Text(
                                 'Call Emergency — 108',
                                 style: TextStyle(
@@ -164,7 +156,10 @@ class UrgentCareCard extends StatelessWidget {
                             width: isNarrow ? double.infinity : null,
                             child: OutlinedButton.icon(
                               onPressed: () => _makeCall(context, '112'),
-                              icon: const Icon(Icons.emergency_rounded, size: 17),
+                              icon: const Icon(
+                                Icons.emergency_rounded,
+                                size: 17,
+                              ),
                               label: const Text(
                                 'National SOS — 112',
                                 style: TextStyle(

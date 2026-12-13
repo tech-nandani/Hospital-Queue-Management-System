@@ -158,7 +158,10 @@ class _AllDoctorsDialogState extends State<AllDoctorsDialog> {
                         decoration: const InputDecoration(
                           hintText: 'Search doctors by name, specialty, or qualification...',
                           hintStyle: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                          filled: false,
                           border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
                           isDense: true,
                           contentPadding: EdgeInsets.symmetric(vertical: 10),
                         ),

@@ -4,6 +4,7 @@ import '../login/patient_login_screen.dart';
 import '../login/login_screen.dart';
 import '../visual_preview/hospital_visual_preview_screen.dart';
 import '../../widgets/hospital_workflow_visual.dart';
+import '../../widgets/public_queue_board_dialog.dart';
 
 class RoleSelectionScreen extends StatelessWidget {
   const RoleSelectionScreen({super.key});
@@ -145,6 +146,31 @@ class RoleSelectionScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              TextButton.icon(
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (_) => const PublicQueueBoardDialog(),
+                  );
+                },
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFF0F2740),
+                  backgroundColor: const Color(0xFFEAF2FA),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+                icon: const Icon(Icons.tv_rounded, size: 17),
+                label: const Text(
+                  'Live Queue',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                ),
+              ),
+              const SizedBox(width: 4),
               IconButton(
                 tooltip: 'Preview Hospital Visual',
                 onPressed: () {

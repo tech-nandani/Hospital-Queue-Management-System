@@ -213,3 +213,25 @@ class StaffActivityLog(models.Model):
     def __str__(self):
         return f"{self.action_type}: {self.title} ({self.created_at})"
 
+
+class AIFeedbackLog(models.Model):
+    user = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name='ai_feedback_logs'
+    )
+    query_text = models.TextField()
+    predicted_intent = models.CharField(max_length=120, blank=True, default='')
+    predicted_department = models.CharField(max_length=120, blank=True, default='')
+    confidence = models.FloatField(default=0.0)
+    helpful = models.BooleanField(default=True)
+    corrected_department = models.CharField(max_length=120, blank=True, default='')
+    notes = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        label = self.corrected_department or self.predicted_department or self.predicted_intent
+        return f"AI Feedback ({'Helpful' if self.helpful else 'NeedsFix'}): {label}"
+
+

@@ -95,6 +95,14 @@ class PatientApiService {
     return _decode(response);
   }
 
+  Future<Map<String, dynamic>> getGoogleOAuthConfig() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/auth/google/config/'),
+      headers: {'Content-Type': 'application/json'},
+    );
+    return _decode(response);
+  }
+
   Future<Map<String, dynamic>> getProfile(String token) async {
     final response = await http.get(
       Uri.parse('$baseUrl/profile/'),
@@ -141,8 +149,9 @@ class PatientApiService {
 
   Future<List<Map<String, dynamic>>> getDepartments({String? token}) async {
     final headers = <String, String>{'Content-Type': 'application/json'};
-    if (token != null) {
-      headers['Authorization'] = 'Bearer $token';
+    final effectiveToken = (token != null && token.isNotEmpty) ? token : staffAuthToken;
+    if (effectiveToken != null && effectiveToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $effectiveToken';
     }
     final response = await http.get(Uri.parse('$baseUrl/departments/'), headers: headers);
     final data = _decodeListOrMap(response);
@@ -154,8 +163,9 @@ class PatientApiService {
 
   Future<List<Map<String, dynamic>>> getDoctors({String? token, int? departmentId}) async {
     final headers = <String, String>{'Content-Type': 'application/json'};
-    if (token != null) {
-      headers['Authorization'] = 'Bearer $token';
+    final effectiveToken = (token != null && token.isNotEmpty) ? token : staffAuthToken;
+    if (effectiveToken != null && effectiveToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $effectiveToken';
     }
     final url = departmentId != null
         ? '$baseUrl/doctors/?department=$departmentId'
@@ -223,6 +233,36 @@ class PatientApiService {
     return _decode(response);
   }
 
+  Future<void> deleteAppointment({
+    required String token,
+    required int appointmentId,
+  }) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/appointments/$appointmentId/'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+    if (response.statusCode != 204 &&
+        (response.statusCode < 200 || response.statusCode >= 300)) {
+      _decode(response);
+    }
+  }
+
+  Future<Map<String, dynamic>> clearCancelledAppointments({
+    required String token,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/appointments/clear_cancelled/'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+    return _decode(response);
+  }
+
   Future<Map<String, dynamic>> rescheduleAppointment({
     required String token,
     required int appointmentId,
@@ -250,8 +290,9 @@ class PatientApiService {
     required String date,
   }) async {
     final headers = <String, String>{'Content-Type': 'application/json'};
-    if (token != null) {
-      headers['Authorization'] = 'Bearer $token';
+    final effectiveToken = (token != null && token.isNotEmpty) ? token : staffAuthToken;
+    if (effectiveToken != null && effectiveToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $effectiveToken';
     }
     final params = <String, String>{'date': date};
     if (doctorId != null) params['doctor'] = doctorId.toString();
@@ -273,8 +314,9 @@ class PatientApiService {
     required String query,
   }) async {
     final headers = <String, String>{'Content-Type': 'application/json'};
-    if (token != null) {
-      headers['Authorization'] = 'Bearer $token';
+    final effectiveToken = (token != null && token.isNotEmpty) ? token : staffAuthToken;
+    if (effectiveToken != null && effectiveToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $effectiveToken';
     }
     final uri = Uri.parse('$baseUrl/search/').replace(queryParameters: {'q': query});
     final response = await http.get(uri, headers: headers);
@@ -309,8 +351,9 @@ class PatientApiService {
     int? doctorId,
   }) async {
     final headers = <String, String>{'Content-Type': 'application/json'};
-    if (token != null) {
-      headers['Authorization'] = 'Bearer $token';
+    final effectiveToken = (token != null && token.isNotEmpty) ? token : staffAuthToken;
+    if (effectiveToken != null && effectiveToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $effectiveToken';
     }
     final payload = <String, dynamic>{
       'message': message,
@@ -1023,6 +1066,116 @@ class PatientApiService {
         headers: _staffHeaders(),
       );
     } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>> submitAiFeedback({
+    required String queryText,
+    String predictedIntent = '',
+    String predictedDepartment = '',
+    double confidence = 0.0,
+    required bool helpful,
+    String correctedDepartment = '',
+    String notes = '',
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/ai/feedback/'),
+      headers: _staffHeaders(),
+      body: jsonEncode({
+        'query_text': queryText,
+        'predicted_intent': predictedIntent,
+        'predicted_department': predictedDepartment,
+        'confidence': confidence,
+        'helpful': helpful,
+        'corrected_department': correctedDepartment,
+        'notes': notes,
+      }),
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> getAiMetrics() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/ai/metrics/'),
+      headers: _staffHeaders(),
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> getAppointmentQueueStatus({
+    required int appointmentId,
+    required String token,
+  }) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/appointments/$appointmentId/queue_status/'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> getPublicQueueBoard({String? department}) async {
+    final query = (department != null && department.trim().isNotEmpty)
+        ? '?department=${Uri.encodeComponent(department.trim())}'
+        : '';
+    final response = await http.get(
+      Uri.parse('$baseUrl/queue-board/$query'),
+      headers: {'Content-Type': 'application/json'},
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> recordAppointmentVitals({
+    required int appointmentId,
+    String vitalBp = '',
+    String vitalPulse = '',
+    String vitalTemp = '',
+    String vitalSpo2 = '',
+    String vitalWeight = '',
+    String vitalHeight = '',
+    bool autoEscalate = true,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/appointments/$appointmentId/record_vitals/'),
+      headers: _staffHeaders(),
+      body: jsonEncode({
+        'vital_bp': vitalBp,
+        'vital_pulse': vitalPulse,
+        'vital_temp': vitalTemp,
+        'vital_spo2': vitalSpo2,
+        'vital_weight': vitalWeight,
+        'vital_height': vitalHeight,
+        'auto_escalate': autoEscalate,
+      }),
+    );
+    return _decode(response);
+  }
+
+  Future<List<Map<String, dynamic>>> getStaffApplications({
+    String statusFilter = 'all',
+  }) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/staff/applications/?status=$statusFilter'),
+      headers: _staffHeaders(),
+    );
+    final decoded = _decodeListOrMap(response);
+    if (decoded is List) {
+      return decoded.cast<Map<String, dynamic>>();
+    }
+    return [];
+  }
+
+  Future<Map<String, dynamic>> decideStaffApplication({
+    required int profileId,
+    required String action,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/staff/applications/$profileId/decision/'),
+      headers: _staffHeaders(),
+      body: jsonEncode({'action': action}),
+    );
+    return _decode(response);
   }
 
   dynamic _decodeListOrMap(http.Response response) {

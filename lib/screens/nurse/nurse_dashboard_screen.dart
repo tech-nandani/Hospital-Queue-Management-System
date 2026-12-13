@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../models/queue_patient.dart';
+import '../../services/patient_api_service.dart';
 import '../../services/queue_service.dart';
+import '../../widgets/careflow_dialogs.dart';
 
 class NurseDashboardScreen extends StatefulWidget {
   final String nurseName;
@@ -62,7 +64,10 @@ class _NurseDashboardScreenState extends State<NurseDashboardScreen> {
           ),
           IconButton(
             tooltip: 'Logout',
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => CareFlowActions.logoutToRoleSelection(
+              context,
+              isPatient: false,
+            ),
             icon: const Icon(Icons.logout_rounded),
           ),
         ],
@@ -257,12 +262,14 @@ class _NurseRail extends StatelessWidget {
                       size: 19,
                     ),
                     const SizedBox(width: 12),
-                    Text(
-                      item.$2,
-                      style: TextStyle(
-                        color: active ? Colors.white : const Color(0xFFC0D8D7),
-                        fontSize: 12,
-                        fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                    Expanded(
+                      child: Text(
+                        item.$2,
+                        style: TextStyle(
+                          color: active ? Colors.white : const Color(0xFFC0D8D7),
+                          fontSize: 12,
+                          fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -539,11 +546,87 @@ class _TriagePage extends StatelessWidget {
   );
 }
 
-class _TriageCard extends StatelessWidget {
+class _TriageCard extends StatefulWidget {
   final QueuePatient patient;
   final QueueService queue;
 
   const _TriageCard({required this.patient, required this.queue});
+
+  @override
+  State<_TriageCard> createState() => _TriageCardState();
+}
+
+class _TriageCardState extends State<_TriageCard> {
+  final _tempCtrl = TextEditingController();
+  final _bpCtrl = TextEditingController();
+  final _pulseCtrl = TextEditingController();
+  final _spo2Ctrl = TextEditingController();
+  bool _saving = false;
+  List<String> _alerts = const [];
+
+  @override
+  void dispose() {
+    _tempCtrl.dispose();
+    _bpCtrl.dispose();
+    _pulseCtrl.dispose();
+    _spo2Ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveVitals() async {
+    setState(() => _saving = true);
+    final tempText = _tempCtrl.text.trim();
+    final bpText = _bpCtrl.text.trim();
+    final pulseText = _pulseCtrl.text.trim();
+    final spo2Text = _spo2Ctrl.text.trim();
+
+    final localAlerts = <String>[];
+    final spo2 = double.tryParse(spo2Text);
+    if (spo2 != null && spo2 < 94) {
+      localAlerts.add('Low SpO2 ($spo2%) — priority escalation checked.');
+    }
+    final temp = double.tryParse(tempText);
+    if (temp != null && temp >= 39.0 && temp <= 45.0) {
+      localAlerts.add('High fever (${temp.toStringAsFixed(1)}°C).');
+    }
+
+    final aptId = int.tryParse(widget.patient.id);
+    if (aptId != null &&
+        PatientApiService.instance.staffAuthToken != null &&
+        PatientApiService.instance.staffAuthToken!.isNotEmpty) {
+      try {
+        final res = await PatientApiService.instance.recordAppointmentVitals(
+          appointmentId: aptId,
+          vitalBp: bpText,
+          vitalPulse: pulseText,
+          vitalTemp: tempText,
+          vitalSpo2: spo2Text,
+        );
+        final analysis = res['triage_analysis'];
+        if (analysis is Map<String, dynamic> && analysis['alerts'] is List) {
+          localAlerts
+            ..clear()
+            ..addAll((analysis['alerts'] as List).map((e) => e.toString()));
+        }
+      } catch (_) {}
+    }
+
+    widget.queue.updateStatus(widget.patient.id, 'Waiting');
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _alerts = localAlerts;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          localAlerts.isEmpty
+              ? 'Vitals recorded for ${widget.patient.name}.'
+              : 'Vitals saved • ${localAlerts.first}',
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Card(
@@ -557,50 +640,83 @@ class _TriageCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  patient.name,
+                  widget.patient.name,
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF16324F),
                   ),
                 ),
               ),
-              _StatusBadge(patient.status),
+              _StatusBadge(widget.patient.status),
             ],
           ),
           const SizedBox(height: 12),
-          const Row(
+          Row(
             children: [
               Expanded(
                 child: TextField(
-                  decoration: InputDecoration(
-                    labelText: 'Temperature',
+                  controller: _tempCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Temp',
                     suffixText: '°C',
                   ),
                 ),
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: TextField(
-                  decoration: InputDecoration(labelText: 'Blood pressure'),
+                  controller: _bpCtrl,
+                  decoration: const InputDecoration(labelText: 'BP (e.g. 120/80)'),
                 ),
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: TextField(
-                  decoration: InputDecoration(
+                  controller: _pulseCtrl,
+                  decoration: const InputDecoration(
                     labelText: 'Pulse',
                     suffixText: 'bpm',
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: _spo2Ctrl,
+                  decoration: const InputDecoration(
+                    labelText: 'SpO2',
+                    suffixText: '%',
+                  ),
+                ),
+              ),
             ],
           ),
+          if (_alerts.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFFCA5A5)),
+              ),
+              child: Text(
+                _alerts.join(' '),
+                style: const TextStyle(
+                  color: Color(0xFF991B1B),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton(
-              onPressed: () => queue.updateStatus(patient.id, 'Waiting'),
-              child: const Text('Save vitals'),
+              onPressed: _saving ? null : _saveVitals,
+              child: Text(_saving ? 'Saving...' : 'Save vitals'),
             ),
           ),
         ],

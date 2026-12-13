@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/patient_api_service.dart';
 import 'google_logo_icon.dart';
 
 class GoogleAccountPickerDialog extends StatefulWidget {
@@ -20,12 +21,26 @@ class _GoogleAccountPickerDialogState extends State<GoogleAccountPickerDialog> {
   final TextEditingController customEmailController = TextEditingController();
   final TextEditingController customNameController = TextEditingController();
   String? errorMessage;
+  bool? _oauthConfigured;
 
   @override
   void initState() {
     super.initState();
     if (widget.suggestedEmail == null || widget.suggestedEmail!.trim().isEmpty) {
       isEnteringCustom = true;
+    }
+    _loadOAuthConfig();
+  }
+
+  Future<void> _loadOAuthConfig() async {
+    try {
+      final cfg = await PatientApiService.instance.getGoogleOAuthConfig();
+      if (!mounted) return;
+      setState(() => _oauthConfigured = cfg['configured'] == true);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _oauthConfigured = false);
+      }
     }
   }
 
@@ -127,6 +142,54 @@ class _GoogleAccountPickerDialogState extends State<GoogleAccountPickerDialog> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_oauthConfigured != null) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        margin: const EdgeInsets.only(bottom: 14),
+                        decoration: BoxDecoration(
+                          color: _oauthConfigured == true
+                              ? const Color(0xFFECFDF5)
+                              : const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: _oauthConfigured == true
+                                ? const Color(0xFFA7F3D0)
+                                : const Color(0xFFBFDBFE),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              _oauthConfigured == true
+                                  ? Icons.verified_user_rounded
+                                  : Icons.vpn_key_outlined,
+                              size: 15,
+                              color: _oauthConfigured == true
+                                  ? const Color(0xFF059669)
+                                  : const Color(0xFF1D4ED8),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _oauthConfigured == true
+                                    ? 'Google OAuth 2.0 keys active'
+                                    : 'Quick Google Email Link • Add OAuth Client ID & Secret when ready',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: _oauthConfigured == true
+                                      ? const Color(0xFF065F46)
+                                      : const Color(0xFF1E40AF),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     if (hasSuggested && !isEnteringCustom) ...[
                       const Text(
                         'Choose an account',

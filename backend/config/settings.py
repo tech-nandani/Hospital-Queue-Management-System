@@ -161,3 +161,16 @@ SIMPLE_JWT = {
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
+
+# Google OAuth 2.0 configuration (set via environment variables)
+GOOGLE_OAUTH_CLIENT_ID = os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '').strip()
+GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get('GOOGLE_OAUTH_CLIENT_SECRET', '').strip()
+GOOGLE_OAUTH_REDIRECT_URI = os.environ.get(
+    'GOOGLE_OAUTH_REDIRECT_URI',
+    'http://127.0.0.1:3001/',
+).strip()
+
+# Automatically clean up cancelled appointments older than N days
+CANCELLED_VISIT_RETENTION_DAYS = int(
+    os.environ.get('CANCELLED_VISIT_RETENTION_DAYS', '7')
+)

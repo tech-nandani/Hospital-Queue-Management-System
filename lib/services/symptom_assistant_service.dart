@@ -39,6 +39,10 @@ class ChatMessage {
   final List<String> bulletPoints;
   final List<String> suggestedFollowUps;
   final bool isError;
+  final double? confidence;
+  final String? triageSource;
+  final String? sourceQuery;
+  final bool? feedbackHelpful;
 
   const ChatMessage({
     required this.id,
@@ -50,6 +54,10 @@ class ChatMessage {
     this.bulletPoints = const [],
     this.suggestedFollowUps = const [],
     this.isError = false,
+    this.confidence,
+    this.triageSource,
+    this.sourceQuery,
+    this.feedbackHelpful,
   });
 
   ChatMessage copyWith({
@@ -62,6 +70,10 @@ class ChatMessage {
     List<String>? bulletPoints,
     List<String>? suggestedFollowUps,
     bool? isError,
+    double? confidence,
+    String? triageSource,
+    String? sourceQuery,
+    bool? feedbackHelpful,
   }) {
     return ChatMessage(
       id: id ?? this.id,
@@ -73,6 +85,10 @@ class ChatMessage {
       bulletPoints: bulletPoints ?? this.bulletPoints,
       suggestedFollowUps: suggestedFollowUps ?? this.suggestedFollowUps,
       isError: isError ?? this.isError,
+      confidence: confidence ?? this.confidence,
+      triageSource: triageSource ?? this.triageSource,
+      sourceQuery: sourceQuery ?? this.sourceQuery,
+      feedbackHelpful: feedbackHelpful ?? this.feedbackHelpful,
     );
   }
 }
@@ -296,6 +312,10 @@ class SymptomAssistantService extends ChangeNotifier {
           );
         }
 
+        final confidenceRaw = res['confidence'];
+        final confidenceVal = confidenceRaw is num ? confidenceRaw.toDouble() : null;
+        final triageSourceVal = res['triage_source'] as String?;
+
         aiResponse = ChatMessage(
           id: 'msg_${DateTime.now().millisecondsSinceEpoch}_ai',
           sender: MessageSender.ai,
@@ -305,6 +325,9 @@ class SymptomAssistantService extends ChangeNotifier {
           isEmergency: isEmergency,
           bulletPoints: bullets,
           suggestedFollowUps: followUps,
+          confidence: confidenceVal,
+          triageSource: triageSourceVal,
+          sourceQuery: cleanText,
         );
       }
 
@@ -324,6 +347,33 @@ class SymptomAssistantService extends ChangeNotifier {
     } finally {
       _isThinking = false;
       notifyListeners();
+    }
+  }
+
+  /// Rate an AI response so feedback improves future model retraining.
+  Future<void> submitFeedback(
+    String messageId, {
+    required bool helpful,
+    String correctedDepartment = '',
+  }) async {
+    final session = currentSession;
+    final idx = session.messages.indexWhere((m) => m.id == messageId);
+    if (idx == -1) return;
+    final target = session.messages[idx];
+    session.messages[idx] = target.copyWith(feedbackHelpful: helpful);
+    notifyListeners();
+
+    try {
+      await PatientApiService.instance.submitAiFeedback(
+        queryText: target.sourceQuery ?? target.text,
+        predictedIntent: target.triageSource ?? '',
+        predictedDepartment: target.recommendation?.department ?? '',
+        confidence: target.confidence ?? 0.0,
+        helpful: helpful,
+        correctedDepartment: correctedDepartment,
+      );
+    } catch (_) {
+      // Offline/test environments keep optimistic UI feedback state.
     }
   }
 
@@ -352,6 +402,201 @@ class SymptomAssistantService extends ChangeNotifier {
     return '${singleLine.substring(0, 24).trim()}…';
   }
 
+  static const Map<String, String> _defaultDepartmentDoctors = {
+    'General Medicine': 'Dr. Priya Sharma',
+    'Cardiology': 'Dr. Vikram Sen',
+    'Neurology': 'Dr. Arjun Mehta',
+    'Gastroenterology': 'Dr. Emily Joseph',
+    'Pulmonology': 'Dr. Rohan Nair',
+    'Dermatology': 'Dr. Kavita Shukla',
+    'ENT': 'Dr. Meera Iyer',
+    'Orthopedics': 'Dr. Rajesh Khanna',
+    'Ophthalmology': 'Dr. Kabir Verma',
+    'Pediatrics': 'Dr. Sneha Roy',
+    'Dentistry': 'Dr. Nisha Kapoor',
+    'Gynecology': 'Dr. Sunita Rao',
+    'Psychiatry': 'Dr. Devika Menon',
+    'Oncology': 'Dr. Aditya Rao',
+    'Emergency Medicine': 'Emergency Response Team',
+  };
+
+  static const Map<String, String> _departmentGuidanceOpenings = {
+    'Cardiology':
+        'Symptoms involving heart rhythm, palpitations, blood pressure fluctuations, or chest discomfort warrant focused cardiovascular assessment',
+    'Neurology':
+        'Recurring headaches, migraines, dizziness, vertigo, or nerve-related tingling benefit from a specialized neurological exam',
+    'Gastroenterology':
+        'Digestive complaints such as acidity, heartburn, bloating, nausea, loose motions, or abdominal pain are best evaluated to pinpoint gastric, reflux, or intestinal causes',
+    'Pulmonology':
+        'Persistent cough, wheezing, chest congestion, or asthma flare-ups involve the airways and lungs and need targeted respiratory care',
+    'Dermatology':
+        'Skin rashes, itching, acne, fungal patches, scalp flaking, or pigmentation changes should be examined directly to match treatment to the exact skin condition',
+    'ENT':
+        'Earache, blocked sinuses, ringing in the ears, runny nose, or throat irritation involve the ear, nose, and throat passages',
+    'Orthopedics':
+        'Joint, bone, muscle, back, neck, or limb pain is commonly linked to muscle strain, posture stress, ligament sprain, or joint inflammation',
+    'Ophthalmology':
+        'Eye pain, redness, dryness, sensitivity to light, or blurred vision should be checked carefully to protect eye health and vision clarity',
+    'Pediatrics':
+        'Infants, toddlers, and children benefit from pediatric evaluation for fever, feeding changes, ear tugging, cough, or rashes',
+    'Dentistry':
+        'Toothache, enamel sensitivity, swollen gums, cavities, or jaw discomfort require a focused oral exam to relieve pain and prevent infection',
+    'Gynecology':
+        'Menstrual changes, delayed cycles, severe cramps, pelvic discomfort, or prenatal questions are best evaluated by a women’s health specialist',
+    'Psychiatry':
+        'Ongoing anxiety, panic episodes, stress overload, low mood, or disrupted sleep respond best to compassionate mental health and sleep support',
+    'Oncology':
+        'Persistent unexplained lumps, changing lesions, unexpected weight loss, or biopsy reports need prompt specialist review and diagnostic imaging',
+    'General Medicine':
+        'Systemic symptoms such as fever, full-body aches, fatigue, blood sugar concerns, or urinary burning benefit from a primary clinical workup and lab evaluation',
+  };
+
+  static const Map<String, List<String>> _departmentBullets = {
+    'Cardiology': [
+      'Avoid strenuous exertion until evaluated by a cardiologist',
+      'Keep a log of any chest tightness, palpitations, or blood pressure readings',
+      'Seek emergency care immediately if chest pain radiates or breathing becomes difficult',
+    ],
+    'Neurology': [
+      'Track headache triggers, frequency, and visual or sensory disturbances',
+      'Rest in a quiet, softly lit space and stay hydrated',
+      'Seek urgent care if sudden explosive headache, weakness, or slurred speech occurs',
+    ],
+    'Gastroenterology': [
+      'Stay hydrated with small sips of water or oral rehydration solution',
+      'Note whether discomfort changes after meals, fasting, or specific foods',
+      'Seek prompt care if pain localizes sharply to the lower right or high fever appears',
+    ],
+    'Pulmonology': [
+      'Avoid dust, smoke, and known allergens until your respiratory checkup',
+      'Note how often wheezing, cough, or shortness of breath occurs',
+      'Seek immediate emergency attention if breathing suddenly worsens at rest',
+    ],
+    'Dermatology': [
+      'Avoid scratching or applying unprescribed steroid creams before your visit',
+      'Note when the rash started and any new soaps, detergents, or foods used',
+      'Seek prompt evaluation if rash spreads rapidly or is accompanied by fever',
+    ],
+    'ENT': [
+      'Avoid inserting cotton swabs or sharp objects into the ear canal',
+      'Warm saline gargles or steam inhalation may help mild throat/sinus congestion',
+      'Mention any ear discharge, tinnitus, or persistent hoarseness to the specialist',
+    ],
+    'Orthopedics': [
+      'Rest and avoid putting heavy load on the painful joint or limb',
+      'Apply a cold compress safely (wrapped in cloth) if acute swelling is present',
+      'Bring prior X-rays or injury history to your consultation',
+    ],
+    'Ophthalmology': [
+      'Avoid rubbing your eyes and pause contact lens wear until examined',
+      'Minimize prolonged bright screen exposure if eye strain or light sensitivity is present',
+      'Seek urgent eye care for sudden vision loss or painful chemical exposure',
+    ],
+    'Pediatrics': [
+      'Track the child’s temperature, fluid intake, and wet diapers/urination',
+      'Ensure adequate fluids and keep the child comfortable without over-bundling',
+      'Seek urgent care if a child becomes lethargic, dehydrated, or struggles to breathe',
+    ],
+    'Dentistry': [
+      'Rinse gently with warm salt water and keep the painful area clean',
+      'Avoid very hot, cold, or sugary foods on the sensitive tooth',
+      'Seek urgent dental care if facial swelling spreads or fever accompanies tooth pain',
+    ],
+    'Gynecology': [
+      'Note the date of your last menstrual cycle and symptom duration',
+      'Bring previous ultrasound scans or lab panels if already performed',
+      'Seek prompt care for severe acute pelvic pain or unusually heavy bleeding',
+    ],
+    'Psychiatry': [
+      'Jot down key triggers, sleep schedule patterns, and duration of symptoms',
+      'Try grounding slow-breathing exercises if acute panic or stress arises',
+      'Reach out immediately to trusted support or helpline services during acute distress',
+    ],
+    'Oncology': [
+      'Bring all imaging scans (CT/MRI/ultrasound), pathology reports, and blood panels',
+      'Note how long any swelling or constitutional symptoms have been present',
+      'Attend scheduled surveillance checks promptly with a family member if helpful',
+    ],
+    'General Medicine': [
+      'Monitor fever twice daily and stay hydrated with water or clear fluids',
+      'List all ongoing medications and any prior lab tests before visiting',
+      'Seek urgent evaluation if high fever persists past 72 hours or breathing worsens',
+    ],
+  };
+
+  static const List<String> _painVerbs = [
+    'pain', 'pains', 'paining', 'painful', 'ache', 'aches', 'aching',
+    'hurt', 'hurts', 'hurting', 'sore', 'stiff', 'cramp', 'cramps', 'cramping',
+  ];
+
+  bool _isRefluxChestBurn(String text) {
+    final lower = text.toLowerCase();
+    return _containsWord(lower, ['acidity', 'acid reflux', 'heartburn', 'gerd', 'indigestion']) &&
+        !_containsWord(lower, [
+          'heart', 'palpitation', 'palpitations', 'crushing', 'squeezing',
+          'sweating', 'chest pressure', 'chest tightness', 'left arm', 'jaw',
+        ]);
+  }
+
+  ChatMessage _buildDepartmentGuidanceMessage(
+    SymptomRecommendation rec,
+    String userText, {
+    String? duration,
+  }) {
+    final dept = rec.department;
+    final opening = _departmentGuidanceOpenings[dept] ?? rec.explanation;
+    final durNote = duration != null ? ' (noted duration: $duration)' : '';
+    final lower = userText.toLowerCase();
+
+    final extraBullets = <String>[];
+    var adviceNote = '';
+    if (_containsWord(lower, ['medicine', 'medicines', 'tablet', 'tablets', 'pill', 'pills', 'medication', 'drug', 'antibiotic'])) {
+      adviceNote = ' Avoid starting antibiotics or strong painkillers without a doctor checking your dose.';
+      extraBullets.add('Do not self-medicate with antibiotics or strong drugs before a physician confirms the cause');
+    } else if (_containsWord(lower, ['eat', 'food', 'diet', 'drink'])) {
+      adviceNote = ' Stick to light, easily digestible fluids and mild meals until evaluated.';
+      extraBullets.add('Prefer light meals and oral fluids; avoid spicy, greasy, or irritating foods right now');
+    }
+
+    final bullets = [
+      ...extraBullets,
+      ...(_departmentBullets[dept] ?? const [
+        'Describe when your symptoms started and any changes you have noticed',
+        'Bring any previous lab reports or prescriptions to your consultation',
+        'Seek urgent medical attention if symptoms worsen rapidly',
+      ]),
+    ].take(4).toList();
+
+    return ChatMessage(
+      id: 'msg_${DateTime.now().millisecondsSinceEpoch}_ai',
+      sender: MessageSender.ai,
+      text: '$opening$durNote.$adviceNote Consulting **$dept** with ${rec.doctor} is recommended for proper evaluation and treatment:',
+      timestamp: DateTime.now(),
+      recommendation: rec,
+      bulletPoints: bullets,
+      suggestedFollowUps: [
+        'What should I bring to my appointment?',
+        'Can I take home remedies?',
+        'Book appointment with $dept',
+      ],
+    );
+  }
+
+  SymptomRecommendation _deptRec(
+    String department,
+    String urgency,
+    String explanation, {
+    bool emergency = false,
+  }) {
+    return SymptomRecommendation(
+      department: department,
+      doctor: _defaultDepartmentDoctors[department] ?? 'On-call $department Specialist',
+      urgency: urgency,
+      explanation: explanation,
+      emergency: emergency,
+    );
+  }
+
   bool _containsWord(String text, List<String> terms) {
     for (final term in terms) {
       final reg = RegExp(r'\b' + RegExp.escape(term.toLowerCase()) + r'\b', caseSensitive: false);
@@ -360,6 +605,45 @@ class SymptomAssistantService extends ChangeNotifier {
       }
     }
     return false;
+  }
+
+  bool _isTopicSwitchTurn(String prevText, String nextLower) {
+    if (prevText.isEmpty) return false;
+    final prevSyms = _extractSymptoms(prevText).toSet();
+    final prevLocs = _extractLocations(prevText).toSet();
+    final prevDept = matchDepartment(prevText)?.department;
+    if (prevSyms.isEmpty && prevLocs.isEmpty && prevDept == null && _extractDuration(prevText) == null) {
+      return false;
+    }
+
+    final curSyms = _extractSymptoms(nextLower).toSet();
+    final curLocs = _extractLocations(nextLower).toSet();
+    final curDept = matchDepartment(nextLower)?.department;
+
+    if (curSyms.isEmpty && curDept == null) return false;
+    if (prevSyms.contains('fever') && curSyms.any((s) => s == 'cough' || s == 'sore throat')) {
+      return false;
+    }
+    if (curLocs.intersection(prevLocs).difference({'joints/limbs'}).isNotEmpty) {
+      return false;
+    }
+    if (curSyms.intersection(prevSyms).isNotEmpty) return false;
+    if (curDept != null && prevDept != null && curDept == prevDept) return false;
+    return true;
+  }
+
+  String _activePriorUserText(List<String> priorUserTexts) {
+    var activeMsgs = <String>[];
+    for (final raw in priorUserTexts) {
+      final msgLower = raw.trim().toLowerCase();
+      if (msgLower.isEmpty) continue;
+      if (_isTopicSwitchTurn(activeMsgs.join(' '), msgLower)) {
+        activeMsgs = [msgLower];
+      } else {
+        activeMsgs.add(msgLower);
+      }
+    }
+    return activeMsgs.join(' ');
   }
 
   ChatMessage _buildAIResponse(String userInput, List<ChatMessage> history) {
@@ -376,7 +660,7 @@ class SymptomAssistantService extends ChangeNotifier {
         .map((m) => m.text.trim())
         .toList();
 
-    final priorUserText = priorUserTexts.join(' ').toLowerCase();
+    final priorUserText = _activePriorUserText(priorUserTexts);
 
     // =============================================================
     // 1. EMERGENCY CHECK (CURRENT MESSAGE + MULTI-TURN COMBINATION)
@@ -790,11 +1074,13 @@ class SymptomAssistantService extends ChangeNotifier {
     }
 
     // =============================================================
-    // 5. DEPARTMENT INQUIRIES ("Which department should I visit?")
+    // 5. DEPARTMENT INQUIRIES ("Which department/doctor should I visit?")
     // =============================================================
     if (_containsAny(currentLower, [
       'which department', 'what department', 'who should i see', 'suggest department',
-      'department to visit', 'which doctor', 'recommend department', 'department should i visit',
+      'department to visit', 'which doctor', 'what doctor', 'suggest doctor', 'suggest a doctor',
+      'recommend doctor', 'recommend a doctor', 'doctor should i visit', 'doctor should i see',
+      'doctor to see', 'doctor to visit', 'recommend department', 'department should i visit',
     ])) {
       final currentMatch = matchDepartment(currentLower);
       if (currentMatch != null) {
@@ -810,20 +1096,20 @@ class SymptomAssistantService extends ChangeNotifier {
             'Mention how long symptoms have persisted during consultation',
             'Bring previous medical records or test reports if available',
           ],
-          suggestedFollowUps: const [
+          suggestedFollowUps: [
             'What should I bring to my appointment?',
             'How do I book an appointment?',
-            'Can I take home remedies?',
+            'Book appointment with ${currentMatch.department}',
           ],
         );
       }
 
       final priorSymptoms = _extractSymptoms(priorUserText);
       final priorLocations = _extractLocations(priorUserText);
-      if (priorSymptoms.isNotEmpty || priorLocations.isNotEmpty) {
-        final priorMatch = matchDepartment(priorUserText);
-        final targetDept = priorMatch?.department ?? 'General Medicine';
-        final doc = priorMatch?.doctor ?? 'Dr. Sarah Khan';
+      final priorDirect = matchDepartment(priorUserText);
+      if (priorSymptoms.isNotEmpty || priorLocations.isNotEmpty || priorDirect != null) {
+        final targetDept = priorDirect?.department ?? 'General Medicine';
+        final doc = priorDirect?.doctor ?? _defaultDepartmentDoctors[targetDept]!;
         return ChatMessage(
           id: 'msg_${DateTime.now().millisecondsSinceEpoch}_ai',
           sender: MessageSender.ai,
@@ -833,28 +1119,64 @@ class SymptomAssistantService extends ChangeNotifier {
           recommendation: SymptomRecommendation(
             department: targetDept,
             doctor: doc,
-            urgency: 'Routine visit',
+            urgency: priorDirect?.urgency ?? 'Routine visit',
             explanation: 'A consultation with $targetDept can evaluate your specific symptoms thoroughly.',
-            emergency: false,
+            emergency: priorDirect?.emergency ?? false,
           ),
           bulletPoints: [
             'Specialist: $doc in $targetDept',
             'Mention the timeline and specific symptoms during consultation',
             'Bring previous medical records if available',
           ],
-          suggestedFollowUps: const [
+          suggestedFollowUps: [
             'What should I bring to my appointment?',
             'How do I book an appointment?',
-            'Can I take home remedies?',
+            'Book appointment with $targetDept',
+          ],
+        );
+      }
+
+      if (_containsWord(currentLower, ['pain', 'ache', 'hurt', 'hurting', 'paining'])) {
+        return ChatMessage(
+          id: 'msg_${DateTime.now().millisecondsSinceEpoch}_ai',
+          sender: MessageSender.ai,
+          text: 'I can point you to the right specialist right away—could you tell me where in your body '
+              'you are feeling pain so I match the right doctor?',
+          timestamp: DateTime.now(),
+          bulletPoints: const [
+            'Back, knee, leg, shoulder, or joint pain -> Orthopedics (Dr. Rajesh Khanna)',
+            'Chest tightness or heart discomfort -> Cardiology (Dr. Vikram Sen)',
+            'Stomach pain, bloating, or acidity -> Gastroenterology (Dr. Emily Joseph)',
+            'Toothache, jaw, or gum pain -> Dentistry (Dr. Nisha Kapoor)',
+          ],
+          suggestedFollowUps: const [
+            'My back or leg is paining',
+            'I have stomach pain',
+            'I have toothache',
+            'I have a headache',
           ],
         );
       }
     }
 
+    final curDuration = _extractDuration(currentLower);
+    final curLocations = _extractLocations(currentLower);
+    final curSymptoms = _extractSymptoms(currentLower);
+    final curTriggers = _extractTriggers(currentLower);
+    final curDirectMatch = matchDepartment(currentLower);
+
     // =============================================================
-    // 6. OFF-TOPIC / OUT-OF-SCOPE
+    // 6. OFF-TOPIC / OUT-OF-SCOPE (only when no symptom signal present)
     // =============================================================
-    if (_containsAny(currentLower, [
+    final hasMedicalSignal = curSymptoms.isNotEmpty ||
+        curLocations.isNotEmpty ||
+        curDirectMatch != null ||
+        _containsWord(currentLower, [
+          'pain', 'ache', 'hurt', 'injury', 'sprain', 'twisted', 'swollen', 'fever',
+          'cough', 'bleeding', 'fracture', 'dizzy', 'sick', 'symptom', 'vomit',
+          'rash', 'knee', 'ankle', 'shoulder', 'doctor', 'hospital',
+        ]);
+    if (!hasMedicalSignal && _containsAny(currentLower, [
       'weather', 'sports', 'football', 'cricket', 'movie', 'joke', 'song',
       'president', 'crypto', 'stock market', 'recipe', 'coding', 'python', 'flutter',
     ])) {
@@ -882,46 +1204,79 @@ class SymptomAssistantService extends ChangeNotifier {
     // =============================================================
     // 7. SYMPTOM CONVERSATION & CLINICAL FOLLOW-UP
     // =============================================================
-    final curDuration = _extractDuration(currentLower);
-    final curLocations = _extractLocations(currentLower);
-    final curSymptoms = _extractSymptoms(currentLower);
-    final curTriggers = _extractTriggers(currentLower);
-
     final priorSymptoms = _extractSymptoms(priorUserText);
     final priorLocations = _extractLocations(priorUserText);
     final priorDuration = _extractDuration(priorUserText);
     final priorTriggers = _extractTriggers(priorUserText);
-    final hadPriorSymptomContext = priorSymptoms.isNotEmpty || priorLocations.isNotEmpty || priorDuration != null;
+    final priorDirectMatch = matchDepartment(priorUserText);
+    final hadPriorSymptomContext = priorSymptoms.isNotEmpty ||
+        priorLocations.isNotEmpty ||
+        priorDuration != null ||
+        priorDirectMatch != null;
+
+    final isFeverRespiratoryCombo = priorSymptoms.contains('fever') &&
+        curSymptoms.any((s) => s == 'cough' || s == 'sore throat');
+    final sameLocationOverlap = curLocations
+        .toSet()
+        .intersection(priorLocations.toSet())
+        .difference({'joints/limbs'}).isNotEmpty;
+    final sameSymptomOverlap =
+        curSymptoms.toSet().intersection(priorSymptoms.toSet()).isNotEmpty;
+    final sameDeptOverlap = curDirectMatch != null &&
+        priorDirectMatch != null &&
+        curDirectMatch.department == priorDirectMatch.department;
+    final hasNewSymptomTopic = curSymptoms.isNotEmpty || curDirectMatch != null;
+    final isTopicSwitch = hadPriorSymptomContext &&
+        hasNewSymptomTopic &&
+        !sameSymptomOverlap &&
+        !sameLocationOverlap &&
+        !sameDeptOverlap &&
+        !isFeverRespiratoryCombo;
 
     if (curSymptoms.isNotEmpty ||
         curLocations.isNotEmpty ||
+        curDirectMatch != null ||
         (hadPriorSymptomContext &&
             (curDuration != null ||
                 curTriggers.isNotEmpty ||
                 _containsAny(currentLower, ['yes', 'no', 'cough', 'throat', 'chest', 'stomach', 'right side'])))) {
-      final allDuration = curDuration ?? priorDuration;
-      final allLocations = {...curLocations, ...priorLocations}.toList();
-      final allSymptoms = {...curSymptoms, ...priorSymptoms}.toList();
-      final allTriggers = {...curTriggers, ...priorTriggers}.toList();
+      final allDuration = isTopicSwitch ? curDuration : (curDuration ?? priorDuration);
+      final allLocations = isTopicSwitch
+          ? curLocations.toSet().toList()
+          : {...curLocations, ...priorLocations}.toList();
+      final allSymptoms = isTopicSwitch
+          ? curSymptoms.toSet().toList()
+          : {...curSymptoms, ...priorSymptoms}.toList();
+      final allTriggers = isTopicSwitch
+          ? curTriggers.toSet().toList()
+          : {...curTriggers, ...priorTriggers}.toList();
 
       // 7A. Chest Symptoms Context
-      if (allLocations.contains('chest') || allSymptoms.contains('chest discomfort') || currentLower.contains('chest')) {
+      final isNonCardiacChest =
+          (curDirectMatch != null && curDirectMatch.department == 'Gastroenterology') ||
+              _isRefluxChestBurn(currentLower);
+      if (!isNonCardiacChest &&
+          (allLocations.contains('chest') || allSymptoms.contains('chest discomfort') || currentLower.contains('chest'))) {
+        final isFollowupClarification =
+            (priorLocations.contains('chest') || priorSymptoms.contains('chest discomfort')) &&
+                (curDuration != null || curTriggers.isNotEmpty);
         final durationStr = allDuration != null ? 'started about $allDuration' : 'is present in your chest';
         final triggerNote = allTriggers.isNotEmpty ? ' You also noted that this occurs ${allTriggers.first}.' : '';
+        final chestIntro = isFollowupClarification
+            ? 'Thanks for clarifying. So the chest discomfort $durationStr.$triggerNote '
+            : 'I understand you are experiencing symptoms involving your chest ($durationStr).$triggerNote ';
 
         return ChatMessage(
           id: 'msg_${DateTime.now().millisecondsSinceEpoch}_ai',
           sender: MessageSender.ai,
-          text: 'Thanks for clarifying. So the chest discomfort $durationStr.$triggerNote '
+          text: '$chestIntro'
               'Because symptoms involving the chest require careful attention, I want to check a few important warning signs: '
               'are you currently experiencing severe pain, difficulty breathing, dizziness, sweating, or pain spreading to your arm, jaw, or back?',
           timestamp: DateTime.now(),
-          recommendation: const SymptomRecommendation(
-            department: 'Cardiology',
-            doctor: 'Dr. Sarah Khan',
-            urgency: 'Priority visit',
-            explanation: 'A heart and chest specialist should evaluate the origin of your chest symptoms.',
-            emergency: false,
+          recommendation: _deptRec(
+            'Cardiology',
+            'Priority visit',
+            'A heart and chest specialist should evaluate the origin of your chest symptoms.',
           ),
           bulletPoints: const [
             'If you develop crushing chest tightness, shortness of breath, or sweating, call 108/112 immediately',
@@ -945,13 +1300,10 @@ class SymptomAssistantService extends ChangeNotifier {
           text: 'Thank you for specifying the location. Pain localized in the lower right side of your abdomen '
               'is an important clinical detail that warrants careful attention:',
           timestamp: DateTime.now(),
-          recommendation: const SymptomRecommendation(
-            department: 'Gastroenterology',
-            doctor: 'Dr. Emily Joseph',
-            urgency: 'Priority visit',
-            explanation:
-                'Lower right abdominal symptoms should be evaluated promptly by a specialist to rule out appendicitis.',
-            emergency: false,
+          recommendation: _deptRec(
+            'Gastroenterology',
+            'Priority visit',
+            'Lower right abdominal symptoms should be evaluated promptly by a specialist to rule out appendicitis.',
           ),
           bulletPoints: const [
             'Lower right abdominal pain can be associated with appendicitis, localized digestive inflammation, or mesenteric strain',
@@ -978,12 +1330,10 @@ class SymptomAssistantService extends ChangeNotifier {
               'eye strain, lack of sleep, or early viral illness. A consultation with Neurology is recommended '
               'to properly evaluate the causes and ensure symptom relief:',
           timestamp: DateTime.now(),
-          recommendation: const SymptomRecommendation(
-            department: 'Neurology',
-            doctor: 'Dr. Arjun Mehta',
-            urgency: 'Priority visit',
-            explanation: 'A neurologist can evaluate headaches, migraine patterns, and nerve-related symptoms.',
-            emergency: false,
+          recommendation: _deptRec(
+            'Neurology',
+            'Priority visit',
+            'A neurologist can evaluate headaches, migraine patterns, and nerve-related symptoms.',
           ),
           bulletPoints: const [
             'Rest in a quiet, dark environment and maintain adequate hydration',
@@ -1011,13 +1361,10 @@ class SymptomAssistantService extends ChangeNotifier {
                 'accompanied by respiratory symptoms ($presentSyms). '
                 'When fever and respiratory symptoms persist for several days, a clinical examination of the chest and airways is advisable:',
             timestamp: DateTime.now(),
-            recommendation: const SymptomRecommendation(
-              department: 'General Medicine',
-              doctor: 'Dr. Sarah Khan',
-              urgency: 'Routine visit',
-              explanation:
-                  'General Medicine can examine your respiratory tract, listen to your lungs, and prescribe appropriate therapy.',
-              emergency: false,
+            recommendation: _deptRec(
+              'General Medicine',
+              'Routine visit',
+              'General Medicine can examine your respiratory tract, listen to your lungs, and prescribe appropriate therapy.',
             ),
             bulletPoints: const [
               'A physical examination helps evaluate for bronchitis or secondary infection',
@@ -1038,13 +1385,10 @@ class SymptomAssistantService extends ChangeNotifier {
             text: 'Thank you for providing the additional details. Experiencing a fever along with a cough and sore throat '
                 'strongly indicates an acute upper respiratory infection (such as a viral infection, influenza, or pharyngitis):',
             timestamp: DateTime.now(),
-            recommendation: const SymptomRecommendation(
-              department: 'General Medicine',
-              doctor: 'Dr. Sarah Khan',
-              urgency: 'Routine visit',
-              explanation:
-                  'General Medicine is ideal for managing acute viral infections, fever, and upper respiratory symptoms.',
-              emergency: false,
+            recommendation: _deptRec(
+              'General Medicine',
+              'Routine visit',
+              'General Medicine is ideal for managing acute viral infections, fever, and upper respiratory symptoms.',
             ),
             bulletPoints: const [
               'Stay well hydrated with clean water, warm teas, and clear broths',
@@ -1065,13 +1409,10 @@ class SymptomAssistantService extends ChangeNotifier {
             text: 'Thank you for clarifying the timeline ($currentText). Understanding that your fever started $allDuration '
                 'helps assess the course of illness. Acute fever often indicates an active immune response to a viral or bacterial pathogen:',
             timestamp: DateTime.now(),
-            recommendation: const SymptomRecommendation(
-              department: 'General Medicine',
-              doctor: 'Dr. Sarah Khan',
-              urgency: 'Routine visit',
-              explanation:
-                  'General Medicine can evaluate fever duration, systemic infection markers, and provide supportive care.',
-              emergency: false,
+            recommendation: _deptRec(
+              'General Medicine',
+              'Routine visit',
+              'General Medicine can evaluate fever duration, systemic infection markers, and provide supportive care.',
             ),
             bulletPoints: const [
               'Record your body temperature twice daily in a log',
@@ -1095,12 +1436,10 @@ class SymptomAssistantService extends ChangeNotifier {
           text: 'I understand you are experiencing stomach pain or gastrointestinal discomfort. '
               'Based on what you have described, Gastroenterology may be an appropriate department to consult:',
           timestamp: DateTime.now(),
-          recommendation: const SymptomRecommendation(
-            department: 'Gastroenterology',
-            doctor: 'Dr. Emily Joseph',
-            urgency: 'Routine visit',
-            explanation: 'A gastroenterologist examines digestive health, stomach pain, and gastrointestinal symptoms.',
-            emergency: false,
+          recommendation: _deptRec(
+            'Gastroenterology',
+            'Routine visit',
+            'A gastroenterologist examines digestive health, stomach pain, and gastrointestinal symptoms.',
           ),
           bulletPoints: const [
             'Note whether the discomfort is sharp, cramping, or dull',
@@ -1122,12 +1461,10 @@ class SymptomAssistantService extends ChangeNotifier {
           text: 'I understand you are experiencing skin symptoms. '
               'Based on what you have described, Dermatology is the most appropriate department to consult:',
           timestamp: DateTime.now(),
-          recommendation: const SymptomRecommendation(
-            department: 'Dermatology',
-            doctor: 'Dr. Emily Joseph',
-            urgency: 'Routine visit',
-            explanation: 'A dermatologist specializes in skin disorders, rashes, and cutaneous allergies.',
-            emergency: false,
+          recommendation: _deptRec(
+            'Dermatology',
+            'Routine visit',
+            'A dermatologist specializes in skin disorders, rashes, and cutaneous allergies.',
           ),
           bulletPoints: const [
             'Avoid scratching or applying harsh medicated creams before your exam',
@@ -1142,50 +1479,58 @@ class SymptomAssistantService extends ChangeNotifier {
         );
       }
 
-      final matched = matchDepartment(currentLower) ?? matchDepartment(priorUserText);
+      final matched = curDirectMatch ?? (isTopicSwitch ? null : priorDirectMatch);
       if (matched != null) {
-        return ChatMessage(
-          id: 'msg_${DateTime.now().millisecondsSinceEpoch}_ai',
-          sender: MessageSender.ai,
-          text: 'I understand you are experiencing these symptoms. '
-              'Based on what you have described, ${matched.department} may be an appropriate department '
-              'to consult for an evaluation.',
-          timestamp: DateTime.now(),
-          recommendation: matched,
-          bulletPoints: const [
-            'Track whether your symptoms are constant or come in waves',
-            'Note any specific triggers (e.g. food, exertion, posture)',
-            'Seek urgent medical attention if symptoms worsen rapidly or cause severe distress',
-          ],
-          suggestedFollowUps: [
-            'What should I bring to my appointment?',
-            'Can I take home remedies?',
-            'Book appointment with ${matched.department}',
-          ],
+        return _buildDepartmentGuidanceMessage(
+          matched,
+          currentText,
+          duration: allDuration,
         );
       }
     }
 
+    // Bare pain query without a specific body part
+    if (_extractLocations(currentLower).isEmpty &&
+        _containsWord(currentLower, ['pain', 'ache', 'hurt', 'hurting', 'paining'])) {
+      return ChatMessage(
+        id: 'msg_${DateTime.now().millisecondsSinceEpoch}_ai',
+        sender: MessageSender.ai,
+        text: 'I can connect you with the right specialist right away—which part of your body is hurting? '
+            'Share the location or choose an option below:',
+        timestamp: DateTime.now(),
+        bulletPoints: const [
+          'Back, leg, knee, or shoulder pain -> Orthopedics (Dr. Rajesh Khanna)',
+          'Chest tightness or pressure -> Cardiology (Dr. Vikram Sen)',
+          'Stomach cramps, acidity, or reflux -> Gastroenterology (Dr. Emily Joseph)',
+          'Tooth, gum, or jaw pain -> Dentistry (Dr. Nisha Kapoor)',
+        ],
+        suggestedFollowUps: const [
+          'My back or leg is paining',
+          'I have stomach pain',
+          'I have toothache',
+          'I have a headache',
+        ],
+      );
+    }
+
     // =============================================================
     // 8. GENERAL INQUIRY / NATURAL CLARIFICATION FALLBACK
-    // (NOT assuming symptoms! NO General Medicine fallback!)
     // =============================================================
     return ChatMessage(
       id: 'msg_${DateTime.now().millisecondsSinceEpoch}_ai',
       sender: MessageSender.ai,
-      text: 'Thank you for reaching out to CareFlow AI regarding: "$currentText". '
-          'I am here to assist you with hospital visit navigation, appointment guidelines, '
-          'or symptom guidance. Could you please provide a few more details so I can assist you accurately?',
+      text: 'Tell me a bit more about what you are experiencing—such as where it hurts, what symptoms you notice, '
+          'or how long it has lasted—so I can recommend the right CareFlow specialist and next steps.',
       timestamp: DateTime.now(),
       bulletPoints: const [
-        'Ask appointment questions (arrival times, visitor policies, documents to bring)',
-        'Describe any health symptoms you are experiencing for department recommendations',
-        'Inquire about how to book or manage your consultation in CareFlow',
+        'Share your main symptom (for example: fever, cough, leg pain, toothache, or eye irritation)',
+        'Mention how long the symptoms have lasted or any triggers',
+        'Ask about booking an appointment, visiting hours, or required documents',
       ],
       suggestedFollowUps: const [
-        'How early should I arrive?',
-        'Can I bring a companion?',
-        'What should I bring to my appointment?',
+        'My back and leg are paining',
+        'I have fever and weakness',
+        'I have stomach pain and acidity',
         'How do I book an appointment?',
       ],
     );
@@ -1214,63 +1559,110 @@ class SymptomAssistantService extends ChangeNotifier {
 
   List<String> _extractLocations(String text) {
     final locations = <String>[];
-    if (_containsAny(text, ['chest', 'in chest', 'in my chest', 'breastbone', 'ribs'])) {
+    if ((_containsWord(text, ['chest', 'breastbone', 'ribs']) || _containsAny(text, ['in chest', 'in my chest'])) &&
+        !_isRefluxChestBurn(text)) {
       locations.add('chest');
     }
     if (_containsAny(text, ['lower right', 'lower right side', 'right side of abdomen', 'right lower'])) {
       locations.add('lower right abdomen');
-    } else if (_containsAny(text, ['stomach', 'abdomen', 'abdominal', 'belly', 'gut', 'tummy'])) {
+    } else if (_containsWord(text, ['stomach', 'abdomen', 'belly', 'gut', 'tummy']) || text.toLowerCase().contains('abdominal')) {
       locations.add('stomach/abdomen');
     }
-    if (_containsAny(text, ['head', 'headache', 'temple', 'forehead', 'migraine'])) {
+    if (_containsWord(text, ['head', 'temple', 'forehead']) ||
+        text.toLowerCase().contains('headache') ||
+        text.toLowerCase().contains('migraine')) {
       locations.add('head');
     }
-    if (_containsAny(text, ['throat', 'sore throat'])) {
+    if (_containsWord(text, ['throat']) || text.toLowerCase().contains('sore throat')) {
       locations.add('throat');
     }
-    if (_containsAny(text, ['back', 'spine', 'lower back'])) {
+    if (_containsWord(text, ['spine', 'lower back', 'upper back', 'backache', 'back pain']) ||
+        (_containsWord(text, ['back']) && _containsWord(text, _painVerbs))) {
       locations.add('back');
     }
-    if (_containsAny(text, ['skin', 'rash'])) {
+    if (_containsWord(text, ['skin'])) {
       locations.add('skin');
     }
-    if (_containsAny(text, ['knee', 'joint', 'shoulder', 'leg', 'arm'])) {
+    if (_containsWord(text, [
+      'knee', 'knees', 'joint', 'joints', 'shoulder', 'shoulders', 'ankle', 'ankles',
+      'leg', 'legs', 'arm', 'arms', 'hand', 'hands', 'foot', 'feet',
+      'wrist', 'wrists', 'elbow', 'elbows', 'hip', 'hips', 'calf', 'thigh', 'heel',
+    ])) {
       locations.add('joints/limbs');
+    }
+    if (_containsWord(text, ['eye', 'eyes'])) {
+      locations.add('eye');
+    }
+    if (_containsWord(text, ['ear', 'ears', 'earache', 'sinus', 'sinuses'])) {
+      locations.add('ear/sinus');
+    }
+    if (_containsWord(text, ['tooth', 'teeth', 'toothache', 'gum', 'gums', 'jaw'])) {
+      locations.add('dental/jaw');
     }
     return locations;
   }
 
   List<String> _extractSymptoms(String text) {
     final syms = <String>[];
-    if (_containsAny(text, ['chest pain', 'chest discomfort', 'tightness in chest', 'chest pressure', 'chest'])) {
+    if (_containsWord(text, ['chest pain', 'chest discomfort', 'tightness in chest', 'chest pressure']) ||
+        (_containsWord(text, ['chest']) && _containsWord(text, [..._painVerbs, 'tight', 'pressure', 'heavy', 'discomfort']))) {
       syms.add('chest discomfort');
     }
-    if (_containsAny(text, ['difficulty breathing', 'shortness of breath', 'cannot breathe', "can't breathe", 'breathing problem'])) {
+    if (_containsWord(text, ['difficulty breathing', 'shortness of breath', 'cannot breathe', "can't breathe", 'breathing problem', 'breathless', 'short of breath'])) {
       syms.add('breathing difficulty');
     }
-    if (_containsAny(text, ['fever', 'chills', 'high temperature', 'feverish'])) {
+    if (_containsWord(text, ['fever', 'chills', 'high temperature', 'feverish'])) {
       syms.add('fever');
     }
-    if (_containsAny(text, ['headache', 'migraine', 'head ache'])) {
+    if (_containsWord(text, ['headache', 'migraine', 'head ache']) ||
+        (_containsWord(text, ['head']) && _containsWord(text, ['pain', 'hurts', 'aching']))) {
       syms.add('headache');
     }
-    if (_containsAny(text, ['stomach pain', 'abdominal pain', 'belly pain', 'cramping'])) {
+    if (_containsWord(text, ['stomach pain', 'abdominal pain', 'belly pain', 'cramping', 'stomach ache', 'belly ache']) ||
+        (_containsWord(text, ['stomach', 'abdomen', 'belly']) && _containsWord(text, ['pain', 'hurts', 'aching', 'cramp']))) {
       syms.add('stomach pain');
     }
-    if (_containsAny(text, ['vomiting', 'nausea', 'threw up'])) {
+    if (_containsWord(text, ['vomiting', 'nausea', 'threw up', 'throw up'])) {
       syms.add('vomiting/nausea');
     }
-    if (_containsAny(text, ['cough', 'coughing', 'phlegm'])) {
+    if (_containsWord(text, ['cough', 'coughing', 'phlegm'])) {
       syms.add('cough');
     }
-    if (_containsAny(text, ['sore throat', 'throat pain'])) {
+    if (_containsWord(text, ['sore throat', 'throat pain']) ||
+        (_containsWord(text, ['throat']) && _containsWord(text, ['pain', 'sore', 'infection', 'hurts']))) {
       syms.add('sore throat');
     }
-    if (_containsAny(text, ['dizziness', 'dizzy', 'vertigo', 'lightheaded'])) {
+    if (_containsWord(text, ['dizziness', 'dizzy', 'vertigo', 'lightheaded'])) {
       syms.add('dizziness');
     }
-    if (_containsAny(text, ['rash', 'itching', 'hives', 'skin allergy'])) {
+    if (_containsWord(text, ['rash', 'rashes', 'itch', 'itchy', 'itching', 'hives', 'skin allergy', 'eczema'])) {
       syms.add('rash');
+    }
+    if (_containsWord(text, [
+          'back pain', 'backache', 'back ache', 'joint pain', 'knee pain', 'leg pain',
+          'ankle pain', 'shoulder pain', 'neck pain', 'arm pain', 'foot pain', 'hand pain',
+          'wrist pain', 'hip pain', 'muscle pain', 'fracture', 'sprain', 'arthritis',
+        ]) ||
+        (_containsWord(text, [
+              'back', 'spine', 'lower back', 'upper back', 'knee', 'knees', 'ankle', 'ankles',
+              'leg', 'legs', 'arm', 'arms', 'foot', 'feet', 'hand', 'hands', 'wrist', 'wrists',
+              'elbow', 'shoulder', 'shoulders', 'hip', 'hips', 'neck', 'joint', 'joints', 'muscle', 'muscles', 'heel',
+            ]) &&
+            _containsWord(text, _painVerbs))) {
+      syms.add('musculoskeletal pain');
+    }
+    if (_containsWord(text, ['eye pain', 'blurry vision', 'blurred vision', 'red eye', 'conjunctivitis', 'watery eyes']) ||
+        (_containsWord(text, ['eye', 'eyes', 'vision']) && _containsWord(text, [..._painVerbs, 'blur', 'blurry', 'red', 'itchy', 'watery', 'dry']))) {
+      syms.add('eye symptoms');
+    }
+    if (_containsWord(text, ['earache', 'ear pain', 'blocked nose', 'sinusitis']) ||
+        (_containsWord(text, ['ear', 'ears', 'sinus', 'sinuses', 'nose', 'tonsil', 'tonsils']) &&
+            _containsWord(text, [..._painVerbs, 'blocked', 'infection', 'ringing', 'discharge']))) {
+      syms.add('ear/sinus symptoms');
+    }
+    if (_containsWord(text, ['toothache', 'tooth pain', 'gum pain', 'jaw pain', 'cavity']) ||
+        (_containsWord(text, ['tooth', 'teeth', 'gum', 'gums', 'jaw']) && _containsWord(text, _painVerbs))) {
+      syms.add('dental pain');
     }
     return syms;
   }
@@ -1339,61 +1731,59 @@ class SymptomAssistantService extends ChangeNotifier {
       'heart attack',
       'crushing chest pain',
     ])) {
-      return const SymptomRecommendation(
-        department: 'Emergency Medicine',
-        doctor: 'On-call Emergency Physician',
-        urgency: 'Urgent attention',
-        explanation:
-            'These symptoms need immediate in-person assessment by emergency medical staff.',
+      return _deptRec(
+        'Emergency Medicine',
+        'Urgent attention',
+        'These symptoms need immediate in-person assessment by emergency medical staff.',
         emergency: true,
       );
     }
 
-    // 2. Cardiology
-    if (_containsWord(text, [
-      'heart',
-      'palpitation',
-      'palpitations',
-      'blood pressure',
-      'cardiac',
-      'irregular heartbeat',
-      'angina',
-      'chest pain',
-      'chest discomfort',
-      'chest tightness',
-      'chest pressure',
-    ])) {
-      return const SymptomRecommendation(
-        department: 'Cardiology',
-        doctor: 'Dr. Sarah Khan',
-        urgency: 'Priority visit',
-        explanation:
-            'A heart specialist can assess circulation, blood pressure, and cardiovascular health.',
-        emergency: false,
+    // 2. Cardiology (skip when clear acid reflux / heartburn without cardiac red flags)
+    if (!_isRefluxChestBurn(text) &&
+        (_containsWord(text, [
+              'heart',
+              'palpitation',
+              'palpitations',
+              'blood pressure',
+              'hypertension',
+              'cardiac',
+              'irregular heartbeat',
+              'angina',
+              'chest pain',
+              'chest discomfort',
+              'chest tightness',
+              'chest pressure',
+            ]) ||
+            (_containsWord(text, ['chest']) && _containsWord(text, [..._painVerbs, 'tight', 'pressure', 'heavy', 'discomfort'])))) {
+      return _deptRec(
+        'Cardiology',
+        'Priority visit',
+        'A heart specialist can assess circulation, blood pressure, and cardiovascular health.',
       );
     }
 
     // 3. Neurology
     if (_containsWord(text, [
-      'headache',
-      'migraine',
-      'head ache',
-      'seizure',
-      'vertigo',
-      'tremor',
-      'numbness',
-      'neurology',
-      'neurologist',
-      'dizziness',
-      'dizzy',
-    ])) {
-      return const SymptomRecommendation(
-        department: 'Neurology',
-        doctor: 'Dr. Arjun Mehta',
-        urgency: 'Priority visit',
-        explanation:
-            'A neurologist can evaluate headaches, dizziness, and nerve-related symptoms.',
-        emergency: false,
+          'headache',
+          'migraine',
+          'head ache',
+          'seizure',
+          'vertigo',
+          'tremor',
+          'numbness',
+          'neurology',
+          'neurologist',
+          'dizziness',
+          'dizzy',
+          'nerve pain',
+          'tingling',
+        ]) ||
+        (_containsWord(text, ['head']) && _containsWord(text, _painVerbs))) {
+      return _deptRec(
+        'Neurology',
+        'Priority visit',
+        'A neurologist can evaluate headaches, dizziness, and nerve-related symptoms.',
       );
     }
 
@@ -1404,42 +1794,44 @@ class SymptomAssistantService extends ChangeNotifier {
       'persistent cough',
       'bronchitis',
       'pulmonology',
+      'pulmonologist',
       'lungs',
+      'lung pain',
     ])) {
-      return const SymptomRecommendation(
-        department: 'Pulmonology',
-        doctor: 'Dr. Sarah Khan',
-        urgency: 'Priority visit',
-        explanation:
-            'A pulmonologist specializes in lung health, airways, and respiratory conditions.',
-        emergency: false,
+      return _deptRec(
+        'Pulmonology',
+        'Priority visit',
+        'A pulmonologist specializes in lung health, airways, and respiratory conditions.',
       );
     }
 
     // 5. Gastroenterology
     if (_containsWord(text, [
-      'stomach',
-      'abdomen',
-      'vomiting',
-      'nausea',
-      'diarrhea',
-      'acidity',
-      'digestion',
-      'belly pain',
-      'constipation',
-      'food poisoning',
-      'gut',
-      'acid reflux',
-      'gastric',
-      'gastroenterology',
-    ]) || text.contains('abdominal')) {
-      return const SymptomRecommendation(
-        department: 'Gastroenterology',
-        doctor: 'Dr. Emily Joseph',
-        urgency: 'Routine visit',
-        explanation:
-            'A gastroenterologist can examine abdominal symptoms, digestion, and stomach health.',
-        emergency: false,
+          'stomach',
+          'abdomen',
+          'vomiting',
+          'nausea',
+          'diarrhea',
+          'acidity',
+          'digestion',
+          'belly pain',
+          'belly ache',
+          'constipation',
+          'food poisoning',
+          'indigestion',
+          'gut',
+          'acid reflux',
+          'gastric',
+          'gastritis',
+          'bloating',
+          'heartburn',
+          'gastroenterology',
+        ]) ||
+        text.contains('abdominal')) {
+      return _deptRec(
+        'Gastroenterology',
+        'Routine visit',
+        'A gastroenterologist can examine abdominal symptoms, digestion, and stomach health.',
       );
     }
 
@@ -1451,48 +1843,24 @@ class SymptomAssistantService extends ChangeNotifier {
       'toddler',
       'pediatric',
       'pediatrics',
+      'pediatrician',
       'kid',
       'newborn',
     ])) {
-      return const SymptomRecommendation(
-        department: 'Pediatrics',
-        doctor: 'Dr. Sarah Khan',
-        urgency: 'Priority visit',
-        explanation:
-            'Pediatric specialists provide tailored medical care for children and infants.',
-        emergency: false,
+      return _deptRec(
+        'Pediatrics',
+        'Priority visit',
+        'Pediatric specialists provide tailored medical care for children and infants.',
       );
     }
 
-    // 7. Orthopedics
-    if (_containsWord(text, [
-      'bone',
-      'joint',
-      'joints',
-      'back pain',
-      'fracture',
-      'knee',
-      'shoulder',
-      'spine',
-      'sprain',
-      'arthritis',
-      'muscle pain',
-      'neck pain',
-    ])) {
-      return const SymptomRecommendation(
-        department: 'Orthopedics',
-        doctor: 'Dr. Emily Joseph',
-        urgency: 'Routine visit',
-        explanation:
-            'An orthopedic specialist can assess bones, joints, muscles, and mobility.',
-        emergency: false,
-      );
-    }
-
-    // 8. Dermatology
+    // 7. Dermatology (checked before Orthopedics so "itching on arms" maps to Dermatology)
     if (_containsWord(text, [
       'skin',
       'rash',
+      'rashes',
+      'itch',
+      'itchy',
       'itching',
       'acne',
       'allergy on skin',
@@ -1501,14 +1869,87 @@ class SymptomAssistantService extends ChangeNotifier {
       'lesion',
       'dermatology',
       'dermatologist',
+      'pimples',
+      'fungal',
+      'hair fall',
+      'hair loss',
+      'dandruff',
+      'dark circles',
+      'dark spots',
+      'pigmentation',
     ])) {
-      return const SymptomRecommendation(
-        department: 'Dermatology',
-        doctor: 'Dr. Emily Joseph',
-        urgency: 'Routine visit',
-        explanation:
-            'A dermatologist specializes in skin disorders, rashes, and cutaneous allergies.',
-        emergency: false,
+      return _deptRec(
+        'Dermatology',
+        'Routine visit',
+        'A dermatologist specializes in skin disorders, rashes, and cutaneous allergies.',
+      );
+    }
+
+    // 8. Orthopedics
+    if (_containsWord(text, [
+          'bone',
+          'bones',
+          'joint',
+          'joints',
+          'back pain',
+          'backache',
+          'back ache',
+          'lower back',
+          'upper back',
+          'fracture',
+          'knee',
+          'knees',
+          'knee swelling',
+          'swollen knee',
+          'ankle sprain',
+          'shoulder',
+          'shoulders',
+          'spine',
+          'sprain',
+          'arthritis',
+          'muscle pain',
+          'neck pain',
+          'leg pain',
+          'arm pain',
+          'foot pain',
+          'hand pain',
+          'wrist pain',
+          'hip pain',
+          'ankle pain',
+          'orthopedic',
+          'orthopedics',
+          'orthopedist',
+        ]) ||
+        (_containsWord(text, [
+              'back',
+              'ankle',
+              'ankles',
+              'leg',
+              'legs',
+              'arm',
+              'arms',
+              'foot',
+              'feet',
+              'hand',
+              'hands',
+              'wrist',
+              'wrists',
+              'elbow',
+              'elbows',
+              'hip',
+              'hips',
+              'calf',
+              'thigh',
+              'muscle',
+              'muscles',
+              'neck',
+              'heel',
+            ]) &&
+            _containsWord(text, _painVerbs))) {
+      return _deptRec(
+        'Orthopedics',
+        'Routine visit',
+        'An orthopedic specialist can assess bones, joints, muscles, and mobility.',
       );
     }
 
@@ -1517,9 +1958,18 @@ class SymptomAssistantService extends ChangeNotifier {
       'ear',
       'ears',
       'earache',
+      'ear pain',
+      'ear blocked',
+      'tinnitus',
+      'ringing',
       'throat',
       'sore throat',
+      'throat pain',
+      'throat irritation',
+      'hoarse',
       'nose',
+      'runny nose',
+      'sneezing',
       'sinus',
       'sinuses',
       'tonsil',
@@ -1527,14 +1977,12 @@ class SymptomAssistantService extends ChangeNotifier {
       'hearing',
       'nasal',
       'blocked nose',
+      'ent',
     ])) {
-      return const SymptomRecommendation(
-        department: 'ENT',
-        doctor: 'Dr. Arjun Mehta',
-        urgency: 'Routine visit',
-        explanation:
-            'An ENT specialist assesses ear infections, throat conditions, and nasal or sinus symptoms.',
-        emergency: false,
+      return _deptRec(
+        'ENT',
+        'Routine visit',
+        'An ENT specialist assesses ear infections, throat conditions, and nasal or sinus symptoms.',
       );
     }
 
@@ -1544,41 +1992,46 @@ class SymptomAssistantService extends ChangeNotifier {
       'eyes',
       'vision',
       'blur',
+      'blurry',
+      'blurred',
       'red eye',
       'sight',
       'conjunctivitis',
       'watery eyes',
       'eye pain',
+      'see clearly',
+      'poor vision',
+      'eyesight',
+      'spectacles',
+      'ophthalmology',
+      'ophthalmologist',
     ])) {
-      return const SymptomRecommendation(
-        department: 'Ophthalmology',
-        doctor: 'Dr. Emily Joseph',
-        urgency: 'Routine visit',
-        explanation:
-            'An ophthalmologist specializes in ocular health, vision clarity, and eye exams.',
-        emergency: false,
+      return _deptRec(
+        'Ophthalmology',
+        'Routine visit',
+        'An ophthalmologist specializes in ocular health, vision clarity, and eye exams.',
       );
     }
 
     // 11. Dentistry
     if (_containsWord(text, [
-      'tooth',
-      'teeth',
-      'gum',
-      'gums',
-      'dental',
-      'dentist',
-      'toothache',
-      'cavity',
-      'jaw pain',
-    ])) {
-      return const SymptomRecommendation(
-        department: 'Dentistry',
-        doctor: 'Dr. Arjun Mehta',
-        urgency: 'Routine visit',
-        explanation:
-            'A dental specialist treats toothache, gum irritation, and oral hygiene issues.',
-        emergency: false,
+          'tooth',
+          'teeth',
+          'gum',
+          'gums',
+          'dental',
+          'dentist',
+          'dentistry',
+          'toothache',
+          'cavity',
+          'cavities',
+          'jaw pain',
+        ]) ||
+        (_containsWord(text, ['jaw']) && _containsWord(text, _painVerbs))) {
+      return _deptRec(
+        'Dentistry',
+        'Routine visit',
+        'A dental specialist treats toothache, gum irritation, and oral hygiene issues.',
       );
     }
 
@@ -1594,13 +2047,10 @@ class SymptomAssistantService extends ChangeNotifier {
       'gynecologist',
       'ovary',
     ])) {
-      return const SymptomRecommendation(
-        department: 'Gynecology',
-        doctor: 'Dr. Sarah Khan',
-        urgency: 'Routine visit',
-        explanation:
-            'A gynecologist provides specialized care for reproductive and pelvic health.',
-        emergency: false,
+      return _deptRec(
+        'Gynecology',
+        'Routine visit',
+        'A gynecologist provides specialized care for reproductive and pelvic health.',
       );
     }
 
@@ -1608,20 +2058,25 @@ class SymptomAssistantService extends ChangeNotifier {
     if (_containsWord(text, [
       'anxiety',
       'depression',
+      'depressed',
       'panic',
       'stress',
+      'stressed',
       'insomnia',
       'mental health',
       'cannot sleep',
+      "can't sleep",
+      'cant sleep',
+      'overthinking',
+      'sleepless',
+      'burnout',
       'psychiatry',
+      'psychiatrist',
     ])) {
-      return const SymptomRecommendation(
-        department: 'Psychiatry',
-        doctor: 'Dr. Arjun Mehta',
-        urgency: 'Routine visit',
-        explanation:
-            'A mental health specialist offers support for emotional wellbeing, stress, and anxiety.',
-        emergency: false,
+      return _deptRec(
+        'Psychiatry',
+        'Routine visit',
+        'A mental health specialist offers support for emotional wellbeing, stress, and anxiety.',
       );
     }
 
@@ -1630,41 +2085,56 @@ class SymptomAssistantService extends ChangeNotifier {
       'tumor',
       'lump',
       'oncology',
+      'oncologist',
       'chemotherapy',
       'cancer',
     ])) {
-      return const SymptomRecommendation(
-        department: 'Oncology',
-        doctor: 'Dr. Sarah Khan',
-        urgency: 'Priority visit',
-        explanation:
-            'An oncology specialist provides expert evaluation for cell growth, lumps, and specialized therapy.',
-        emergency: false,
+      return _deptRec(
+        'Oncology',
+        'Priority visit',
+        'An oncology specialist provides expert evaluation for cell growth, lumps, and specialized therapy.',
       );
     }
 
     // 15. General Medicine - ONLY for general systemic symptoms!
     if (_containsWord(text, [
-      'fever',
-      'chills',
-      'cold',
-      'flu',
-      'infection',
-      'weakness',
-      'fatigue',
-      'body ache',
-      'body aches',
-      'malaise',
-      'sweating',
-      'viral',
-    ])) {
-      return const SymptomRecommendation(
-        department: 'General Medicine',
-        doctor: 'Dr. Sarah Khan',
-        urgency: 'Routine visit',
-        explanation:
-            'General Medicine can evaluate systemic symptoms, viral conditions, and routine health concerns.',
-        emergency: false,
+          'fever',
+          'chills',
+          'cold',
+          'flu',
+          'infection',
+          'weakness',
+          'weak',
+          'tired',
+          'tiredness',
+          'fatigue',
+          'body ache',
+          'body aches',
+          'body pain',
+          'body paining',
+          'body is paining',
+          'malaise',
+          'sweating',
+          'viral',
+          'i am sick',
+          'feeling sick',
+          'unwell',
+          'not feeling well',
+          'diabetes',
+          'blood sugar',
+          'sugar level',
+          'thyroid',
+          'urine',
+          'urine infection',
+          'urinating',
+          'peeing',
+          'uti',
+        ]) ||
+        (text.contains('sugar') && _containsWord(text, ['high', 'low', 'level', 'test', 'check']))) {
+      return _deptRec(
+        'General Medicine',
+        'Routine visit',
+        'General Medicine can evaluate systemic symptoms, viral conditions, and routine health concerns.',
       );
     }
 
@@ -1674,13 +2144,10 @@ class SymptomAssistantService extends ChangeNotifier {
   /// Preserved department recommendation logic for backward compatibility.
   SymptomRecommendation recommend(String symptoms) {
     return matchDepartment(symptoms) ??
-        const SymptomRecommendation(
-          department: 'General Medicine',
-          doctor: 'Dr. Sarah Khan',
-          urgency: 'Routine visit',
-          explanation:
-              'General Medicine is a comprehensive first step for assessment and initial triage.',
-          emergency: false,
+        _deptRec(
+          'General Medicine',
+          'Routine visit',
+          'General Medicine is a comprehensive first step for assessment and initial triage.',
         );
   }
 

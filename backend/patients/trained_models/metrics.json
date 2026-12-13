@@ -1,0 +1,20 @@
+{
+  "model_version": "careflow-ml-v2.1",
+  "trained_at": "2026-12-13T08:01:44.053756Z",
+  "triage_classifier": {
+    "algorithm": "TF-IDF (Word 1-2 + Char 3-5) + Calibrated LogisticRegression",
+    "total_samples": 1280,
+    "validation_samples": 256,
+    "classes_count": 21,
+    "feedback_samples_used": 0,
+    "validation_accuracy": 0.9258,
+    "validation_weighted_f1": 0.9255,
+    "validation_macro_f1": 0.9294
+  },
+  "wait_time_regressor": {
+    "algorithm": "GradientBoostingRegressor (7 Queue Features)",
+    "training_samples": 1500,
+    "validation_mae_minutes": 4.78,
+    "validation_r2_score": 0.9939
+  }
+}

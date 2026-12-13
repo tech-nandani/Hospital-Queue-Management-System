@@ -418,6 +418,41 @@ class PatientService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> deleteAppointmentWithBackend(String id) async {
+    final token = _authToken;
+    final numId = int.tryParse(id);
+    if (token != null && numId != null) {
+      await PatientApiService.instance.deleteAppointment(
+        token: token,
+        appointmentId: numId,
+      );
+    }
+    _appointments.removeWhere((a) => a.id == id);
+    notifyListeners();
+  }
+
+  Future<int> clearCancelledAppointmentsWithBackend() async {
+    final cancelledCount = _appointments
+        .where((a) => a.status == PatientAppointmentStatus.cancelled)
+        .length;
+    final token = _authToken;
+    if (token != null && token.isNotEmpty) {
+      final res = await PatientApiService.instance.clearCancelledAppointments(
+        token: token,
+      );
+      _appointments.removeWhere(
+        (a) => a.status == PatientAppointmentStatus.cancelled,
+      );
+      notifyListeners();
+      return (res['deleted_count'] as num?)?.toInt() ?? cancelledCount;
+    }
+    _appointments.removeWhere(
+      (a) => a.status == PatientAppointmentStatus.cancelled,
+    );
+    notifyListeners();
+    return cancelledCount;
+  }
+
   Future<void> rescheduleAppointmentWithBackend({
     required String id,
     required DateTime date,

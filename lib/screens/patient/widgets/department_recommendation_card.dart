@@ -14,17 +14,21 @@ class DepartmentRecommendationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isPriority = recommendation.urgency.toLowerCase().contains('priority') ||
+        recommendation.urgency.toLowerCase().contains('urgent') ||
+        recommendation.urgency.toLowerCase().contains('high');
+
     return Container(
-      margin: const EdgeInsets.only(top: 10),
+      margin: const EdgeInsets.only(top: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFDCE7F5), width: 1.2),
+        border: Border.all(color: const Color(0xFFDDD6FE), width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1D72FE).withValues(alpha: 0.06),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: const Color(0xFF7C5CFC).withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -35,7 +39,11 @@ class DepartmentRecommendationCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: const BoxDecoration(
-              color: Color(0xFFF3F7FD),
+              gradient: LinearGradient(
+                colors: [Color(0xFFF3F0FF), Color(0xFFEFF6FF)],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(17),
                 topRight: Radius.circular(17),
@@ -46,21 +54,23 @@ class DepartmentRecommendationCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1D72FE).withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF7C5CFC), Color(0xFF1D72FE)],
+                    ),
+                    borderRadius: BorderRadius.circular(9),
                   ),
                   child: const Icon(
                     Icons.local_hospital_rounded,
-                    size: 16,
-                    color: Color(0xFF1D72FE),
+                    size: 15,
+                    color: Colors.white,
                   ),
                 ),
                 const SizedBox(width: 10),
                 const Text(
                   'Suggested Department',
                   style: TextStyle(
-                    color: Color(0xFF1D72FE),
-                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF5B21B6),
+                    fontWeight: FontWeight.w800,
                     fontSize: 12.5,
                     letterSpacing: 0.2,
                   ),
@@ -68,15 +78,24 @@ class DepartmentRecommendationCard extends StatelessWidget {
                 const Spacer(),
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE2E8F0),
+                    color: isPriority
+                        ? const Color(0xFFFEF3C7)
+                        : const Color(0xFFECFDF5),
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isPriority
+                          ? const Color(0xFFFDE68A)
+                          : const Color(0xFFA7F3D0),
+                    ),
                   ),
                   child: Text(
                     recommendation.urgency,
-                    style: const TextStyle(
-                      color: Color(0xFF475569),
+                    style: TextStyle(
+                      color: isPriority
+                          ? const Color(0xFF92400E)
+                          : const Color(0xFF047857),
                       fontWeight: FontWeight.w700,
                       fontSize: 11,
                     ),
@@ -96,37 +115,51 @@ class DepartmentRecommendationCard extends StatelessWidget {
                   recommendation.department,
                   style: const TextStyle(
                     color: Color(0xFF0F172A),
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.3,
                   ),
                 ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.medical_services_outlined,
-                      size: 15,
-                      color: Color(0xFF64748B),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Physician: ${recommendation.doctor}',
-                      style: const TextStyle(
-                        color: Color(0xFF475569),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.medical_services_outlined,
+                        size: 14,
+                        color: Color(0xFF1D72FE),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Physician: ${recommendation.doctor}',
+                          style: const TextStyle(
+                            color: Color(0xFF334155),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   recommendation.explanation,
                   style: const TextStyle(
-                    color: Color(0xFF64748B),
+                    color: Color(0xFF475569),
                     fontSize: 13,
-                    height: 1.45,
+                    height: 1.5,
                   ),
                 ),
                 const SizedBox(height: 16),

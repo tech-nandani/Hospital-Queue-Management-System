@@ -8,6 +8,8 @@ import '../../services/verification_service.dart';
 import 'patient_records_screen.dart';
 import 'symptom_assistant_screen.dart';
 import '../../services/symptom_assistant_service.dart';
+import '../../widgets/careflow_dialogs.dart';
+import '../../widgets/public_queue_board_dialog.dart';
 import 'widgets/patient_global_search_bar.dart';
 import 'widgets/all_departments_dialog.dart';
 import 'widgets/all_doctors_dialog.dart';
@@ -46,6 +48,14 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
   }
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  bool _isDesktopSidebarOpen = true;
+
+  void _openLiveQueueBoard() {
+    showDialog<void>(
+      context: context,
+      builder: (_) => const PublicQueueBoardDialog(),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +73,10 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                   setState(() => selectedIndex = index);
                   Navigator.pop(context);
                 },
-                onLogout: () => Navigator.pop(context),
+                onLogout: () {
+                  Navigator.pop(context);
+                  CareFlowActions.logoutToRoleSelection(context);
+                },
                 onHelpSupport: () {
                   Navigator.pop(context);
                   _showHelpSupportDialog(context);
@@ -75,11 +88,11 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (desktop)
+              if (desktop && _isDesktopSidebarOpen)
                 _PatientSideRail(
                   selectedIndex: selectedIndex,
                   onSelected: (index) => setState(() => selectedIndex = index),
-                  onLogout: () => Navigator.pop(context),
+                  onLogout: () => CareFlowActions.logoutToRoleSelection(context),
                   onHelpSupport: () => _showHelpSupportDialog(context),
                 ),
               Expanded(
@@ -87,13 +100,19 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                   children: [
                     _PatientTopBar(
                       service: service,
+                      isSidebarOpen: desktop ? _isDesktopSidebarOpen : false,
                       onToggleDrawer: desktop
-                          ? null
+                          ? () => setState(
+                                () => _isDesktopSidebarOpen =
+                                    !_isDesktopSidebarOpen,
+                              )
                           : () => _scaffoldKey.currentState?.openDrawer(),
                       onNavigate: (index) =>
                           setState(() => selectedIndex = index),
                       onNotifications: () => _showNotifications(context),
-                      onLogout: () => Navigator.pop(context),
+                      onOpenLiveQueue: _openLiveQueueBoard,
+                      onLogout: () =>
+                          CareFlowActions.logoutToRoleSelection(context),
                       onSelectDoctor: (doc) {
                         setState(() => selectedIndex = 2);
                         _bookTabKey.currentState?.selectDoctorAndDepartment(doc);
@@ -122,7 +141,11 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                           SymptomAssistantScreen(
                             onBookAppointment: (department) {
                               setState(() => selectedIndex = 2);
+                              _bookTabKey.currentState?.selectDepartmentByName(department);
                             },
+                            onOpenRecords: () =>
+                                setState(() => selectedIndex = 4),
+                            onOpenQueueBoard: _openLiveQueueBoard,
                           ),
                           _BookTab(
                             key: _bookTabKey,
@@ -176,7 +199,7 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Row(
           children: [
-            Icon(Icons.headset_mic_rounded, color: Color(0xFF1D72FE)),
+            Icon(Icons.headset_mic_rounded, color: Color(0xFF7C5CFC)),
             SizedBox(width: 10),
             Text(
               'Help & Support',
@@ -184,31 +207,53 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
             ),
           ],
         ),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'HQM Care 24/7 Helpline',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-            ),
-            SizedBox(height: 4),
-            Text('📞 Toll-free: 1800-419-7890'),
-            SizedBox(height: 12),
-            Text(
-              'Emergency Medical Services',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-            ),
-            SizedBox(height: 4),
-            Text('🚨 Emergency: 108 / 112'),
-            SizedBox(height: 12),
-            Text(
-              'Email Support',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-            ),
-            SizedBox(height: 4),
-            Text('✉️ support@hqm-health.org'),
-          ],
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Tap any option below to dial directly or copy details.',
+                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              ),
+              const SizedBox(height: 12),
+              _supportActionTile(
+                icon: Icons.support_agent_rounded,
+                color: const Color(0xFF1D72FE),
+                title: 'CareFlow 24/7 Helpline',
+                value: '1800-419-7890',
+                onTap: () => CareFlowActions.callOrCopyNumber(
+                  context,
+                  '1800-419-7890',
+                  label: 'CareFlow Helpline',
+                ),
+              ),
+              const SizedBox(height: 8),
+              _supportActionTile(
+                icon: Icons.emergency_rounded,
+                color: const Color(0xFFE11D48),
+                title: 'Ambulance / National SOS',
+                value: '108 / 112',
+                onTap: () => CareFlowActions.callOrCopyNumber(
+                  context,
+                  '108',
+                  label: 'Emergency Ambulance',
+                ),
+              ),
+              const SizedBox(height: 8),
+              _supportActionTile(
+                icon: Icons.mail_outline_rounded,
+                color: const Color(0xFF7C5CFC),
+                title: 'Patient Care Email',
+                value: 'support@hqm-health.org',
+                onTap: () => CareFlowActions.emailOrCopy(
+                  context,
+                  'support@hqm-health.org',
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -216,6 +261,68 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
             child: const Text('Close'),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _supportActionTile({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String value,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(icon, size: 18, color: color),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: color,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.open_in_new_rounded,
+              size: 16,
+              color: Color(0xFF94A3B8),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -471,11 +578,13 @@ class _PatientAvatarPainter extends CustomPainter {
 class PatientAvatarWidget extends StatelessWidget {
   final double size;
   final bool showCameraBadge;
+  final VoidCallback? onCameraTap;
 
   const PatientAvatarWidget({
     super.key,
     required this.size,
     this.showCameraBadge = false,
+    this.onCameraTap,
   });
 
   @override
@@ -494,24 +603,28 @@ class PatientAvatarWidget extends StatelessWidget {
             Positioned(
               right: 0,
               bottom: 0,
-              child: Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1D72FE),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.15),
-                      blurRadius: 5,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.camera_alt_rounded,
-                  color: Colors.white,
-                  size: 13,
+              child: InkWell(
+                onTap: onCameraTap,
+                customBorder: const CircleBorder(),
+                child: Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1D72FE),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.15),
+                        blurRadius: 5,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.camera_alt_rounded,
+                    color: Colors.white,
+                    size: 13,
+                  ),
                 ),
               ),
             ),
@@ -949,9 +1062,11 @@ class _PatientSideRail extends StatelessWidget {
 
 class _PatientTopBar extends StatelessWidget {
   final PatientService service;
+  final bool isSidebarOpen;
   final VoidCallback? onToggleDrawer;
   final ValueChanged<int> onNavigate;
   final VoidCallback onNotifications;
+  final VoidCallback? onOpenLiveQueue;
   final VoidCallback onLogout;
   final ValueChanged<Map<String, dynamic>> onSelectDoctor;
   final ValueChanged<Map<String, dynamic>> onSelectDepartment;
@@ -960,9 +1075,11 @@ class _PatientTopBar extends StatelessWidget {
 
   const _PatientTopBar({
     required this.service,
+    this.isSidebarOpen = false,
     this.onToggleDrawer,
     required this.onNavigate,
     required this.onNotifications,
+    this.onOpenLiveQueue,
     required this.onLogout,
     required this.onSelectDoctor,
     required this.onSelectDepartment,
@@ -989,9 +1106,13 @@ class _PatientTopBar extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(Icons.menu_rounded, color: Color(0xFF334155), size: 24),
-            onPressed: onToggleDrawer ?? () {},
-            tooltip: 'Menu',
+            icon: Icon(
+              isSidebarOpen ? Icons.menu_open_rounded : Icons.menu_rounded,
+              color: const Color(0xFF334155),
+              size: 24,
+            ),
+            onPressed: onToggleDrawer,
+            tooltip: isSidebarOpen ? 'Collapse navigation' : 'Open menu',
           ),
           const SizedBox(width: 12),
           // Search Pill
@@ -1027,10 +1148,86 @@ class _PatientTopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          // User Chip
-          InkWell(
-            onTap: () => onNavigate(5),
-            borderRadius: BorderRadius.circular(24),
+          // User Account Menu
+          PopupMenuButton<String>(
+            tooltip: 'Account options',
+            offset: const Offset(0, 48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            onSelected: (action) {
+              switch (action) {
+                case 'profile':
+                  onNavigate(5);
+                  break;
+                case 'visits':
+                  onNavigate(3);
+                  break;
+                case 'records':
+                  onNavigate(4);
+                  break;
+                case 'queue':
+                  onOpenLiveQueue?.call();
+                  break;
+                case 'logout':
+                  onLogout();
+                  break;
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                value: 'profile',
+                child: Row(
+                  children: [
+                    Icon(Icons.person_outline_rounded, size: 18, color: Color(0xFF1D72FE)),
+                    SizedBox(width: 10),
+                    Text('My Profile'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'visits',
+                child: Row(
+                  children: [
+                    Icon(Icons.confirmation_number_outlined, size: 18, color: Color(0xFF7C5CFC)),
+                    SizedBox(width: 10),
+                    Text('My Visits'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'records',
+                child: Row(
+                  children: [
+                    Icon(Icons.folder_outlined, size: 18, color: Color(0xFF0284C7)),
+                    SizedBox(width: 10),
+                    Text('Medical Records'),
+                  ],
+                ),
+              ),
+              if (onOpenLiveQueue != null)
+                const PopupMenuItem(
+                  value: 'queue',
+                  child: Row(
+                    children: [
+                      Icon(Icons.tv_rounded, size: 18, color: Color(0xFF059669)),
+                      SizedBox(width: 10),
+                      Text('Live OPD Queue'),
+                    ],
+                  ),
+                ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'logout',
+                child: Row(
+                  children: [
+                    Icon(Icons.logout_rounded, size: 18, color: Color(0xFFEF4444)),
+                    SizedBox(width: 10),
+                    Text('Logout', style: TextStyle(color: Color(0xFFEF4444), fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+            ],
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               child: Row(
@@ -1108,26 +1305,26 @@ class _FloatingAIAssistantButton extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                  colors: [Color(0xFF7C5CFC), Color(0xFF1D72FE)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                border: Border.all(color: const Color(0xFF93C5FD), width: 2.5),
+                border: Border.all(color: const Color(0xFFC4B5FD), width: 2.5),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Icon(
-                    Icons.smart_toy_rounded,
+                    Icons.auto_awesome_rounded,
                     color: Colors.white,
-                    size: 26,
+                    size: 25,
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'AI Assistant',
+                    'AI Care',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.95),
-                      fontSize: 8,
+                      color: Colors.white.withValues(alpha: 0.96),
+                      fontSize: 8.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.2,
                     ),
@@ -1142,7 +1339,7 @@ class _FloatingAIAssistantButton extends StatelessWidget {
                 width: 11,
                 height: 11,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEF4444),
+                  color: const Color(0xFF10B981),
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
                 ),
@@ -1173,7 +1370,7 @@ class _HomeTab extends StatelessWidget {
     final account = service.account;
     final appointment = service.activeAppointment;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+      padding: const EdgeInsets.fromLTRB(18, 4, 18, 100),
       children: [
         Text(
           'Hello, ${(account != null && account.name.trim().isNotEmpty) ? account.name.trim().split(' ').first : 'there'}',
@@ -1197,24 +1394,80 @@ class _HomeTab extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFE5F5F0),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFF3F0FF), Color(0xFFEFF6FF)],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFCDEBE2)),
+              border: Border.all(color: const Color(0xFFDDD6FE)),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.auto_awesome_rounded, color: Color(0xFF16806A)),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Not sure which doctor to choose? Ask the AI Care Assistant.',
-                    style: TextStyle(
-                      color: Color(0xFF16324F),
-                      fontWeight: FontWeight.w700,
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF7C5CFC), Color(0xFF1D72FE)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.auto_awesome_rounded,
+                    color: Colors.white,
+                    size: 20,
                   ),
                 ),
-                Icon(Icons.arrow_forward_rounded, color: Color(0xFF16806A)),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Not sure which doctor to choose? Ask the AI Care Assistant.',
+                        style: TextStyle(
+                          color: Color(0xFF1E1B4B),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Describe symptoms for instant ML triage & booking.',
+                        style: TextStyle(
+                          color: Color(0xFF64748B),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF7C5CFC),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Ask AI',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 14),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -1271,6 +1524,7 @@ class _HomeTab extends StatelessWidget {
                 icon: Icons.medical_services_outlined,
                 title: 'Find doctors',
                 subtitle: 'Browse departments',
+                onTap: onBook,
               ),
             ),
             const SizedBox(width: 12),
@@ -1278,7 +1532,11 @@ class _HomeTab extends StatelessWidget {
               child: _InfoCard(
                 icon: Icons.access_time_rounded,
                 title: 'Wait times',
-                subtitle: 'Plan your visit',
+                subtitle: 'Live OPD display',
+                onTap: () => showDialog(
+                  context: context,
+                  builder: (_) => const PublicQueueBoardDialog(),
+                ),
               ),
             ),
           ],
@@ -1290,20 +1548,60 @@ class _HomeTab extends StatelessWidget {
   void _showEmergency(BuildContext context) {
     showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Emergency assistance'),
-        content: const Text(
-          'For severe or life-threatening symptoms, call your local emergency number or go to the nearest emergency department immediately.',
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.emergency_rounded, color: Color(0xFFE11D48)),
+            SizedBox(width: 10),
+            Text(
+              'Emergency Assistance',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: const Text(
+            'For severe or life-threatening symptoms, call emergency medical services immediately or head to the nearest emergency department.',
+            style: TextStyle(fontSize: 13.5, color: Color(0xFF475569), height: 1.45),
+          ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(ctx),
             child: const Text('Close'),
           ),
+          OutlinedButton.icon(
+            onPressed: () {
+              Navigator.pop(ctx);
+              CareFlowActions.callOrCopyNumber(
+                context,
+                '112',
+                label: 'National SOS',
+              );
+            },
+            icon: const Icon(Icons.sos_rounded, size: 17),
+            label: const Text('SOS — 112'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFFBE123C),
+              side: const BorderSide(color: Color(0xFFFDA4AF)),
+            ),
+          ),
           FilledButton.icon(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.phone_outlined),
-            label: const Text('Call emergency'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              CareFlowActions.callOrCopyNumber(
+                context,
+                '108',
+                label: 'Emergency Ambulance',
+              );
+            },
+            icon: const Icon(Icons.phone_in_talk_rounded, size: 17),
+            label: const Text('Call 108'),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFE11D48),
+            ),
           ),
         ],
       ),
@@ -1335,12 +1633,38 @@ class _BookTabState extends State<_BookTab> {
   late DateTime _selectedDate;
   String? _selectedTime;
   final TextEditingController _notesController = TextEditingController();
+  final ScrollController _deptScrollController = ScrollController();
 
   bool _loadingDepts = true;
   bool _loadingDoctors = false;
   bool _isSubmitting = false;
   Set<String> _occupiedSlots = {};
   bool _loadingSlots = false;
+  String? _pendingDepartmentName;
+
+  void selectDepartmentByName(String departmentName) {
+    final clean = departmentName.trim().toLowerCase();
+    if (clean.isEmpty) return;
+    if (_departments.isEmpty) {
+      _pendingDepartmentName = departmentName.trim();
+      return;
+    }
+    final exactMatch = _departments.where(
+      (d) => (d['name']?.toString().trim().toLowerCase() ?? '') == clean,
+    );
+    final partialMatch = _departments.where(
+      (d) => (d['name']?.toString().trim().toLowerCase() ?? '').contains(clean),
+    );
+    final match = exactMatch.isNotEmpty
+        ? exactMatch.first
+        : (partialMatch.isNotEmpty ? partialMatch.first : null);
+    if (match != null) {
+      _pendingDepartmentName = null;
+      selectDepartment(match);
+    } else {
+      _pendingDepartmentName = departmentName.trim();
+    }
+  }
 
   void selectDepartment(Map<String, dynamic> dept) {
     if (!mounted) return;
@@ -1530,6 +1854,7 @@ class _BookTabState extends State<_BookTab> {
 
   @override
   void dispose() {
+    _deptScrollController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -1542,9 +1867,21 @@ class _BookTabState extends State<_BookTab> {
       );
       if (!mounted) return;
       if (depts.isNotEmpty) {
+        final targetName = _pendingDepartmentName?.toLowerCase();
+        Map<String, dynamic> initialDept = depts.first;
+        if (targetName != null && targetName.isNotEmpty) {
+          final match = depts.where(
+            (d) => (d['name']?.toString().trim().toLowerCase() ?? '') == targetName ||
+                (d['name']?.toString().trim().toLowerCase() ?? '').contains(targetName),
+          );
+          if (match.isNotEmpty) {
+            initialDept = match.first;
+            _pendingDepartmentName = null;
+          }
+        }
         setState(() {
           _departments = depts;
-          _selectedDept = depts.first;
+          _selectedDept = initialDept;
           _loadingDepts = false;
         });
         if (_selectedDept?['id'] != null) {
@@ -2197,80 +2534,125 @@ class _BookTabState extends State<_BookTab> {
     }
     return SizedBox(
       height: 96,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: _departments.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, index) {
-          final dept = _departments[index];
-          final isSelected = _selectedDept?['id'] == dept['id'];
-          final name = dept['name'] as String? ?? 'Department';
-          final icon = _departmentIcon(name);
-
-          return InkWell(
-            onTap: () {
-              if (_selectedDept?['id'] != dept['id']) {
-                setState(() => _selectedDept = dept);
-                _loadDoctors(dept['id'] as int);
-              }
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Previous departments',
+            onPressed: () {
+              if (!_deptScrollController.hasClients) return;
+              final next = (_deptScrollController.offset - 260).clamp(
+                0.0,
+                _deptScrollController.position.maxScrollExtent,
+              );
+              _deptScrollController.animateTo(
+                next,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+              );
             },
-            borderRadius: BorderRadius.circular(14),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 130,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-              decoration: BoxDecoration(
-                color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isSelected ? const Color(0xFF1D72FE) : const Color(0xFFE2E8F0),
-                  width: isSelected ? 1.8 : 1.0,
-                ),
-                boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: const Color(0xFF1D72FE).withValues(alpha: 0.12),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
+            icon: const Icon(Icons.chevron_left_rounded, size: 22),
+            color: const Color(0xFF475569),
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 36),
+            padding: EdgeInsets.zero,
+          ),
+          Expanded(
+            child: ListView.separated(
+              controller: _deptScrollController,
+              scrollDirection: Axis.horizontal,
+              itemCount: _departments.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final dept = _departments[index];
+                final isSelected = _selectedDept?['id'] == dept['id'];
+                final name = dept['name'] as String? ?? 'Department';
+                final icon = _departmentIcon(name);
+
+                return InkWell(
+                  onTap: () {
+                    if (_selectedDept?['id'] != dept['id']) {
+                      setState(() => _selectedDept = dept);
+                      _loadDoctors(dept['id'] as int);
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(14),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 130,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                     decoration: BoxDecoration(
-                      color: isSelected
-                          ? const Color(0xFF1D72FE).withValues(alpha: 0.12)
-                          : const Color(0xFFF1F5F9),
-                      shape: BoxShape.circle,
+                      color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isSelected ? const Color(0xFF1D72FE) : const Color(0xFFE2E8F0),
+                        width: isSelected ? 1.8 : 1.0,
+                      ),
+                      boxShadow: isSelected
+                          ? [
+                              BoxShadow(
+                                color: const Color(0xFF1D72FE).withValues(alpha: 0.12),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ]
+                          : null,
                     ),
-                    child: Icon(
-                      icon,
-                      size: 20,
-                      color: isSelected ? const Color(0xFF1D72FE) : const Color(0xFF64748B),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? const Color(0xFF1D72FE).withValues(alpha: 0.12)
+                                : const Color(0xFFF1F5F9),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            icon,
+                            size: 20,
+                            color: isSelected ? const Color(0xFF1D72FE) : const Color(0xFF64748B),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          name,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                            color: isSelected ? const Color(0xFF1D72FE) : const Color(0xFF334155),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    name,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                      color: isSelected ? const Color(0xFF1D72FE) : const Color(0xFF334155),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
+                );
+              },
             ),
-          );
-        },
+          ),
+          IconButton(
+            tooltip: 'More departments',
+            onPressed: () {
+              if (!_deptScrollController.hasClients) return;
+              final next = (_deptScrollController.offset + 260).clamp(
+                0.0,
+                _deptScrollController.position.maxScrollExtent,
+              );
+              _deptScrollController.animateTo(
+                next,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+              );
+            },
+            icon: const Icon(Icons.chevron_right_rounded, size: 22),
+            color: const Color(0xFF475569),
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 36),
+            padding: EdgeInsets.zero,
+          ),
+        ],
       ),
     );
   }
@@ -3172,6 +3554,35 @@ class _BookTabState extends State<_BookTab> {
               ),
             ),
           ),
+          if (isCancelled) ...[
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: 'Remove from history',
+              onPressed: () async {
+                try {
+                  await widget.service.deleteAppointmentWithBackend(apt.id);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Cancelled visit removed.')),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Could not remove visit: $e')),
+                    );
+                  }
+                }
+              },
+              icon: const Icon(
+                Icons.delete_outline_rounded,
+                size: 16,
+                color: Color(0xFF94A3B8),
+              ),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+            ),
+          ],
         ],
       ),
     );
@@ -3217,7 +3628,7 @@ class _BookTabState extends State<_BookTab> {
         final rightColumn = _buildRightSidebar();
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
           child: wide
               ? Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -3241,29 +3652,151 @@ class _BookTabState extends State<_BookTab> {
   }
 }
 
-class _AppointmentsTab extends StatelessWidget {
+class _AppointmentsTab extends StatefulWidget {
   final PatientService service;
 
   const _AppointmentsTab({required this.service});
 
   @override
+  State<_AppointmentsTab> createState() => _AppointmentsTabState();
+}
+
+class _AppointmentsTabState extends State<_AppointmentsTab> {
+  String _selectedFilter = 'All';
+
+  int _statusOrder(PatientAppointmentStatus status) {
+    switch (status) {
+      case PatientAppointmentStatus.waiting:
+        return 0;
+      case PatientAppointmentStatus.upcoming:
+        return 1;
+      case PatientAppointmentStatus.completed:
+        return 2;
+      case PatientAppointmentStatus.cancelled:
+        return 3;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final appointments = service.appointments;
+    final all = widget.service.appointments;
+    final upcomingCount = all
+        .where(
+          (a) =>
+              a.status == PatientAppointmentStatus.upcoming ||
+              a.status == PatientAppointmentStatus.waiting,
+        )
+        .length;
+    final completedCount = all
+        .where((a) => a.status == PatientAppointmentStatus.completed)
+        .length;
+    final cancelledCount = all
+        .where((a) => a.status == PatientAppointmentStatus.cancelled)
+        .length;
+
+    final filtered = all.where((a) {
+      switch (_selectedFilter) {
+        case 'Upcoming':
+          return a.status == PatientAppointmentStatus.upcoming ||
+              a.status == PatientAppointmentStatus.waiting;
+        case 'Completed':
+          return a.status == PatientAppointmentStatus.completed;
+        case 'Cancelled':
+          return a.status == PatientAppointmentStatus.cancelled;
+        default:
+          return true;
+      }
+    }).toList();
+
+    // Show newest items with active visits first and cancelled visits last.
+    final sorted = filtered.reversed.toList()
+      ..sort(
+        (a, b) => _statusOrder(a.status).compareTo(_statusOrder(b.status)),
+      );
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+      padding: const EdgeInsets.fromLTRB(22, 12, 22, 100),
       children: [
-        const _PageIntro(
-          title: 'My visits',
-          subtitle: 'Track active queues and appointment history.',
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            const _PageIntro(
+              title: 'My visits',
+              subtitle: 'Track active queues and appointment history.',
+            ),
+            if (cancelledCount > 0)
+              OutlinedButton.icon(
+                onPressed: () => _clearCancelled(context, cancelledCount),
+                icon: const Icon(Icons.delete_sweep_outlined, size: 17),
+                label: Text('Clear cancelled ($cancelledCount)'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFDC2626),
+                  backgroundColor: const Color(0xFFFFF1F2),
+                  side: const BorderSide(color: Color(0xFFFECDD3)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                ),
+              ),
+          ],
         ),
-        const SizedBox(height: 18),
-        if (appointments.isEmpty)
-          const _EmptyState(
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _filterChip('All', all.length),
+            _filterChip('Upcoming', upcomingCount),
+            _filterChip('Completed', completedCount),
+            _filterChip('Cancelled', cancelledCount),
+          ],
+        ),
+        if (cancelledCount > 0 &&
+            (_selectedFilter == 'All' || _selectedFilter == 'Cancelled')) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: const Row(
+              children: [
+                Icon(
+                  Icons.auto_delete_outlined,
+                  size: 17,
+                  color: Color(0xFF64748B),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Cancelled visits auto-clean after 7 days, or you can remove them anytime.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF475569),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+        if (sorted.isEmpty)
+          _EmptyState(
             icon: Icons.event_note_outlined,
-            text: 'No appointments yet. Book your first visit to see it here.',
+            text: _selectedFilter == 'All'
+                ? 'No appointments yet. Book your first visit to see it here.'
+                : 'No ${_selectedFilter.toLowerCase()} appointments.',
           )
         else
-          ...appointments.reversed.map(
+          ...sorted.map(
             (appointment) => _AppointmentTile(
               appointment: appointment,
               onCancel:
@@ -3280,9 +3813,93 @@ class _AppointmentsTab extends StatelessWidget {
                   appointment.status == PatientAppointmentStatus.completed
                   ? () => _feedback(context, appointment)
                   : null,
+              onDelete:
+                  appointment.status == PatientAppointmentStatus.cancelled
+                  ? () => _deleteVisit(context, appointment)
+                  : null,
             ),
           ),
       ],
+    );
+  }
+
+  Widget _filterChip(String label, int count) {
+    final selected = _selectedFilter == label;
+    return ChoiceChip(
+      label: Text('$label ($count)'),
+      selected: selected,
+      selectedColor: const Color(0xFFF3F0FF),
+      side: BorderSide(
+        color: selected ? const Color(0xFF7C5CFC) : const Color(0xFFE2E8F0),
+      ),
+      labelStyle: TextStyle(
+        fontSize: 12.5,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+        color: selected ? const Color(0xFF5B21B6) : const Color(0xFF475569),
+      ),
+      onSelected: (_) => setState(() => _selectedFilter = label),
+    );
+  }
+
+  Future<void> _deleteVisit(
+    BuildContext context,
+    PatientAppointment appointment,
+  ) async {
+    try {
+      await widget.service.deleteAppointmentWithBackend(appointment.id);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Visit removed from your history.')),
+        );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to remove visit: $e')),
+      );
+    }
+  }
+
+  void _clearCancelled(BuildContext context, int count) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Clear cancelled visits?'),
+        content: Text(
+          'This will permanently remove $count cancelled visit(s) from your history.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Keep'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                await widget.service.clearCancelledAppointmentsWithBackend();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    const SnackBar(content: Text('Cancelled visits cleared.')),
+                  );
+              } catch (e) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Failed to clear visits: $e')),
+                );
+              }
+            },
+            child: const Text('Clear all'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -3299,7 +3916,7 @@ class _AppointmentsTab extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () {
-              service.cancelAppointmentWithBackend(appointment.id);
+              widget.service.cancelAppointmentWithBackend(appointment.id);
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Appointment cancelled.')),
@@ -3348,7 +3965,7 @@ class _AppointmentsTab extends StatelessWidget {
     }
 
     final formattedTime = time.format(context);
-    await service.rescheduleAppointmentWithBackend(
+    await widget.service.rescheduleAppointmentWithBackend(
       id: appointment.id,
       date: date,
       time: formattedTime,
@@ -3389,7 +4006,7 @@ class _AppointmentsTab extends StatelessWidget {
             ),
             FilledButton(
               onPressed: () {
-                service.addFeedback(
+                widget.service.addFeedback(
                   appointmentId: appointment.id,
                   rating: rating,
                 );
@@ -3466,7 +4083,7 @@ class _ProfileTab extends StatelessWidget {
         final isWide = constraints.maxWidth >= 900;
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(28, 20, 28, 36),
+          padding: const EdgeInsets.fromLTRB(28, 20, 28, 100),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -3588,10 +4205,11 @@ class _ProfileTab extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Cute Avatar with camera badge
-                    const PatientAvatarWidget(
+                    // Cute Avatar with interactive camera badge
+                    PatientAvatarWidget(
                       size: 88,
                       showCameraBadge: true,
+                      onCameraTap: () => _showEditProfileDialog(context),
                     ),
                     const SizedBox(width: 24),
                     Expanded(
@@ -4512,12 +5130,14 @@ class _AppointmentTile extends StatelessWidget {
   final VoidCallback? onCancel;
   final VoidCallback? onReschedule;
   final VoidCallback? onFeedback;
+  final VoidCallback? onDelete;
 
   const _AppointmentTile({
     required this.appointment,
     required this.onCancel,
     required this.onReschedule,
     required this.onFeedback,
+    this.onDelete,
   });
 
   @override
@@ -4593,14 +5213,26 @@ class _AppointmentTile extends StatelessWidget {
               ),
             ],
           )
-        else if (onFeedback != null)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: onFeedback,
-              icon: const Icon(Icons.star_outline_rounded, size: 17),
-              label: const Text('Rate visit'),
-            ),
+        else if (onFeedback != null || onDelete != null)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (onFeedback != null)
+                TextButton.icon(
+                  onPressed: onFeedback,
+                  icon: const Icon(Icons.star_outline_rounded, size: 17),
+                  label: const Text('Rate visit'),
+                ),
+              if (onDelete != null)
+                TextButton.icon(
+                  onPressed: onDelete,
+                  icon: const Icon(Icons.delete_outline_rounded, size: 17),
+                  label: const Text('Remove'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFDC2626),
+                  ),
+                ),
+            ],
           ),
       ],
     ),
@@ -4717,44 +5349,62 @@ class _InfoCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+  final VoidCallback? onTap;
 
   const _InfoCard({
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.onTap,
   });
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: Colors.white,
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(17),
+    child: InkWell(
+      onTap: onTap,
       borderRadius: BorderRadius.circular(17),
-      border: Border.all(color: const Color(0xFFE2EAF3)),
-    ),
-    child: Row(
-      children: [
-        Icon(icon, color: const Color(0xFF1976D2)),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF16324F),
-                ),
-              ),
-              Text(
-                subtitle,
-                style: const TextStyle(fontSize: 11, color: Color(0xFF718096)),
-              ),
-            ],
-          ),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: const Color(0xFFE2EAF3)),
         ),
-      ],
+        child: Row(
+          children: [
+            Icon(icon, color: const Color(0xFF1976D2)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF16324F),
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF718096),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (onTap != null)
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: Color(0xFF94A3B8),
+              ),
+          ],
+        ),
+      ),
     ),
   );
 }

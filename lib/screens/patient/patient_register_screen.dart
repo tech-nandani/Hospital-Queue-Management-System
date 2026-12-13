@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'patient_dashboard_screen.dart';
+import '../../services/patient_api_service.dart';
 import '../../services/patient_service.dart';
 import '../../widgets/google_account_picker_dialog.dart';
-import '../../widgets/google_logo_icon.dart';
+import '../../widgets/google_sign_in_button.dart';
 import '../../widgets/hospital_workflow_visual.dart';
 import '../../widgets/split_registration_layout.dart';
 
@@ -34,6 +35,7 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
 
   String? selectedGender;
   DateTime? selectedDate;
+  String? errorBanner;
 
   @override
   void initState() {
@@ -506,7 +508,37 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
                 ),
                 _buildConfirmPasswordMatch(),
 
-                const SizedBox(height: 26),
+                if (errorBanner != null) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFFCA5A5)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.error_outline_rounded, color: Color(0xFFDC2626), size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            errorBanner!,
+                            style: const TextStyle(
+                              color: Color(0xFF991B1B),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                const SizedBox(height: 22),
 
                 // Create Patient Account Button
                 SizedBox(
@@ -571,41 +603,10 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
                 // =========================
                 // GOOGLE SIGN UP BUTTON
                 // =========================
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: OutlinedButton(
-                    onPressed: isLoading ? null : _handleGoogleSignIn,
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: const Color(0xFF2D3748),
-                      side: const BorderSide(
-                        color: Color(0xFFCBD5E1),
-                        width: 1.1,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          GoogleLogoIcon(size: 19),
-                          SizedBox(width: 10),
-                          Text(
-                            'Sign up with Google',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF334155),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                GoogleSignInButton(
+                  label: 'Sign up with Google',
+                  isLoading: isLoading,
+                  onPressed: isLoading ? null : _handleGoogleSignIn,
                 ),
 
                 const SizedBox(height: 20),
@@ -785,7 +786,10 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
       return;
     }
 
-    setState(() => isLoading = true);
+    setState(() {
+      isLoading = true;
+      errorBanner = null;
+    });
 
     try {
       await PatientService.instance.registerWithBackend(
@@ -809,7 +813,7 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
           raw.toLowerCase().contains('clientfailed') ||
           raw.toLowerCase().contains('connection refused')) {
         raw =
-            'Unable to connect to backend server. Please make sure the Django server is running on http://127.0.0.1:8000';
+            'Unable to connect to backend server at ${PatientApiService.baseUrl}';
       }
       _showMessage(raw);
       if (raw.toLowerCase().contains('password')) {
@@ -862,6 +866,9 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
   }
 
   void _showMessage(String message) {
+    if (mounted) {
+      setState(() => errorBanner = message);
+    }
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -964,7 +971,10 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
       final name = result['name']?.trim() ?? nameController.text.trim();
       if (email.isEmpty) return;
 
-      setState(() => isLoading = true);
+      setState(() {
+      isLoading = true;
+      errorBanner = null;
+    });
 
       try {
         final account = await PatientService.instance.loginWithGoogle(
@@ -997,7 +1007,7 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
             raw.toLowerCase().contains('clientfailed') ||
             raw.toLowerCase().contains('connection refused')) {
           raw =
-              'Unable to connect to backend server. Please make sure the Django server is running on http://127.0.0.1:8000';
+              'Unable to connect to backend server at ${PatientApiService.baseUrl}';
         }
         _showMessage(raw);
       } finally {

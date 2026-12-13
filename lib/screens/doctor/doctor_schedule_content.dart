@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../models/doctor_schedule_model.dart';
 import '../../services/patient_api_service.dart';
@@ -2736,11 +2737,60 @@ class _DoctorScheduleContentState extends State<DoctorScheduleContent> {
                       DataCell(_buildChangeTypeBadge(ch.type)),
                       DataCell(Text(ch.details, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFF1E293B)))),
                       DataCell(
-                        IconButton(
-                          onPressed: () {},
-                          icon: const Icon(Icons.more_vert_rounded, size: 16, color: Color(0xFF94A3B8)),
+                        PopupMenuButton<String>(
+                          tooltip: 'Row actions',
                           padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                          icon: const Icon(
+                            Icons.more_vert_rounded,
+                            size: 16,
+                            color: Color(0xFF64748B),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          onSelected: (action) {
+                            if (action == 'copy') {
+                              Clipboard.setData(
+                                ClipboardData(
+                                  text:
+                                      '${ch.dateTime} [${ch.type}] ${ch.details}',
+                                ),
+                              );
+                              ScaffoldMessenger.of(context)
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Schedule change copied.'),
+                                  ),
+                                );
+                            } else if (action == 'details') {
+                              showDialog<void>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  title: Text(ch.type),
+                                  content: Text(
+                                    'Time: ${ch.dateTime}\n\n${ch.details}',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx),
+                                      child: const Text('Close'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+                          },
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: 'details',
+                              child: Text('View details'),
+                            ),
+                            PopupMenuItem(
+                              value: 'copy',
+                              child: Text('Copy note'),
+                            ),
+                          ],
                         ),
                       ),
                     ],

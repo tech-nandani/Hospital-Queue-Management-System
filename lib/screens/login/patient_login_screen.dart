@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/patient_service.dart';
+import '../../widgets/careflow_dialogs.dart';
 import '../../widgets/google_account_picker_dialog.dart';
-import '../../widgets/google_logo_icon.dart';
+import '../../widgets/google_sign_in_button.dart';
 import '../../widgets/hospital_workflow_visual.dart';
 import '../patient/patient_dashboard_screen.dart';
 import '../patient/patient_register_screen.dart';
@@ -25,6 +26,7 @@ class _PatientLoginScreenState extends State<PatientLoginScreen> {
   final FocusNode passwordFocusNode = FocusNode();
 
   bool isPasswordVisible = false;
+  bool isGoogleLoading = false;
 
   @override
   void initState() {
@@ -383,7 +385,10 @@ class _PatientLoginScreenState extends State<PatientLoginScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {},
+                    onPressed: () => CareFlowActions.showForgotPasswordDialog(
+                      context,
+                      initialEmail: emailController.text.trim(),
+                    ),
                     child: const Text(
                       'Forgot Password?',
                       style: TextStyle(
@@ -434,24 +439,10 @@ class _PatientLoginScreenState extends State<PatientLoginScreen> {
                   ],
                 ),
                 const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _loginWithGoogle,
-                        icon: const GoogleLogoIcon(),
-                        label: const Text('Continue with Google'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF0F2740),
-                          side: const BorderSide(color: Color(0xFFE2EAF3)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                      ),
-                    ),
-                  ],
+                GoogleSignInButton(
+                  label: 'Continue with Google',
+                  isLoading: isGoogleLoading,
+                  onPressed: _loginWithGoogle,
                 ),
                 const SizedBox(height: 18),
                 Wrap(
@@ -553,15 +544,50 @@ class _PatientLoginScreenState extends State<PatientLoginScreen> {
   }
 
   Future<void> _loginWithGoogle() async {
-    final selectedAccount = await showDialog<String>(
+    if (isGoogleLoading) return;
+    final defaultEmail = emailController.text.trim().isNotEmpty
+        ? emailController.text.trim()
+        : PatientService.instance.rememberedEmail;
+
+    final result = await showDialog<Map<String, String>>(
       context: context,
-      builder: (_) => const GoogleAccountPickerDialog(),
+      barrierDismissible: true,
+      builder: (_) => GoogleAccountPickerDialog(suggestedEmail: defaultEmail),
     );
 
-    if (!mounted || selectedAccount == null || selectedAccount.isEmpty) return;
+    if (!mounted || result == null) return;
+    final email = result['email']?.trim() ?? '';
+    final name = result['name']?.trim() ?? '';
+    if (email.isEmpty) return;
 
-    emailController.text = selectedAccount;
-    _showMessage('Google account selected.');
+    emailController.text = email;
+    setState(() => isGoogleLoading = true);
+
+    try {
+      await PatientService.instance.loginWithGoogle(
+        email: email,
+        name: name.isNotEmpty ? name : null,
+      );
+      if (!mounted) return;
+      if (!kIsWeb) {
+        TextInput.finishAutofillContext();
+      }
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const PatientDashboardScreen()),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      final msg = error
+          .toString()
+          .replaceFirst('Exception: ', '')
+          .replaceFirst('ClientException: ', '');
+      _showMessage(msg);
+    } finally {
+      if (mounted) {
+        setState(() => isGoogleLoading = false);
+      }
+    }
   }
 
   void _showMessage(String message) {
