@@ -20,6 +20,8 @@ import { HOSPITAL_DEPARTMENTS } from '../../types/careflow';
 import { verificationService } from '../../services/verificationService';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useTheme } from '../../context/ThemeContext';
+import { ThemeToggleButton } from '../../components/common/ThemeToggleButton';
 
 interface AdminModuleSpec {
   id: string;
@@ -90,6 +92,9 @@ export const AdminLoginPage: React.FC = () => {
 
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const { isDark } = useTheme();
+  const isDarkRef = useRef(isDark);
+  isDarkRef.current = isDark;
 
   const pendingApprovalsCount = verificationService.getByStatus('pending').length;
   const activeDeptCount = HOSPITAL_DEPARTMENTS.length;
@@ -142,7 +147,7 @@ export const AdminLoginPage: React.FC = () => {
 
     const drawGrid = () => {
       if (!ctx) return;
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+      ctx.strokeStyle = isDarkRef.current ? 'rgba(148, 179, 198, 0.08)' : 'rgba(15, 41, 66, 0.06)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let x = 20; x < width; x += 20) {
@@ -157,6 +162,7 @@ export const AdminLoginPage: React.FC = () => {
     const renderFrame = () => {
       if (!ctx) return;
       if (width > 0 && height > 0) {
+        const dark = isDarkRef.current;
         ctx.clearRect(0, 0, width, height);
         drawGrid();
 
@@ -169,7 +175,7 @@ export const AdminLoginPage: React.FC = () => {
           if (x === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.18)';
+        ctx.strokeStyle = dark ? 'rgba(45, 212, 191, 0.18)' : 'rgba(15, 118, 110, 0.18)';
         ctx.lineWidth = 1.3;
         ctx.stroke();
 
@@ -182,10 +188,10 @@ export const AdminLoginPage: React.FC = () => {
           const alpha = Math.pow(ratio, 1.65) * 0.94;
           const color =
             ratio > 0.68
-              ? `rgba(251, 191, 36, ${alpha.toFixed(3)})`
+              ? `rgba(${dark ? '251, 191, 36' : '180, 83, 9'}, ${alpha.toFixed(3)})`
               : ratio > 0.32
-                ? `rgba(52, 211, 153, ${alpha.toFixed(3)})`
-                : `rgba(34, 211, 238, ${alpha.toFixed(3)})`;
+                ? `rgba(${dark ? '52, 211, 153' : '5, 150, 105'}, ${alpha.toFixed(3)})`
+                : `rgba(${dark ? '45, 212, 191' : '15, 118, 110'}, ${alpha.toFixed(3)})`;
           ctx.beginPath();
           ctx.moveTo(x1, midY + sampleAuditWave(x1, width) * amp);
           ctx.lineTo(x2, midY + sampleAuditWave(x2, width) * amp);
@@ -196,16 +202,16 @@ export const AdminLoginPage: React.FC = () => {
 
         if (headX <= width) {
           const hy = midY + sampleAuditWave(headX, width) * amp;
-          const glow = ctx.createRadialGradient(headX, hy, 0, headX, hy, 12);
-          glow.addColorStop(0, 'rgba(255, 255, 255, 1)');
-          glow.addColorStop(0.35, 'rgba(251, 191, 36, 0.90)');
-          glow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+          const glow = ctx.createRadialGradient(headX, hy, 0, headX, hy, 11);
+          glow.addColorStop(0, dark ? 'rgba(255, 255, 255, 1)' : 'rgba(180, 83, 9, 1)');
+          glow.addColorStop(0.35, 'rgba(217, 119, 6, 0.72)');
+          glow.addColorStop(1, 'rgba(15, 118, 110, 0)');
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(headX, hy, 12, 0, Math.PI * 2);
+          ctx.arc(headX, hy, 11, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.fillStyle = '#ffffff';
+          ctx.fillStyle = dark ? '#ffffff' : '#B45309';
           ctx.beginPath();
           ctx.arc(headX, hy, 2.4, 0, Math.PI * 2);
           ctx.fill();
@@ -276,111 +282,69 @@ export const AdminLoginPage: React.FC = () => {
     activeModule.target === target ? activeModule.highlightCls : '';
 
   return (
-    <div className="careflow-admin-root relative min-h-screen flex flex-col font-sans text-slate-50 antialiased selection:bg-amber-500/30 selection:text-amber-100">
-      {/* Ambient Background Layer */}
-      <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className="ambient-dot-grid absolute inset-0 opacity-20" />
-        <div className="absolute -top-36 -left-24 w-[460px] h-[460px] rounded-full bg-amber-500/12 blur-[140px]" />
-        <div className="absolute -top-28 -right-24 w-[580px] h-[560px] rounded-full bg-cyan-500/16 blur-[145px]" />
-        <div className="absolute bottom-[-130px] right-[26%] w-[520px] h-[420px] rounded-full bg-emerald-500/12 blur-[145px]" />
-
-        <svg className="absolute inset-0 w-full h-full opacity-50" viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid slice">
-          <defs>
-            <linearGradient id="adminWaveA" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#f59e0b" stopOpacity="0" />
-              <stop offset="32%" stopColor="#f59e0b" stopOpacity="0.14" />
-              <stop offset="66%" stopColor="#06b6d4" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="adminWaveB" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0" />
-              <stop offset="52%" stopColor="#1d4ed8" stopOpacity="0.14" />
-              <stop offset="86%" stopColor="#f59e0b" stopOpacity="0.12" />
-              <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
-            </linearGradient>
-            <filter id="adminWaveBlur" x="-10%" y="-10%" width="120%" height="120%">
-              <feGaussianBlur stdDeviation="12" />
-            </filter>
-          </defs>
-          <path
-            d="M-120,840 C260,645 550,425 990,360 C1280,318 1495,180 1720,-40 L1720,88 C1465,308 1215,432 925,472 C520,526 245,724 -120,940 Z"
-            fill="url(#adminWaveA)"
-            filter="url(#adminWaveBlur)"
-          />
-          <path
-            d="M-80,150 C310,285 645,215 1045,395 C1315,515 1510,645 1720,825 L1720,925 C1470,735 1260,600 990,485 C610,322 290,378 -80,242 Z"
-            fill="url(#adminWaveB)"
-            filter="url(#adminWaveBlur)"
-          />
-        </svg>
+    <div className="careflow-admin-root relative flex min-h-screen flex-col font-sans antialiased selection:bg-[#0F766E]/20">
+      {/* Calm Clinical Governance Ambient Grid */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <div className="ambient-dot-grid absolute inset-0 opacity-45 dark:opacity-20" />
+        <div className="absolute -top-36 -left-24 h-[440px] w-[440px] rounded-full bg-amber-500/[0.06] blur-[130px]" />
+        <div className="absolute -top-28 -right-24 h-[480px] w-[480px] rounded-full bg-teal-500/[0.06] blur-[130px]" />
       </div>
 
       {/* Mobile Sticky Control Center Bar (< lg) */}
-      <header className="sticky top-0 z-30 lg:hidden w-full bg-[#060e20]/88 backdrop-blur-xl border-b border-amber-400/20 px-4 py-2.5">
-        <div className="max-w-[448px] mx-auto flex items-center justify-between gap-2 text-[11px]">
-          <div className="flex items-center gap-1.5 min-w-0 truncate">
-            <span className="font-extrabold text-white shrink-0">18</span>
-            <span className="text-slate-400 shrink-0">Staff</span>
-            <span className="text-slate-600">&bull;</span>
-            <span className="font-extrabold text-emerald-300 shrink-0">{activeDeptCount}</span>
-            <span className="text-slate-400 shrink-0">Depts</span>
-            <span className="text-slate-600">&bull;</span>
-            <span className="font-extrabold text-cyan-300 shrink-0">98%</span>
-            <span className="text-slate-400 truncate">SLA</span>
+      <header className="glass-header sticky top-0 z-30 w-full px-4 py-2.5 lg:hidden">
+        <div className="mx-auto flex max-w-[448px] items-center justify-between gap-2 text-[11px]">
+          <div className="flex min-w-0 items-center gap-1.5 truncate">
+            <span className="shrink-0 font-extrabold text-[#0F2438] dark:text-white">18</span>
+            <span className="shrink-0 text-[#5A7288] dark:text-slate-400">Staff</span>
+            <span className="text-slate-400">&bull;</span>
+            <span className="shrink-0 font-extrabold text-emerald-700 dark:text-emerald-300">{activeDeptCount}</span>
+            <span className="shrink-0 text-[#5A7288] dark:text-slate-400">Depts</span>
+            <span className="text-slate-400">&bull;</span>
+            <span className="shrink-0 font-extrabold text-[#0F766E] dark:text-teal-300">98%</span>
+            <span className="truncate text-[#5A7288] dark:text-slate-400">SLA</span>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-emerald-300 text-[9.5px] font-bold tracking-wider uppercase shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 dot-pulse" />
-            SYSTEM SECURE
-          </span>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[9.5px] font-bold tracking-wider text-emerald-800 uppercase dark:border-emerald-400/30 dark:bg-emerald-500/12 dark:text-emerald-300">
+              <span className="dot-pulse h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              SYSTEM SECURE
+            </span>
+            <ThemeToggleButton compact />
+          </div>
         </div>
       </header>
 
       {/* Main 12-Column Split Grid */}
-      <main className="relative z-10 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 lg:min-h-screen">
-        {/* Left Column — Frosted Glass Admin Sign-In Card */}
-        <section className="lg:col-span-5 xl:col-span-5 flex items-center justify-center px-4 sm:px-6 pt-8 pb-16 lg:py-10">
-          <div className="admin-auth-card w-full max-w-[440px] p-6 sm:p-8 view-enter">
-            {/* Top Amber-to-Cyan Shimmer & Corner Blurs */}
-            <div
-              className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/85 to-cyan-300/65 pointer-events-none"
-              aria-hidden="true"
-            />
-            <div
-              className="absolute -top-24 -right-24 w-56 h-56 rounded-full bg-amber-500/[0.08] blur-3xl pointer-events-none"
-              aria-hidden="true"
-            />
-            <div
-              className="absolute -bottom-24 -left-24 w-56 h-56 rounded-full bg-cyan-400/[0.06] blur-3xl pointer-events-none"
-              aria-hidden="true"
-            />
-
+      <main className="relative z-10 grid w-full flex-1 grid-cols-1 lg:min-h-screen lg:grid-cols-12">
+        {/* Left Column — Admin Sign-In Card */}
+        <section className="flex items-center justify-center px-4 pt-8 pb-16 sm:px-6 lg:col-span-5 lg:py-10 xl:col-span-5">
+          <div className="admin-auth-card view-enter w-full max-w-[440px] p-6 sm:p-8">
             <div className="relative z-10">
               {/* Top Row */}
-              <div className="flex items-center justify-between gap-3 mb-7">
+              <div className="mb-7 flex items-center justify-between gap-3">
                 <Link
                   to="/"
-                  className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-slate-700/75 hover:border-amber-400/45 text-xs font-medium text-slate-300 hover:text-white transition"
+                  className="group inline-flex items-center gap-1.5 rounded-full border border-[#D8E2E9] bg-[#EEF3F6] px-3 py-1.5 text-xs font-medium text-[#334E68] transition hover:border-amber-500/50 hover:text-[#0F2438] dark:border-slate-700/75 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-amber-400/45 dark:hover:text-white"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
+                  <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
                   <span>Roles</span>
                 </Link>
 
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/20 to-orange-500/15 text-amber-200 border border-amber-400/38 text-[10px] font-bold tracking-[0.13em] uppercase shadow-[0_0_18px_rgba(245,158,11,0.22)]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.95)]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-bold tracking-[0.13em] text-amber-800 uppercase dark:border-amber-400/38 dark:bg-amber-500/15 dark:text-amber-200">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
                   ADMIN PORTAL
                 </span>
               </div>
 
               {/* Header Row */}
-              <div className="flex items-center gap-3.5 mb-6">
-                <div className="w-12 h-12 rounded-2xl shrink-0 flex items-center justify-center bg-gradient-to-br from-amber-500/25 via-orange-500/15 to-cyan-500/20 border border-amber-400/38 text-amber-300 shadow-[0_0_26px_rgba(245,158,11,0.26)]">
-                  <ShieldCheck className="w-6 h-6" />
+              <div className="mb-6 flex items-center gap-3.5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-400/38 dark:bg-amber-500/15 dark:text-amber-300">
+                  <ShieldCheck className="h-6 w-6" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[10.5px] font-extrabold tracking-[0.18em] text-amber-300 uppercase">
+                  <div className="text-[10.5px] font-extrabold tracking-[0.18em] text-amber-700 uppercase dark:text-amber-300">
                     CAREFLOW
                   </div>
-                  <h1 className="text-[22px] sm:text-[24px] font-extrabold tracking-tight text-white leading-tight mt-0.5">
+                  <h1 className="mt-0.5 text-[22px] leading-tight font-extrabold tracking-tight text-[#0F2438] sm:text-[24px] dark:text-white">
                     Welcome back, Admin
                   </h1>
                 </div>
@@ -389,19 +353,19 @@ export const AdminLoginPage: React.FC = () => {
               {/* Collapsible Error Alert */}
               <div className={`collapsible-wrap mb-4 ${errorMsg ? '' : 'is-collapsed'}`} role="alert" aria-live="polite">
                 <div className="collapsible-inner">
-                  <div className="rounded-xl px-3.5 py-2.5 bg-rose-500/10 border border-rose-500/35 flex items-start gap-2.5 text-rose-200">
-                    <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                    <div className="flex-1 min-w-0 text-xs leading-relaxed">
-                      <p className="font-semibold text-rose-100">Access denied</p>
-                      <p className="opacity-90 mt-0.5 break-words">{errorMsg}</p>
+                  <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-rose-800 dark:border-rose-500/35 dark:bg-rose-500/10 dark:text-rose-200">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                    <div className="min-w-0 flex-1 text-xs leading-relaxed">
+                      <p className="font-semibold text-rose-900 dark:text-rose-100">Access denied</p>
+                      <p className="mt-0.5 break-words opacity-90">{errorMsg}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setErrorMsg('')}
                       aria-label="Dismiss alert"
-                      className="w-6 h-6 rounded-md shrink-0 flex items-center justify-center opacity-75 hover:opacity-100 hover:bg-white/10 transition"
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md opacity-75 transition hover:bg-rose-200/60 hover:opacity-100 dark:hover:bg-white/10"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
@@ -409,17 +373,16 @@ export const AdminLoginPage: React.FC = () => {
 
               {/* Admin Sign-In Form */}
               <form onSubmit={handleSubmit} noValidate className="space-y-4">
-                {/* Admin Email */}
                 <div>
-                  <label htmlFor="adminEmailInput" className="block text-xs font-medium text-slate-200 mb-1.5">
+                  <label htmlFor="adminEmailInput" className="mb-1.5 block text-xs font-medium text-[#334E68] dark:text-slate-200">
                     Admin Email
                   </label>
                   <div
                     className={`input-shell flex items-center gap-2.5 px-3 ${
-                      invalidFields.email ? 'is-invalid' : demoFlash ? 'is-demo-flash' : ''
+                      invalidFields.email ? 'is-invalid' : demoFlash ? 'is-valid' : ''
                     }`}
                   >
-                    <Mail className="w-4 h-4 text-slate-500 shrink-0" />
+                    <Mail className="h-4 w-4 shrink-0 text-[#5A7288] dark:text-slate-500" />
                     <input
                       id="adminEmailInput"
                       type="email"
@@ -431,41 +394,40 @@ export const AdminLoginPage: React.FC = () => {
                         setInvalidFields((p) => ({ ...p, email: false }));
                         if (errorMsg) setErrorMsg('');
                       }}
-                      className="flex-1 min-w-0 bg-transparent border-0 text-[13.5px] text-slate-100 placeholder-slate-500 focus:outline-none"
+                      className="min-w-0 flex-1 border-0 bg-transparent text-[13.5px] text-[#0F2438] placeholder-[#5A7288] focus:outline-none dark:text-slate-100 dark:placeholder-slate-500"
                     />
                     {email.length > 0 && (
                       <button
                         type="button"
                         onClick={() => setEmail('')}
                         aria-label="Clear admin email"
-                        className="flex w-6 h-6 rounded-md items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0"
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#5A7288] transition hover:bg-slate-200/70 hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="h-3.5 w-3.5" />
                       </button>
                     )}
                   </div>
                 </div>
 
-                {/* Password */}
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <label htmlFor="adminPasswordInput" className="block text-xs font-medium text-slate-200">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="adminPasswordInput" className="block text-xs font-medium text-[#334E68] dark:text-slate-200">
                       Password
                     </label>
                     <button
                       type="button"
                       onClick={() => setSecurityModalOpen(true)}
-                      className="text-[11px] font-medium text-slate-400 hover:text-amber-300 transition"
+                      className="text-[11px] font-medium text-[#5A7288] transition hover:text-amber-700 dark:text-slate-400 dark:hover:text-amber-300"
                     >
                       Locked out?
                     </button>
                   </div>
                   <div
                     className={`input-shell flex items-center gap-1.5 px-3 ${
-                      invalidFields.password ? 'is-invalid' : demoFlash ? 'is-demo-flash' : ''
+                      invalidFields.password ? 'is-invalid' : demoFlash ? 'is-valid' : ''
                     }`}
                   >
-                    <Lock className="w-4 h-4 text-slate-500 shrink-0 mr-0.5" />
+                    <Lock className="mr-0.5 h-4 w-4 shrink-0 text-[#5A7288] dark:text-slate-500" />
                     <input
                       id="adminPasswordInput"
                       type={showPass ? 'text' : 'password'}
@@ -477,16 +439,16 @@ export const AdminLoginPage: React.FC = () => {
                         setInvalidFields((p) => ({ ...p, password: false }));
                         if (errorMsg) setErrorMsg('');
                       }}
-                      className="flex-1 min-w-0 bg-transparent border-0 text-[13.5px] text-slate-100 placeholder-slate-500 focus:outline-none"
+                      className="min-w-0 flex-1 border-0 bg-transparent text-[13.5px] text-[#0F2438] placeholder-[#5A7288] focus:outline-none dark:text-slate-100 dark:placeholder-slate-500"
                     />
                     {password.length > 0 && (
                       <button
                         type="button"
                         onClick={() => setPassword('')}
                         aria-label="Clear password"
-                        className="flex w-5 h-5 rounded-md items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0"
+                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[#5A7288] transition hover:bg-slate-200/70 hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                       >
-                        <X className="w-3 h-3" />
+                        <X className="h-3 w-3" />
                       </button>
                     )}
                     <button
@@ -494,9 +456,9 @@ export const AdminLoginPage: React.FC = () => {
                       onClick={() => setShowPass((v) => !v)}
                       aria-label={showPass ? 'Hide password' : 'Show password'}
                       aria-pressed={showPass}
-                      className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#5A7288] transition hover:bg-slate-200/70 hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                     >
-                      {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                 </div>
@@ -504,9 +466,9 @@ export const AdminLoginPage: React.FC = () => {
                 {/* Primary CTA */}
                 <button
                   type="submit"
-                  className="cta-admin w-full h-12 rounded-xl text-sm font-bold text-slate-950 flex items-center justify-center gap-2 mt-2 focus:outline-none focus:ring-2 focus:ring-amber-400/55"
+                  className="cta-admin mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-white focus:ring-2 focus:ring-amber-500/45 focus:outline-none"
                 >
-                  <Lock className="w-4 h-4 shrink-0" />
+                  <Lock className="h-4 w-4 shrink-0" />
                   <span>Access Admin Console</span>
                 </button>
 
@@ -514,16 +476,16 @@ export const AdminLoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={fillAdminDemo}
-                  className="w-full h-11 rounded-xl bg-amber-500/[0.08] hover:bg-amber-500/[0.15] active:scale-[0.99] border border-amber-400/28 hover:border-amber-300/55 text-xs font-semibold text-amber-200 hover:text-amber-100 flex items-center justify-center gap-2 transition"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 text-xs font-semibold text-amber-900 transition hover:bg-amber-100 active:scale-[0.99] dark:border-amber-400/28 dark:bg-amber-500/[0.08] dark:text-amber-200 dark:hover:border-amber-300/55 dark:hover:bg-amber-500/[0.15]"
                 >
-                  <KeyRound className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <KeyRound className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-300" />
                   <span>Fill Admin Demo (admin@hospital.com)</span>
                 </button>
               </form>
 
               {/* Security Footer */}
-              <div className="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-center gap-1.5 text-[11.5px] text-slate-400">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-[#D8E2E9] pt-4 text-[11.5px] text-[#5A7288] dark:border-slate-800/80 dark:text-slate-400">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 <span>Protected administrator access &bull; 256-Bit Secure</span>
               </div>
             </div>
@@ -531,168 +493,168 @@ export const AdminLoginPage: React.FC = () => {
         </section>
 
         {/* Right Column — Hospital Control Center Showcase */}
-        <aside className="hidden lg:flex lg:col-span-7 xl:col-span-7 flex-col justify-between px-10 xl:px-16 py-8 border-l border-slate-400/[0.12] bg-gradient-to-br from-[#061228]/65 via-[#060f22]/40 to-[#072132]/52 relative">
+        <aside className="relative hidden flex-col justify-between border-l border-[#D8E2E9] bg-[#EAF1F4]/65 px-10 py-8 lg:col-span-7 lg:flex xl:col-span-7 xl:px-16 dark:border-slate-800/80 dark:bg-[#0D1723]/75">
           {/* Top Bar */}
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-cyan-500/12 border border-cyan-400/30 text-cyan-300 flex items-center justify-center shadow-[0_0_22px_rgba(34,211,238,0.22)]">
-                <Monitor className="w-5 h-5" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#0F766E]/25 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-300">
+                <Monitor className="h-5 w-5" />
               </div>
               <div className="leading-tight">
-                <div className="text-xs font-extrabold tracking-[0.14em] text-white uppercase">
+                <div className="text-xs font-extrabold tracking-[0.14em] text-[#0F2438] uppercase dark:text-white">
                   HOSPITAL CONTROL CENTER
                 </div>
-                <div className="text-[11px] font-medium tracking-[0.09em] text-slate-400 uppercase mt-0.5">
+                <div className="mt-0.5 text-[11px] font-medium tracking-[0.09em] text-[#5A7288] uppercase dark:text-slate-400">
                   LIVE GOVERNANCE &amp; AUDIT
                 </div>
               </div>
             </div>
 
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/12 border border-emerald-400/32 text-emerald-300 text-[11px] font-bold tracking-[0.14em] uppercase shadow-[0_0_20px_rgba(16,185,129,0.18)]">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 dot-pulse" />
-              SYSTEM SECURE
-            </span>
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-3.5 py-1.5 text-[11px] font-bold tracking-[0.14em] text-emerald-800 uppercase dark:border-emerald-400/32 dark:bg-emerald-500/12 dark:text-emerald-300">
+                <span className="dot-pulse h-2 w-2 rounded-full bg-emerald-500" />
+                SYSTEM SECURE
+              </span>
+              <ThemeToggleButton />
+            </div>
           </div>
 
           {/* Center Command Showcase */}
-          <div className="w-full max-w-[660px] mx-auto my-auto py-6 space-y-4">
-            {/* Editorial Intro */}
+          <div className="mx-auto my-auto w-full max-w-[660px] space-y-4 py-6">
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/12 border border-amber-400/28 text-amber-200 text-[10px] font-bold tracking-[0.15em] uppercase">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[10px] font-bold tracking-[0.15em] text-amber-800 uppercase dark:border-amber-400/28 dark:bg-amber-500/12 dark:text-amber-200">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
                 GOVERNANCE &amp; COMPLIANCE
               </span>
-              <h2 className="text-3xl xl:text-[37px] font-extrabold tracking-tight text-white leading-[1.14]">
+              <h2 className="text-3xl leading-[1.14] font-extrabold tracking-tight text-[#0F2438] xl:text-[37px] dark:text-white">
                 Hospital oversight,{' '}
-                <span className="bg-gradient-to-r from-amber-200 via-cyan-300 to-emerald-300 bg-clip-text text-transparent">
+                <span className="text-[#0F766E] dark:text-teal-300">
                   secured end to end.
                 </span>
               </h2>
-              <p className="text-[13.5px] text-slate-400 leading-relaxed max-w-[540px]">
+              <p className="max-w-[540px] text-[13.5px] leading-relaxed text-[#5A7288] dark:text-slate-400">
                 Verify incoming physician and desk credentials, supervise live OPD dispatch across all{' '}
                 {activeDeptCount} departments, and audit triage ML models from one restricted console.
               </p>
             </div>
 
             {/* 3-Column Hospital KPI Strip */}
-            <div className={`command-card rounded-2xl p-5 grid grid-cols-3 divide-x divide-slate-700/50 ${cardHighlightCls('kpi')}`}>
+            <div className={`command-card grid grid-cols-3 divide-x divide-[#D8E2E9] rounded-2xl p-5 dark:divide-slate-700/50 ${cardHighlightCls('kpi')}`}>
               <div className="pr-4">
-                <div className="text-[10px] font-bold tracking-[0.14em] text-slate-400 uppercase">
+                <div className="text-[10px] font-bold tracking-[0.14em] text-[#5A7288] uppercase dark:text-slate-400">
                   STAFF ON DUTY
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-2">
-                  <span className="text-3xl xl:text-[34px] font-extrabold text-white tracking-tight tabular-nums leading-none">
+                  <span className="text-3xl leading-none font-extrabold tracking-tight text-[#0F2438] tabular-nums xl:text-[34px] dark:text-white">
                     18
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-300">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     Active
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-400 mt-1.5">Doctors, Nurses &amp; Desk</div>
+                <div className="mt-1.5 text-[11px] text-[#5A7288] dark:text-slate-400">Doctors, Nurses &amp; Desk</div>
               </div>
 
               <div className="px-5">
-                <div className="text-[10px] font-bold tracking-[0.14em] text-slate-400 uppercase">
+                <div className="text-[10px] font-bold tracking-[0.14em] text-[#5A7288] uppercase dark:text-slate-400">
                   ACTIVE DEPARTMENTS
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-2">
-                  <span className="text-3xl xl:text-[34px] font-extrabold text-emerald-300 glow-emerald tracking-tight tabular-nums leading-none">
+                  <span className="text-3xl leading-none font-extrabold tracking-tight text-[#047857] tabular-nums xl:text-[34px] dark:text-emerald-300">
                     {activeDeptCount}
                   </span>
-                  <span className="text-[10.5px] font-semibold text-slate-400">
+                  <span className="text-[10.5px] font-semibold text-[#5A7288] dark:text-slate-400">
                     / {activeDeptCount} online
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-400 mt-1.5">OPD &amp; Emergency 24/7</div>
+                <div className="mt-1.5 text-[11px] text-[#5A7288] dark:text-slate-400">OPD &amp; Emergency 24/7</div>
               </div>
 
               <div className="pl-5">
-                <div className="text-[10px] font-bold tracking-[0.14em] text-slate-400 uppercase">
+                <div className="text-[10px] font-bold tracking-[0.14em] text-[#5A7288] uppercase dark:text-slate-400">
                   DISPATCH SLA
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-2">
-                  <span className="text-3xl xl:text-[34px] font-extrabold text-sky-300 glow-cyan tracking-tight tabular-nums leading-none">
+                  <span className="text-3xl leading-none font-extrabold tracking-tight text-[#0F766E] tabular-nums xl:text-[34px] dark:text-teal-300">
                     98%
                   </span>
-                  <span className="text-[10.5px] font-semibold text-cyan-200">+1.2%</span>
+                  <span className="text-[10.5px] font-semibold text-[#0F766E] dark:text-teal-200">+1.2%</span>
                 </div>
-                <div className="mt-2 h-1.5 w-full rounded-full bg-slate-800/90 overflow-hidden" aria-hidden="true">
-                  <div className="h-full w-[98%] rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400" />
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#DCE5EC] dark:bg-slate-800/90" aria-hidden="true">
+                  <div className="h-full w-[98%] rounded-full bg-[#0F766E] dark:bg-teal-400" />
                 </div>
               </div>
             </div>
 
             {/* 2-Column Governance Cards */}
             <div className="grid grid-cols-2 gap-4">
-              {/* STAFF VERIFICATION */}
-              <div className={`command-card rounded-2xl p-5 flex flex-col justify-between gap-3 ${cardHighlightCls('verification')}`}>
+              <div className={`command-card flex flex-col justify-between gap-3 rounded-2xl p-5 ${cardHighlightCls('verification')}`}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10.5px] font-bold tracking-[0.14em] text-amber-300 uppercase">
+                  <span className="text-[10.5px] font-bold tracking-[0.14em] text-amber-700 uppercase dark:text-amber-300">
                     STAFF VERIFICATION
                   </span>
-                  <span className="w-7 h-7 rounded-lg bg-amber-500/12 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-4 h-4" />
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-400/30 dark:bg-amber-500/12 dark:text-amber-300">
+                    <CheckCircle2 className="h-4 w-4" />
                   </span>
                 </div>
                 <div>
-                  <h3 className="text-[16px] font-bold text-white tracking-tight leading-snug">
+                  <h3 className="text-[16px] leading-snug font-bold tracking-tight text-[#0F2438] dark:text-white">
                     License &amp; Credential Review
                   </h3>
-                  <p className="text-[12px] text-slate-400 mt-1 leading-relaxed">
+                  <p className="mt-1 text-[12px] leading-relaxed text-[#5A7288] dark:text-slate-400">
                     Approve or reject Doctor &amp; Receptionist registrations
                   </p>
                 </div>
-                <div className="pt-2.5 border-t border-slate-700/50 flex items-center justify-between gap-2 text-[11px]">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-amber-200">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 dot-pulse-amber" />
+                <div className="flex items-center justify-between gap-2 border-t border-[#D8E2E9] pt-2.5 text-[11px] dark:border-slate-700/50">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-amber-800 dark:text-amber-200">
+                    <span className="dot-pulse-amber h-1.5 w-1.5 rounded-full bg-amber-500" />
                     {pendingApprovalsCount} Pending Approval{pendingApprovalsCount === 1 ? '' : 's'}
                   </span>
-                  <span className="text-slate-500 font-mono text-[10.5px]">3 Docs/ea</span>
+                  <span className="font-mono text-[10.5px] text-[#5A7288] dark:text-slate-500">3 Docs/ea</span>
                 </div>
               </div>
 
-              {/* ROLE-BASED GUARD */}
-              <div className={`command-card rounded-2xl p-5 flex flex-col justify-between gap-3 ${cardHighlightCls('guard')}`}>
+              <div className={`command-card flex flex-col justify-between gap-3 rounded-2xl p-5 ${cardHighlightCls('guard')}`}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10.5px] font-bold tracking-[0.14em] text-emerald-300 uppercase">
+                  <span className="text-[10.5px] font-bold tracking-[0.14em] text-emerald-700 uppercase dark:text-emerald-300">
                     ROLE-BASED GUARD
                   </span>
-                  <span className="w-7 h-7 rounded-lg bg-emerald-500/12 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0">
-                    <ShieldAlert className="w-4 h-4" />
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/12 dark:text-emerald-300">
+                    <ShieldAlert className="h-4 w-4" />
                   </span>
                 </div>
                 <div>
-                  <h3 className="text-[16px] font-bold text-white tracking-tight leading-snug">
+                  <h3 className="text-[16px] leading-snug font-bold tracking-tight text-[#0F2438] dark:text-white">
                     256-Bit SSL &bull; Audit Active
                   </h3>
-                  <p className="text-[12px] text-slate-400 mt-1 inline-flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                  <p className="mt-1 inline-flex items-center gap-1.5 text-[12px] text-[#5A7288] dark:text-slate-400">
+                    <Users className="h-3.5 w-3.5 shrink-0 text-[#0F766E] dark:text-teal-300" />
                     <span>Counters 01&ndash;04 Monitored</span>
                   </p>
                 </div>
-                <div className="pt-2.5 border-t border-slate-700/50 flex items-center justify-between gap-2 text-[11px]">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-300">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <div className="flex items-center justify-between gap-2 border-t border-[#D8E2E9] pt-2.5 text-[11px] dark:border-slate-700/50">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     SimpleJWT Enforced
                   </span>
-                  <span className="text-slate-500 font-mono text-[10.5px]">30m / 7d</span>
+                  <span className="font-mono text-[10.5px] text-[#5A7288] dark:text-slate-500">30m / 7d</span>
                 </div>
               </div>
             </div>
 
             {/* AI ML & Audit Telemetry Strip */}
             <div className={`command-card rounded-2xl p-4 ${cardHighlightCls('ml')}`}>
-              <div className="flex items-center justify-between gap-3 mb-2.5">
-                <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.11em] text-slate-300 uppercase">
-                  <Activity className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+              <div className="mb-2.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.11em] text-[#334E68] uppercase dark:text-slate-300">
+                  <Activity className="h-3.5 w-3.5 shrink-0 text-[#0F766E] dark:text-teal-300" />
                   <span>AI ML &amp; AUDIT TELEMETRY</span>
                 </div>
                 <div className="flex items-center gap-2 text-[10.5px] font-semibold">
-                  <span className="px-2 py-0.5 rounded-full bg-cyan-500/12 border border-cyan-400/30 text-cyan-200 tabular-nums">
+                  <span className="rounded-full border border-[#0F766E]/25 bg-[#0F766E]/10 px-2 py-0.5 text-[#0F766E] tabular-nums dark:border-teal-400/30 dark:bg-teal-500/12 dark:text-teal-200">
                     Triage 94.6%
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-emerald-200 tabular-nums">
+                  <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-emerald-800 tabular-nums dark:border-emerald-400/30 dark:bg-emerald-500/12 dark:text-emerald-200">
                     MAE 2.3m
                   </span>
                 </div>
@@ -700,9 +662,9 @@ export const AdminLoginPage: React.FC = () => {
 
               <div
                 ref={canvasWrapRef}
-                className="w-full h-[58px] rounded-xl bg-[#040b19]/85 border border-slate-800/80 overflow-hidden"
+                className="h-[58px] w-full overflow-hidden rounded-xl border border-[#D8E2E9] bg-[#F6F9FB] dark:border-slate-800/80 dark:bg-[#0B141F]"
               >
-                <canvas ref={canvasRef} className="w-full h-full block" />
+                <canvas ref={canvasRef} className="block h-full w-full" />
               </div>
             </div>
 
@@ -713,7 +675,7 @@ export const AdminLoginPage: React.FC = () => {
               className="space-y-1.5"
             >
               <div
-                className="flex items-center justify-between gap-1 p-1.5 rounded-2xl bg-[#08132a]/78 backdrop-blur-xl border border-slate-700/60"
+                className="flex items-center justify-between gap-1 rounded-2xl border border-[#D8E2E9] bg-white p-1.5 shadow-xs dark:border-slate-700/60 dark:bg-[#13202F]"
                 role="tablist"
                 aria-label="Admin console modules"
               >
@@ -729,10 +691,10 @@ export const AdminLoginPage: React.FC = () => {
                         setCyclePaused(true);
                         setActiveModIdx(idx);
                       }}
-                      className={`flex-1 px-2 py-2 rounded-xl border text-[10px] font-bold tracking-[0.09em] uppercase transition whitespace-nowrap ${
+                      className={`flex-1 whitespace-nowrap rounded-xl border px-2 py-2 text-[10px] font-bold tracking-[0.09em] uppercase transition ${
                         active
-                          ? 'border-amber-400/45 bg-gradient-to-r from-amber-500/18 to-cyan-500/16 text-amber-200 shadow-[0_0_18px_-4px_rgba(245,158,11,0.40)]'
-                          : 'border-transparent text-slate-400 hover:text-white hover:bg-white/[0.04]'
+                          ? 'border-[#0F2942] bg-[#0F2942] text-white dark:border-amber-400/45 dark:bg-amber-500/20 dark:text-amber-200'
+                          : 'border-transparent text-[#5A7288] hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/[0.04] dark:hover:text-white'
                       }`}
                     >
                       {mod.label}
@@ -740,18 +702,18 @@ export const AdminLoginPage: React.FC = () => {
                   );
                 })}
               </div>
-              <p className="text-[11.5px] text-slate-400 text-center">{activeModule.caption}</p>
+              <p className="text-center text-[11.5px] text-[#5A7288] dark:text-slate-400">{activeModule.caption}</p>
             </div>
           </div>
 
           {/* Bottom Bar */}
-          <div className="flex items-center justify-between gap-4 pt-4 border-t border-slate-800/75 text-[11px] font-bold tracking-[0.13em] uppercase">
-            <div className="inline-flex items-center gap-2 text-slate-300">
-              <Activity className="w-4 h-4 text-emerald-400 shrink-0" />
+          <div className="flex items-center justify-between gap-4 border-t border-[#D8E2E9] pt-4 text-[11px] font-bold tracking-[0.13em] uppercase dark:border-slate-800/75">
+            <div className="inline-flex items-center gap-2 text-[#334E68] dark:text-slate-300">
+              <Activity className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
               <span>ADMINISTRATIVE CONTROL CONSOLE</span>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/[0.08] border border-amber-400/25 text-amber-200/90 text-[10px] tracking-[0.14em]">
-              <Lock className="w-3 h-3 text-amber-300" />
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] tracking-[0.14em] text-amber-800 dark:border-amber-400/25 dark:bg-amber-500/[0.08] dark:text-amber-200/90">
+              <Lock className="h-3 w-3 text-amber-700 dark:text-amber-300" />
               SYSTEM RESTRICTED
             </span>
           </div>
@@ -761,7 +723,7 @@ export const AdminLoginPage: React.FC = () => {
       {/* Modal: Admin Lockout / Security Desk Recovery */}
       {securityModalOpen && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSecurityModalOpen(false);
           }}
@@ -769,13 +731,13 @@ export const AdminLoginPage: React.FC = () => {
           aria-modal="true"
           aria-labelledby="secHelpTitle"
         >
-          <div className="modal-pop w-full max-w-[410px] rounded-3xl p-6 bg-[#091328]/97 border border-amber-400/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_68px_-16px_rgba(0,0,0,0.92)]">
-            <div className="flex items-start justify-between gap-3 mb-4">
+          <div className="glass-modal modal-pop w-full max-w-[410px] rounded-3xl p-6">
+            <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <span className="text-[10px] font-bold tracking-[0.16em] text-amber-300 uppercase">
+                <span className="text-[10px] font-bold tracking-[0.16em] text-amber-700 uppercase dark:text-amber-300">
                   RESTRICTED ACCESS
                 </span>
-                <h2 id="secHelpTitle" className="text-lg font-bold text-white mt-0.5">
+                <h2 id="secHelpTitle" className="mt-0.5 text-lg font-bold text-[#0F2438] dark:text-white">
                   Administrator Recovery
                 </h2>
               </div>
@@ -783,46 +745,46 @@ export const AdminLoginPage: React.FC = () => {
                 type="button"
                 onClick={() => setSecurityModalOpen(false)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/10 border border-slate-700/60 text-slate-300 hover:text-white flex items-center justify-center transition"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#D8E2E9] bg-[#EEF3F6] text-[#334E68] transition hover:bg-[#E1EAF0] hover:text-[#0F2438] dark:border-slate-700/60 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
               >
-                <X className="w-4 h-4" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="text-xs text-slate-400 leading-relaxed mb-4">
+            <p className="mb-4 text-xs leading-relaxed text-[#5A7288] dark:text-slate-400">
               Self-service password resets are disabled for root hospital administrators. Verify your
               identity with Systems Security or use the Django management console to rotate
               credentials.
             </p>
 
             <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#050c1d]/90 border border-slate-700/70">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D8E2E9] bg-[#EEF3F6] px-3.5 py-2.5 dark:border-slate-700/70 dark:bg-[#0D1621]">
                 <div className="min-w-0">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                  <div className="text-[10px] font-semibold tracking-wider text-[#5A7288] uppercase dark:text-slate-400">
                     Security Desk Email
                   </div>
-                  <div className="text-white font-semibold truncate">support@hqm-health.org</div>
+                  <div className="truncate font-semibold text-[#0F2438] dark:text-white">support@hqm-health.org</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => emailOrCopy('support@hqm-health.org')}
-                  className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/35 text-amber-200 font-semibold shrink-0 hover:bg-amber-500/25 transition"
+                  className="shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 transition hover:bg-amber-100 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
                 >
                   Copy
                 </button>
               </div>
 
-              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#050c1d]/90 border border-slate-700/70">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D8E2E9] bg-[#EEF3F6] px-3.5 py-2.5 dark:border-slate-700/70 dark:bg-[#0D1621]">
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                  <div className="text-[10px] font-semibold tracking-wider text-[#5A7288] uppercase dark:text-slate-400">
                     24/7 IT Hotline
                   </div>
-                  <div className="text-white font-semibold">1800-419-7890</div>
+                  <div className="font-semibold text-[#0F2438] dark:text-white">1800-419-7890</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => callOrCopyNumber('1800-419-7890', 'IT Security Hotline')}
-                  className="px-2.5 py-1 rounded-lg bg-cyan-400/12 border border-cyan-400/30 text-cyan-200 font-semibold shrink-0 hover:bg-cyan-400/22 transition"
+                  className="shrink-0 rounded-lg border border-[#0F766E]/30 bg-[#0F766E]/10 px-2.5 py-1 font-semibold text-[#0F766E] transition hover:bg-[#0F766E] hover:text-white dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/25"
                 >
                   Copy
                 </button>
@@ -832,7 +794,7 @@ export const AdminLoginPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setSecurityModalOpen(false)}
-              className="w-full h-10 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-slate-600/60 text-xs font-semibold text-white mt-5 transition"
+              className="mt-5 h-10 w-full rounded-xl border border-[#D8E2E9] bg-[#EEF3F6] text-xs font-semibold text-[#0F2438] transition hover:bg-[#E1EAF0] dark:border-slate-600/60 dark:bg-white/[0.06] dark:text-white dark:hover:bg-white/10"
             >
               Back to Admin Sign In
             </button>

@@ -39,6 +39,8 @@ import {
   ObsidianAmbientBg,
   ObsidianStaffSidebar,
 } from '../../components/common/ObsidianPortalPrimitives';
+import { ThemeToggleButton } from '../../components/common/ThemeToggleButton';
+import { useTheme } from '../../context/ThemeContext';
 import { FloatingAiWidget } from '../../components/common/FloatingAiWidget';
 import { HelpSupportModal } from '../../components/common/CareFlowModals';
 import { ObsidianDatePicker, ObsidianSelect } from '../../components/common/ObsidianInputs';
@@ -199,6 +201,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
     () => notifications.filter((n) => !n.is_read).length,
     [notifications],
   );
+  const { isDark } = useTheme();
 
   if (!staff) {
     return <Navigate to="/staff/login" replace />;
@@ -333,7 +336,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="careflow-staff-root careflow-obsidian-shell relative flex min-h-screen w-full overflow-x-clip text-slate-100">
+    <div className="careflow-staff-root careflow-obsidian-shell relative flex min-h-screen w-full overflow-x-clip text-[#0F2438] dark:text-slate-100">
       <ObsidianAmbientBg idPrefix="rec" />
 
       <ObsidianStaffSidebar
@@ -370,12 +373,12 @@ export const ReceptionistDashboardPage: React.FC = () => {
                 else setSidebarOpen(true);
               }}
               aria-label="Toggle navigation menu"
-              className="rounded-xl border border-slate-700/80 bg-[#050c1d]/80 p-2 text-slate-200 transition hover:border-amber-400/50 hover:text-white"
+              className="rounded-xl border border-[#CBD8E1] bg-white p-2 text-[#334E68] transition hover:border-[#0F766E]/50 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0E1722]/85 dark:text-slate-200 dark:hover:border-amber-400/50 dark:hover:text-white"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="relative max-w-md flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#647B8F] dark:text-slate-400" />
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -386,17 +389,18 @@ export const ReceptionistDashboardPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggleButton compact />
             <button
               type="button"
               onClick={() => setModalMode('token')}
-              className="hidden items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-lg transition hover:bg-amber-300 sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-amber-700 sm:inline-flex dark:bg-amber-400 dark:text-slate-950 dark:hover:bg-amber-300"
             >
               <Ticket className="h-3.5 w-3.5" /> Walk-in Token
             </button>
             <button
               type="button"
               onClick={loadFrontDesk}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700/80 bg-[#050c1d]/80 text-slate-300 transition hover:border-amber-400/45 hover:text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#CBD8E1] bg-white text-[#4E6478] transition hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0E1722]/85 dark:text-slate-300 dark:hover:border-amber-400/45 dark:hover:text-white"
               title="Refresh Front Desk"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -404,7 +408,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setTab(8)}
-              className="rounded-xl border border-slate-700/80 bg-[#050c1d]/80 px-3 py-1.5 text-xs font-extrabold text-white transition hover:border-amber-400/45"
+              className="rounded-xl border border-[#CBD8E1] bg-white px-3 py-1.5 text-xs font-extrabold text-[#0F2438] transition hover:border-[#0F766E]/45 dark:border-slate-700/80 dark:bg-[#0E1722]/85 dark:text-white dark:hover:border-amber-400/45"
             >
               {staff.name}
             </button>
@@ -418,31 +422,31 @@ export const ReceptionistDashboardPage: React.FC = () => {
                 {/* 4 KPI Cards */}
                 <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
                   <div className="glass-card rounded-3xl p-4 sm:p-5">
-                    <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                    <p className="text-[11px] font-bold tracking-wider text-[#647B8F] uppercase dark:text-slate-400">
                       Patients Today
                     </p>
-                    <p className="mt-1 font-mono text-2xl font-extrabold text-cyan-300">
+                    <p className="mt-1 font-mono text-2xl font-extrabold text-[#0F766E] dark:text-teal-300">
                       {dashboard?.metrics.total_patients_today ?? 0}
                     </p>
                   </div>
                   <div className="glass-card rounded-3xl p-4 sm:p-5">
-                    <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                    <p className="text-[11px] font-bold tracking-wider text-[#647B8F] uppercase dark:text-slate-400">
                       Today&apos;s Appts
                     </p>
-                    <p className="mt-1 font-mono text-2xl font-extrabold text-white">
+                    <p className="mt-1 font-mono text-2xl font-extrabold text-[#0F2438] dark:text-white">
                       {dashboard?.metrics.todays_appointments ?? 0}
                     </p>
                   </div>
                   <div className="glass-card rounded-3xl p-4 sm:p-5">
-                    <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                    <p className="text-[11px] font-bold tracking-wider text-[#647B8F] uppercase dark:text-slate-400">
                       Currently Waiting
                     </p>
-                    <p className="mt-1 font-mono text-2xl font-extrabold text-amber-300">
+                    <p className="mt-1 font-mono text-2xl font-extrabold text-amber-700 dark:text-amber-300">
                       {dashboard?.metrics.currently_waiting ?? 0}
                     </p>
                   </div>
                   <div className="glass-card rounded-3xl p-4 sm:p-5">
-                    <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                    <p className="text-[11px] font-bold tracking-wider text-[#647B8F] uppercase dark:text-slate-400">
                       Checked-In
                     </p>
                     <p className="token-glow mt-1 font-mono text-2xl font-extrabold">
@@ -456,16 +460,16 @@ export const ReceptionistDashboardPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setModalMode('register')}
-                    className="glass-card glass-hover flex items-center gap-3 rounded-2xl border-cyan-400/25 p-4 text-left"
+                    className="glass-card glass-hover flex items-center gap-3 rounded-2xl border-[#0F766E]/25 p-4 text-left dark:border-teal-400/25"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-400/35 bg-cyan-500/15 text-cyan-300">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-teal-200 bg-teal-50 text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-300">
                       <UserPlus className="h-5 w-5" />
                     </span>
                     <div className="min-w-0">
-                      <div className="truncate text-xs font-extrabold text-white">
+                      <div className="truncate text-xs font-extrabold text-[#0F2438] dark:text-white">
                         Register Patient
                       </div>
-                      <div className="truncate text-[11px] text-slate-400">
+                      <div className="truncate text-[11px] text-[#4E6478] dark:text-slate-400">
                         New front-desk profile
                       </div>
                     </div>
@@ -473,16 +477,16 @@ export const ReceptionistDashboardPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setModalMode('book')}
-                    className="glass-card glass-hover flex items-center gap-3 rounded-2xl border-emerald-400/25 p-4 text-left"
+                    className="glass-card glass-hover flex items-center gap-3 rounded-2xl border-emerald-200 p-4 text-left dark:border-emerald-400/25"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/35 bg-emerald-500/15 text-emerald-300">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300">
                       <Calendar className="h-5 w-5" />
                     </span>
                     <div className="min-w-0">
-                      <div className="truncate text-xs font-extrabold text-white">
+                      <div className="truncate text-xs font-extrabold text-[#0F2438] dark:text-white">
                         Book Appointment
                       </div>
-                      <div className="truncate text-[11px] text-slate-400">
+                      <div className="truncate text-[11px] text-[#4E6478] dark:text-slate-400">
                         Schedule on doctor slot
                       </div>
                     </div>
@@ -490,16 +494,16 @@ export const ReceptionistDashboardPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setModalMode('token')}
-                    className="glass-card glass-hover flex items-center gap-3 rounded-2xl border-amber-400/25 p-4 text-left"
+                    className="glass-card glass-hover flex items-center gap-3 rounded-2xl border-amber-200 p-4 text-left dark:border-amber-400/25"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-amber-500/15 text-amber-300">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-300">
                       <Ticket className="h-5 w-5" />
                     </span>
                     <div className="min-w-0">
-                      <div className="truncate text-xs font-extrabold text-white">
+                      <div className="truncate text-xs font-extrabold text-[#0F2438] dark:text-white">
                         Generate Token
                       </div>
-                      <div className="truncate text-[11px] text-slate-400">
+                      <div className="truncate text-[11px] text-[#4E6478] dark:text-slate-400">
                         Instant walk-in ticket
                       </div>
                     </div>
@@ -507,16 +511,16 @@ export const ReceptionistDashboardPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setModalMode('checkin')}
-                    className="glass-card glass-hover flex items-center gap-3 rounded-2xl border-violet-400/25 p-4 text-left"
+                    className="glass-card glass-hover flex items-center gap-3 rounded-2xl border-[#0F2942]/20 p-4 text-left dark:border-sky-400/25"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-400/35 bg-violet-500/15 text-violet-300">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] text-[#0F2942] dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-300">
                       <CheckCircle2 className="h-5 w-5" />
                     </span>
                     <div className="min-w-0">
-                      <div className="truncate text-xs font-extrabold text-white">
+                      <div className="truncate text-xs font-extrabold text-[#0F2438] dark:text-white">
                         Quick Check-In
                       </div>
-                      <div className="truncate text-[11px] text-slate-400">
+                      <div className="truncate text-[11px] text-[#4E6478] dark:text-slate-400">
                         Check-in upcoming visit
                       </div>
                     </div>
@@ -527,7 +531,9 @@ export const ReceptionistDashboardPage: React.FC = () => {
                 <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
                   <div className="glass-card rounded-3xl p-5 xl:col-span-2">
                     <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="text-sm font-extrabold text-white">Today&apos;s Live Queue</h2>
+                      <h2 className="text-sm font-extrabold text-[#0F2438] dark:text-white">
+                        Today&apos;s Live Queue
+                      </h2>
                       <ObsidianSelect
                         value={deptFilter}
                         ariaLabel="Filter live queue by department"
@@ -546,25 +552,27 @@ export const ReceptionistDashboardPage: React.FC = () => {
                     </div>
 
                     {(dashboard?.today_queue || []).length === 0 ? (
-                      <p className="py-8 text-center text-xs text-slate-400">
+                      <p className="py-8 text-center text-xs text-[#4E6478] dark:text-slate-400">
                         Queue is currently empty.
                       </p>
                     ) : (
-                      <div className="divide-y divide-slate-800/80">
+                      <div className="divide-y divide-[#D8E2E9] dark:divide-slate-800/80">
                         {dashboard!.today_queue.map((q) => (
                           <div
                             key={q.id}
                             className="flex flex-wrap items-center justify-between gap-2.5 py-3"
                           >
                             <div>
-                              <div className="text-xs font-extrabold text-white">
-                                <span className="mr-2 font-mono text-cyan-300">{q.token}</span>
+                              <div className="text-xs font-extrabold text-[#0F2438] dark:text-white">
+                                <span className="mr-2 font-mono text-[#0F766E] dark:text-teal-300">
+                                  {q.token}
+                                </span>
                                 {q.patient_name}{' '}
-                                <span className="ml-1 rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-200">
+                                <span className="ml-1 rounded-full border border-[#D8E2E9] bg-[#F7FAFC] px-2 py-0.5 text-[10px] font-bold text-[#334E68] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                                   {q.status.replace('_', ' ')}
                                 </span>
                               </div>
-                              <div className="mt-0.5 text-[11px] text-slate-400">
+                              <div className="mt-0.5 text-[11px] text-[#4E6478] dark:text-slate-400">
                                 {q.doctor_name} ({q.department}) &bull;{' '}
                                 {to12HourSlot(q.appointment_time)} &bull; Est wait{' '}
                                 {q.estimated_wait_minutes}m
@@ -575,7 +583,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleQueueAction(q.id, 'check_in', q.raw_token)}
-                                  className="rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-emerald-400"
+                                  className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
                                 >
                                   Check-In
                                 </button>
@@ -583,14 +591,14 @@ export const ReceptionistDashboardPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleQueueAction(q.id, 'call', q.raw_token)}
-                                className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-cyan-400 to-blue-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950"
+                                className="cta-primary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold text-white"
                               >
                                 <Megaphone className="h-3 w-3" /> Call
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleQueueAction(q.id, 'cancel', q.raw_token)}
-                                className="rounded-lg border border-rose-500/35 bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-300 hover:bg-rose-500/25"
+                                className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
                               >
                                 Cancel
                               </button>
@@ -603,23 +611,28 @@ export const ReceptionistDashboardPage: React.FC = () => {
 
                   <div className="space-y-5">
                     <div className="glass-card rounded-3xl p-5">
-                      <h2 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-white">
-                        <Clock className="h-4 w-4 text-cyan-300" /> Upcoming Schedule
+                      <h2 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-[#0F2438] dark:text-white">
+                        <Clock className="h-4 w-4 text-[#0F766E] dark:text-teal-300" /> Upcoming
+                        Schedule
                       </h2>
                       {(dashboard?.upcoming_appointments || []).length === 0 ? (
-                        <p className="text-xs text-slate-400">No upcoming visits pending.</p>
+                        <p className="text-xs text-[#4E6478] dark:text-slate-400">
+                          No upcoming visits pending.
+                        </p>
                       ) : (
                         <div className="space-y-2 text-xs">
                           {dashboard!.upcoming_appointments.slice(0, 6).map((u) => (
                             <div
                               key={u.id}
-                              className="rounded-2xl border border-slate-800 bg-[#050c1d]/80 px-3 py-2"
+                              className="rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] px-3 py-2 dark:border-slate-800 dark:bg-[#0D1621]/85"
                             >
-                              <div className="font-bold text-white">
-                                <span className="font-mono text-cyan-300">{u.token}</span> &bull;{' '}
-                                {u.patient_name}
+                              <div className="font-bold text-[#0F2438] dark:text-white">
+                                <span className="font-mono text-[#0F766E] dark:text-teal-300">
+                                  {u.token}
+                                </span>{' '}
+                                &bull; {u.patient_name}
                               </div>
-                              <div className="text-[11px] text-slate-400">
+                              <div className="text-[11px] text-[#4E6478] dark:text-slate-400">
                                 {u.doctor_name} &bull; {to12HourSlot(u.time)}
                               </div>
                             </div>
@@ -629,11 +642,12 @@ export const ReceptionistDashboardPage: React.FC = () => {
                     </div>
 
                     <div className="glass-card rounded-3xl p-5">
-                      <h2 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-white">
-                        <Activity className="h-4 w-4 text-emerald-300" /> Desk Activity Feed
+                      <h2 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-[#0F2438] dark:text-white">
+                        <Activity className="h-4 w-4 text-emerald-700 dark:text-emerald-300" /> Desk
+                        Activity Feed
                       </h2>
                       {(dashboard?.today_activity || []).length === 0 ? (
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-[#4E6478] dark:text-slate-400">
                           Recent front-desk activity appears here.
                         </p>
                       ) : (
@@ -641,10 +655,12 @@ export const ReceptionistDashboardPage: React.FC = () => {
                           {dashboard!.today_activity.slice(0, 6).map((act) => (
                             <div
                               key={act.id}
-                              className="rounded-2xl border border-slate-800 bg-[#050c1d]/80 px-3 py-2"
+                              className="rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] px-3 py-2 dark:border-slate-800 dark:bg-[#0D1621]/85"
                             >
-                              <div className="font-bold text-white">{act.title}</div>
-                              <div className="text-[11px] text-slate-400">
+                              <div className="font-bold text-[#0F2438] dark:text-white">
+                                {act.title}
+                              </div>
+                              <div className="text-[11px] text-[#4E6478] dark:text-slate-400">
                                 {act.details} &bull; {act.time}
                               </div>
                             </div>
@@ -659,10 +675,10 @@ export const ReceptionistDashboardPage: React.FC = () => {
 
             {tab === 1 && (
               <div className="glass-card mx-auto max-w-2xl rounded-3xl p-6">
-                <h2 className="text-lg font-extrabold text-white">
+                <h2 className="text-lg font-extrabold text-[#0F2438] dark:text-white">
                   Front Desk Patient Registration
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#4E6478] dark:text-slate-400">
                   Register a new walk-in or scheduled patient directly into the CareFlow system.
                 </p>
                 <form onSubmit={handleRegisterSubmit} className="mt-4 space-y-3 text-xs">
@@ -725,7 +741,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
                   />
                   <button
                     type="submit"
-                    className="w-full rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 py-2.5 text-xs font-extrabold text-slate-950 transition hover:brightness-110"
+                    className="cta-primary w-full rounded-xl py-2.5 text-xs font-extrabold text-white transition"
                   >
                     Register Patient Account
                   </button>
@@ -737,8 +753,10 @@ export const ReceptionistDashboardPage: React.FC = () => {
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-xl font-extrabold text-white">All Hospital Appointments</h2>
-                    <p className="text-xs text-slate-400">
+                    <h2 className="text-xl font-extrabold text-[#0F2438] dark:text-white">
+                      All Hospital Appointments
+                    </h2>
+                    <p className="text-xs text-[#4E6478] dark:text-slate-400">
                       Check-in arriving patients or book new visits.
                     </p>
                   </div>
@@ -762,7 +780,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setModalMode('book')}
-                      className="rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-3.5 py-2 text-xs font-extrabold text-slate-950"
+                      className="cta-primary rounded-xl px-3.5 py-2 text-xs font-extrabold text-white"
                     >
                       + New Booking
                     </button>
@@ -772,7 +790,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
                 <div className="glass-card overflow-x-auto rounded-3xl p-5">
                   <table className="w-full min-w-[680px] text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-800 text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">
+                      <tr className="border-b border-[#D8E2E9] text-[11px] font-extrabold tracking-wider text-[#647B8F] uppercase dark:border-slate-800 dark:text-slate-400">
                         <th className="py-2.5">Token</th>
                         <th className="py-2.5">Patient</th>
                         <th className="py-2.5">Doctor</th>
@@ -781,13 +799,15 @@ export const ReceptionistDashboardPage: React.FC = () => {
                         <th className="py-2.5 text-right">Desk Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/80 text-slate-300">
+                    <tbody className="divide-y divide-[#D8E2E9] text-[#334E68] dark:divide-slate-800/80 dark:text-slate-300">
                       {appointments.map((a) => (
-                        <tr key={a.id} className="hover:bg-slate-900/45">
-                          <td className="py-2.5 font-mono font-extrabold text-cyan-300">
+                        <tr key={a.id} className="hover:bg-[#F7FAFC] dark:hover:bg-slate-900/45">
+                          <td className="py-2.5 font-mono font-extrabold text-[#0F766E] dark:text-teal-300">
                             #{a.queue_token}
                           </td>
-                          <td className="py-2.5 font-bold text-white">{a.patient_name}</td>
+                          <td className="py-2.5 font-bold text-[#0F2438] dark:text-white">
+                            {a.patient_name}
+                          </td>
                           <td className="py-2.5">{a.doctor_details?.name || a.department}</td>
                           <td className="py-2.5">
                             {a.appointment_date} &bull; {to12HourSlot(a.appointment_time)}
@@ -801,7 +821,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
                                   onClick={() =>
                                     handleQueueAction(a.id, 'check_in', a.queue_token)
                                   }
-                                  className="rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950"
+                                  className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-slate-950"
                                 >
                                   Check-In
                                 </button>
@@ -809,7 +829,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setTokenSlip(a)}
-                                className="rounded-lg border border-slate-700 bg-[#050c1d]/80 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:border-cyan-400/45 hover:text-white"
+                                className="rounded-lg border border-[#CBD8E1] bg-white px-2.5 py-1 text-[11px] font-bold text-[#334E68] hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700 dark:bg-[#0D1621]/85 dark:text-slate-200 dark:hover:border-teal-400/45 dark:hover:text-white"
                               >
                                 Slip
                               </button>
@@ -826,7 +846,9 @@ export const ReceptionistDashboardPage: React.FC = () => {
             {tab === 3 && (
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <form onSubmit={handleWalkInSubmit} className="glass-card space-y-3 rounded-3xl p-5">
-                  <h2 className="text-base font-extrabold text-white">Issue Walk-in Queue Token</h2>
+                  <h2 className="text-base font-extrabold text-[#0F2438] dark:text-white">
+                    Issue Walk-in Queue Token
+                  </h2>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <input
                       value={walkName}
@@ -890,28 +912,32 @@ export const ReceptionistDashboardPage: React.FC = () => {
                   />
                   <button
                     type="submit"
-                    className="w-full rounded-xl bg-amber-400 py-2.5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-300"
+                    className="w-full rounded-xl bg-amber-600 py-2.5 text-xs font-extrabold text-white transition hover:bg-amber-700 dark:bg-amber-400 dark:text-slate-950 dark:hover:bg-amber-300"
                   >
                     Generate Queue Token &amp; View Slip
                   </button>
                 </form>
 
                 <div className="glass-card rounded-3xl p-5">
-                  <h3 className="mb-3 text-base font-extrabold text-white">Active Queue Board</h3>
+                  <h3 className="mb-3 text-base font-extrabold text-[#0F2438] dark:text-white">
+                    Active Queue Board
+                  </h3>
                   <div className="space-y-2 text-xs">
                     {(dashboard?.today_queue || []).slice(0, 8).map((q) => (
                       <div
                         key={q.id}
-                        className="flex items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-[#050c1d]/80 px-3.5 py-2.5"
+                        className="flex items-center justify-between gap-2 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] px-3.5 py-2.5 dark:border-slate-800 dark:bg-[#0D1621]/85"
                       >
-                        <span className="truncate text-slate-200">
-                          <strong className="font-mono text-cyan-300">{q.token}</strong> &bull;{' '}
-                          {q.patient_name} ({q.doctor_name})
+                        <span className="truncate text-[#334E68] dark:text-slate-200">
+                          <strong className="font-mono text-[#0F766E] dark:text-teal-300">
+                            {q.token}
+                          </strong>{' '}
+                          &bull; {q.patient_name} ({q.doctor_name})
                         </span>
                         <button
                           type="button"
                           onClick={() => handleQueueAction(q.id, 'call', q.raw_token)}
-                          className="shrink-0 rounded-lg bg-gradient-to-r from-cyan-400 to-blue-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950"
+                          className="cta-primary shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-extrabold text-white"
                         >
                           Call
                         </button>
@@ -925,13 +951,13 @@ export const ReceptionistDashboardPage: React.FC = () => {
             {tab === 4 && (
               <div className="glass-card rounded-3xl p-5">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-extrabold text-white">
+                  <h2 className="text-base font-extrabold text-[#0F2438] dark:text-white">
                     Registered Patient Directory ({knownPatients.length})
                   </h2>
                   <button
                     type="button"
                     onClick={() => setModalMode('register')}
-                    className="rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-3.5 py-1.5 text-xs font-extrabold text-slate-950"
+                    className="cta-primary rounded-xl px-3.5 py-1.5 text-xs font-extrabold text-white"
                   >
                     + Register Patient
                   </button>
@@ -947,18 +973,22 @@ export const ReceptionistDashboardPage: React.FC = () => {
                     .map((p) => (
                       <div
                         key={p.id}
-                        className="rounded-2xl border border-slate-800 bg-[#050c1d]/80 p-4 text-xs"
+                        className="rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-4 text-xs dark:border-slate-800 dark:bg-[#0D1621]/85"
                       >
-                        <div className="font-extrabold text-white">{p.name}</div>
-                        <div className="mt-1 text-slate-300">{p.mobile || 'No phone'}</div>
-                        <div className="text-[11px] text-slate-400">{p.email || '—'}</div>
+                        <div className="font-extrabold text-[#0F2438] dark:text-white">{p.name}</div>
+                        <div className="mt-1 text-[#334E68] dark:text-slate-300">
+                          {p.mobile || 'No phone'}
+                        </div>
+                        <div className="text-[11px] text-[#647B8F] dark:text-slate-400">
+                          {p.email || '—'}
+                        </div>
                         <button
                           type="button"
                           onClick={() => {
                             setBookPatientId(p.id);
                             setModalMode('book');
                           }}
-                          className="mt-3 rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200 hover:bg-cyan-500/25"
+                          className="mt-3 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-[#0F766E] hover:bg-teal-100 dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/25"
                         >
                           Book Appointment
                         </button>
@@ -970,18 +1000,20 @@ export const ReceptionistDashboardPage: React.FC = () => {
 
             {tab === 5 && (
               <div className="glass-card rounded-3xl p-5">
-                <h2 className="mb-3.5 text-base font-extrabold text-white">
+                <h2 className="mb-3.5 text-base font-extrabold text-[#0F2438] dark:text-white">
                   Doctors &amp; Live Availability Switch
                 </h2>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
                   {doctors.map((d) => (
                     <div
                       key={d.id}
-                      className="flex items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-[#050c1d]/80 p-4"
+                      className="flex items-center justify-between gap-2 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-4 dark:border-slate-800 dark:bg-[#0D1621]/85"
                     >
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-extrabold text-white">{d.name}</div>
-                        <div className="truncate text-[11px] text-slate-400">
+                        <div className="truncate text-xs font-extrabold text-[#0F2438] dark:text-white">
+                          {d.name}
+                        </div>
+                        <div className="truncate text-[11px] text-[#4E6478] dark:text-slate-400">
                           {d.department.name} &bull; {d.specialty}
                         </div>
                       </div>
@@ -990,8 +1022,8 @@ export const ReceptionistDashboardPage: React.FC = () => {
                         onClick={() => handleToggleDoc(d.id)}
                         className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold transition ${
                           d.is_available
-                            ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
-                            : 'border-rose-400/35 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25'
+                            : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25'
                         }`}
                       >
                         {d.is_available ? 'Available' : 'Unavailable'}
@@ -1005,7 +1037,9 @@ export const ReceptionistDashboardPage: React.FC = () => {
             {tab === 6 && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-extrabold text-white">Front Desk Notifications</h2>
+                  <h2 className="text-lg font-extrabold text-[#0F2438] dark:text-white">
+                    Front Desk Notifications
+                  </h2>
                   <button
                     type="button"
                     onClick={async () => {
@@ -1013,7 +1047,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
                       await loadFrontDesk();
                       showToast('Marked notifications read.', 'success');
                     }}
-                    className="rounded-xl border border-slate-700/80 bg-[#050c1d]/80 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-cyan-400/45 hover:text-white"
+                    className="rounded-xl border border-[#CBD8E1] bg-white px-3 py-1.5 text-xs font-bold text-[#334E68] hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621]/85 dark:text-slate-200 dark:hover:border-teal-400/45 dark:hover:text-white"
                   >
                     Mark All Read
                   </button>
@@ -1023,11 +1057,13 @@ export const ReceptionistDashboardPage: React.FC = () => {
                     <div
                       key={n.id}
                       className={`glass-card rounded-2xl p-4 text-xs ${
-                        n.is_read ? '' : 'border-cyan-400/40 bg-cyan-500/10'
+                        n.is_read
+                          ? ''
+                          : 'border-[#0F766E]/40 bg-teal-50/70 dark:border-teal-400/40 dark:bg-teal-500/10'
                       }`}
                     >
-                      <div className="font-extrabold text-white">{n.title}</div>
-                      <p className="mt-1 text-slate-300">{n.message}</p>
+                      <div className="font-extrabold text-[#0F2438] dark:text-white">{n.title}</div>
+                      <p className="mt-1 text-[#4E6478] dark:text-slate-300">{n.message}</p>
                     </div>
                   ))}
                 </div>
@@ -1036,28 +1072,30 @@ export const ReceptionistDashboardPage: React.FC = () => {
 
             {tab === 7 && (
               <div className="glass-card max-w-xl rounded-3xl p-5">
-                <h2 className="text-base font-extrabold text-white">Front Desk Preferences</h2>
+                <h2 className="text-base font-extrabold text-[#0F2438] dark:text-white">
+                  Front Desk Preferences
+                </h2>
                 <div className="mt-4 space-y-3 text-xs">
                   <label className="flex items-center justify-between gap-3">
-                    <span className="font-bold text-slate-200">
+                    <span className="font-bold text-[#334E68] dark:text-slate-200">
                       Auto-open printable token slip after walk-in creation
                     </span>
                     <input
                       type="checkbox"
                       checked={autoPrintSlip}
                       onChange={(e) => setAutoPrintSlip(e.target.checked)}
-                      className="h-4 w-4 accent-amber-400"
+                      className="h-4 w-4 accent-[#0F766E] dark:accent-teal-400"
                     />
                   </label>
                   <label className="flex items-center justify-between gap-3">
-                    <span className="font-bold text-slate-200">
+                    <span className="font-bold text-[#334E68] dark:text-slate-200">
                       Enable queue call confirmation sound alert
                     </span>
                     <input
                       type="checkbox"
                       checked={chimeEnabled}
                       onChange={(e) => setChimeEnabled(e.target.checked)}
-                      className="h-4 w-4 accent-amber-400"
+                      className="h-4 w-4 accent-[#0F766E] dark:accent-teal-400"
                     />
                   </label>
                 </div>
@@ -1066,17 +1104,20 @@ export const ReceptionistDashboardPage: React.FC = () => {
 
             {tab === 8 && (
               <div className="glass-card max-w-xl rounded-3xl p-5">
-                <h2 className="text-base font-extrabold text-white">{staff.name}</h2>
-                <p className="text-xs text-slate-400">
+                <h2 className="text-base font-extrabold text-[#0F2438] dark:text-white">
+                  {staff.name}
+                </h2>
+                <p className="text-xs text-[#4E6478] dark:text-slate-400">
                   {staff.role} &bull; {staff.department} &bull; {staff.email}
                 </p>
                 <div className="mt-4 flex gap-2">
                   <button
                     type="button"
                     onClick={() => setHelpOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-[#050c1d]/80 px-3.5 py-2 text-xs font-bold text-slate-200 hover:border-cyan-400/45 hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8E1] bg-white px-3.5 py-2 text-xs font-bold text-[#334E68] hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621]/85 dark:text-slate-200 dark:hover:border-teal-400/45 dark:hover:text-white"
                   >
-                    <HelpCircle className="h-3.5 w-3.5 text-cyan-300" /> IT Help Desk
+                    <HelpCircle className="h-3.5 w-3.5 text-[#0F766E] dark:text-teal-300" /> IT Help
+                    Desk
                   </button>
                   <button
                     type="button"
@@ -1084,7 +1125,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
                       logoutStaff();
                       navigate('/staff/login');
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
                   >
                     <LogOut className="h-3.5 w-3.5" /> Sign Out
                   </button>
@@ -1097,10 +1138,10 @@ export const ReceptionistDashboardPage: React.FC = () => {
 
       {/* Quick Action Modals */}
       {modalMode !== 'none' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm dark:bg-black/75">
           <div className="glass-modal modal-pop max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl p-6">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-white">
+              <h3 className="text-base font-extrabold text-[#0F2438] dark:text-white">
                 {modalMode === 'register'
                   ? 'Register New Patient'
                   : modalMode === 'book'
@@ -1112,7 +1153,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setModalMode('none')}
-                className="text-slate-400 hover:text-white"
+                className="text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1150,7 +1191,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
                 </div>
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 py-2.5 font-extrabold text-slate-950"
+                  className="cta-primary w-full rounded-xl py-2.5 font-extrabold text-white"
                 >
                   Save &amp; Register Patient
                 </button>
@@ -1200,7 +1241,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
                 />
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-amber-400 py-2.5 font-extrabold text-slate-950 hover:bg-amber-300"
+                  className="w-full rounded-xl bg-amber-600 py-2.5 font-extrabold text-white hover:bg-amber-700 dark:bg-amber-400 dark:text-slate-950 dark:hover:bg-amber-300"
                 >
                   Issue Queue Token
                 </button>
@@ -1260,10 +1301,10 @@ export const ReceptionistDashboardPage: React.FC = () => {
                         onClick={() => setBookSlot(slot)}
                         className={`rounded-lg border py-1.5 text-[10px] font-bold transition ${
                           bookSlot === slot
-                            ? 'border-cyan-300 bg-gradient-to-r from-cyan-400 to-blue-500 font-extrabold text-slate-950'
+                            ? 'border-[#0F766E] bg-[#0F766E] font-extrabold text-white dark:border-teal-400 dark:bg-teal-500 dark:text-slate-950'
                             : disabled
-                              ? 'border-slate-800 bg-slate-900/40 text-slate-600 line-through'
-                              : 'border-slate-700 bg-[#050c1d]/80 text-slate-300 hover:border-cyan-400/50'
+                              ? 'border-[#E2E8F0] bg-[#EEF3F6] text-[#94A3B8] line-through dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-600'
+                              : 'border-[#CBD8E1] bg-white text-[#334E68] hover:border-[#0F766E]/50 dark:border-slate-700 dark:bg-[#0D1621]/85 dark:text-slate-300 dark:hover:border-teal-400/50'
                         }`}
                       >
                         {slot}
@@ -1289,7 +1330,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={!bookPatientId}
-                  className="w-full rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 py-2.5 font-extrabold text-slate-950 disabled:opacity-60"
+                  className="cta-primary w-full rounded-xl py-2.5 font-extrabold text-white disabled:opacity-60"
                 >
                   Confirm Appointment
                 </button>
@@ -1299,7 +1340,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
             {modalMode === 'checkin' && (
               <div className="space-y-2 text-xs">
                 {appointments.filter((a) => a.status === 'upcoming').length === 0 ? (
-                  <p className="py-6 text-center text-slate-400">
+                  <p className="py-6 text-center text-[#4E6478] dark:text-slate-400">
                     No upcoming scheduled appointments pending check-in.
                   </p>
                 ) : (
@@ -1308,21 +1349,23 @@ export const ReceptionistDashboardPage: React.FC = () => {
                     .map((a) => (
                       <div
                         key={a.id}
-                        className="flex items-center justify-between rounded-2xl border border-slate-800 bg-[#050c1d]/85 p-3"
+                        className="flex items-center justify-between rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-3 dark:border-slate-800 dark:bg-[#0D1621]/85"
                       >
                         <div>
-                          <div className="font-extrabold text-white">
-                            <span className="font-mono text-cyan-300">#{a.queue_token}</span> &bull;{' '}
-                            {a.patient_name}
+                          <div className="font-extrabold text-[#0F2438] dark:text-white">
+                            <span className="font-mono text-[#0F766E] dark:text-teal-300">
+                              #{a.queue_token}
+                            </span>{' '}
+                            &bull; {a.patient_name}
                           </div>
-                          <div className="text-[11px] text-slate-400">
+                          <div className="text-[11px] text-[#4E6478] dark:text-slate-400">
                             {a.doctor_details?.name} &bull; {to12HourSlot(a.appointment_time)}
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleQueueAction(a.id, 'check_in', a.queue_token)}
-                          className="rounded-lg bg-emerald-500 px-3 py-1.5 font-extrabold text-slate-950 hover:bg-emerald-400"
+                          className="rounded-lg bg-emerald-700 px-3 py-1.5 font-extrabold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
                         >
                           Check-In Now
                         </button>
@@ -1337,16 +1380,18 @@ export const ReceptionistDashboardPage: React.FC = () => {
 
       {/* Printable Token Ticket Slip Modal with Real Scannable QR Code */}
       {tokenSlip && (autoPrintSlip || modalMode === 'none') && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm dark:bg-black/75">
           <div className="boarding-pass modal-pop print-white-card w-full max-w-sm rounded-3xl p-6 text-center">
-            <div className="text-[11px] font-extrabold tracking-[0.16em] text-cyan-300 uppercase">
+            <div className="text-[11px] font-extrabold tracking-[0.16em] text-[#0F766E] uppercase dark:text-teal-300">
               CareFlow Hospital Queue Slip
             </div>
             <div className="token-glow mt-2 font-mono text-4xl font-extrabold">
               #{tokenSlip.queue_token}
             </div>
-            <div className="mt-1.5 text-sm font-bold text-white">{tokenSlip.patient_name}</div>
-            <div className="text-xs text-slate-300">
+            <div className="mt-1.5 text-sm font-bold text-[#0F2438] dark:text-white">
+              {tokenSlip.patient_name}
+            </div>
+            <div className="text-xs text-[#4E6478] dark:text-slate-300">
               {tokenSlip.doctor_details?.name || 'OPD Doctor'} &bull; {tokenSlip.department}
             </div>
             <div className="my-4 flex justify-center">
@@ -1356,21 +1401,21 @@ export const ReceptionistDashboardPage: React.FC = () => {
                 ariaLabel={`QR Code for token ${tokenSlip.queue_token}`}
               />
             </div>
-            <div className="inline-block rounded-full border border-amber-400/35 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-200">
+            <div className="inline-block rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200">
               Priority: {tokenSlip.priority} &bull; Est Wait: {tokenSlip.estimated_wait_minutes} min
             </div>
             <div className="mt-5 flex gap-2.5">
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 py-2.5 text-xs font-extrabold text-slate-950"
+                className="cta-primary flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold text-white"
               >
                 <Printer className="h-3.5 w-3.5" /> Print Slip
               </button>
               <button
                 type="button"
                 onClick={() => setTokenSlip(null)}
-                className="flex-1 rounded-xl border border-slate-700 bg-slate-900/80 py-2.5 text-xs font-bold text-white"
+                className="flex-1 rounded-xl border border-[#CBD8E1] bg-[#F7FAFC] py-2.5 text-xs font-bold text-[#0F2438] hover:bg-[#EEF3F6] dark:border-slate-700 dark:bg-slate-900/80 dark:text-white dark:hover:bg-slate-800"
               >
                 Close
               </button>
@@ -1384,8 +1429,7 @@ export const ReceptionistDashboardPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setAiOpen(true)}
-          className="fixed right-5 bottom-5 z-40 flex items-center gap-2 rounded-full border border-violet-300/40 px-4 py-3 text-xs font-extrabold text-white shadow-2xl transition hover:scale-105"
-          style={{ background: 'linear-gradient(135deg, #6366f1, #3b82f6, #06b6d4)' }}
+          className="cta-primary fixed right-5 bottom-5 z-40 flex items-center gap-2 rounded-full border border-white/25 px-4 py-3 text-xs font-extrabold text-white shadow-2xl transition hover:scale-105 dark:border-teal-300/35"
         >
           <Bot className="h-4 w-4" /> AI Care
         </button>
@@ -1393,12 +1437,16 @@ export const ReceptionistDashboardPage: React.FC = () => {
 
       <FloatingAiWidget
         role="Receptionist"
-        variant="obsidian"
+        variant={isDark ? 'obsidian' : 'light'}
         open={aiOpen}
         onClose={() => setAiOpen(false)}
         contextSummary={`Front Desk: ${staff.name}, Waiting: ${dashboard?.metrics.currently_waiting ?? 0}`}
       />
-      <HelpSupportModal variant="obsidian" open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <HelpSupportModal
+        variant={isDark ? 'obsidian' : 'light'}
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+      />
     </div>
   );
 };

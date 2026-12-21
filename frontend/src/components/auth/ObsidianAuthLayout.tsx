@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
+import { ThemeToggleButton } from '../common/ThemeToggleButton';
 
 export interface TelemetryFlowStep {
   id: string;
@@ -129,6 +131,9 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
   const [bpmIdx, setBpmIdx] = useState(0);
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const { isDark } = useTheme();
+  const isDarkRef = useRef(isDark);
+  isDarkRef.current = isDark;
 
   useEffect(() => {
     if (typeof controlledStepIndex === 'number') {
@@ -182,7 +187,7 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
 
     const drawGrid = () => {
       if (!ctx) return;
-      ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+      ctx.strokeStyle = isDarkRef.current ? 'rgba(148, 179, 198, 0.08)' : 'rgba(15, 41, 66, 0.06)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       const step = 22;
@@ -200,6 +205,7 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
     const renderFrame = () => {
       if (!ctx) return;
       if (width > 0 && height > 0) {
+        const dark = isDarkRef.current;
         ctx.clearRect(0, 0, width, height);
         drawGrid();
 
@@ -213,7 +219,7 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
           if (x === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.18)';
+        ctx.strokeStyle = dark ? 'rgba(45, 212, 191, 0.18)' : 'rgba(15, 118, 110, 0.16)';
         ctx.lineWidth = 1.4;
         ctx.stroke();
 
@@ -224,31 +230,30 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
           if (x1 < 0 || x2 < 0) continue;
           const ratio = 1 - i / trailLen;
           const alpha = Math.pow(ratio, 1.7) * 0.96;
-          const r = Math.round(34 + (52 - 34) * ratio);
-          const g = 211;
-          const b = Math.round(238 + (153 - 238) * ratio);
           ctx.beginPath();
           ctx.moveTo(x1, midY + sampleEcgWave((x1 % cyclePx) / cyclePx) * amp);
           ctx.lineTo(x2, midY + sampleEcgWave((x2 % cyclePx) / cyclePx) * amp);
-          ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+          ctx.strokeStyle = dark
+            ? `rgba(45, 212, 191, ${alpha.toFixed(3)})`
+            : `rgba(15, 118, 110, ${alpha.toFixed(3)})`;
           ctx.lineWidth = 2.2;
           ctx.stroke();
         }
 
         if (headX <= width) {
           const headY = midY + sampleEcgWave((headX % cyclePx) / cyclePx) * amp;
-          const glow = ctx.createRadialGradient(headX, headY, 0, headX, headY, 14);
-          glow.addColorStop(0, 'rgba(255, 255, 255, 1)');
-          glow.addColorStop(0.32, 'rgba(52, 211, 153, 0.92)');
-          glow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+          const glow = ctx.createRadialGradient(headX, headY, 0, headX, headY, 13);
+          glow.addColorStop(0, dark ? 'rgba(255, 255, 255, 1)' : 'rgba(15, 118, 110, 1)');
+          glow.addColorStop(0.35, dark ? 'rgba(45, 212, 191, 0.85)' : 'rgba(20, 184, 166, 0.65)');
+          glow.addColorStop(1, 'rgba(15, 118, 110, 0)');
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(headX, headY, 14, 0, Math.PI * 2);
+          ctx.arc(headX, headY, 13, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.fillStyle = '#ffffff';
+          ctx.fillStyle = dark ? '#ffffff' : '#0F766E';
           ctx.beginPath();
-          ctx.arc(headX, headY, 2.8, 0, Math.PI * 2);
+          ctx.arc(headX, headY, 2.6, 0, Math.PI * 2);
           ctx.fill();
         }
 
@@ -276,77 +281,49 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
 
   const currentStep = flowSteps[internalStep] ?? flowSteps[0];
   const activeHighlight = externalPulseTarget ?? currentStep?.highlightTarget ?? null;
-  const isIndigo = accent === 'indigo';
+  const isNavyAccent = accent === 'indigo';
 
   return (
-    <div
-      className={`careflow-auth-root relative min-h-screen flex flex-col text-slate-50 ${
-        isIndigo ? 'selection:bg-indigo-500/35 selection:text-indigo-50' : 'selection:bg-cyan-400/30 selection:text-cyan-50'
-      }`}
-    >
-      {/* Ambient Background */}
-      <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className="ambient-dot-grid absolute inset-0 opacity-20" />
-        <div
-          className={`absolute -top-32 -left-24 w-[460px] h-[460px] rounded-full blur-[130px] ${
-            isIndigo ? 'bg-blue-600/16' : 'bg-cyan-500/15'
-          }`}
-        />
-        <div
-          className={`absolute -top-24 -right-24 w-[540px] h-[540px] rounded-full blur-[140px] ${
-            isIndigo ? 'bg-violet-600/20' : 'bg-indigo-600/20'
-          }`}
-        />
-        <div
-          className={`absolute bottom-[-120px] left-[28%] w-[520px] h-[420px] rounded-full blur-[140px] ${
-            isIndigo ? 'bg-cyan-500/14' : 'bg-violet-600/15'
-          }`}
-        />
-        <svg className="absolute inset-0 w-full h-full opacity-50" viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid slice">
-          <defs>
-            <linearGradient id="authAmbientArc1" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#22d3ee" stopOpacity="0" />
-              <stop offset="35%" stopColor={isIndigo ? '#3b82f6' : '#22d3ee'} stopOpacity="0.20" />
-              <stop offset="68%" stopColor={isIndigo ? '#8b5cf6' : '#6366f1'} stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#a855f7" stopOpacity="0" />
-            </linearGradient>
-            <filter id="authArcBlur" x="-10%" y="-10%" width="120%" height="120%">
-              <feGaussianBlur stdDeviation="12" />
-            </filter>
-          </defs>
-          <path
-            d="M-100,820 C280,620 560,420 980,360 C1260,320 1480,190 1700,-30 L1700,95 C1450,315 1210,435 920,470 C520,518 245,715 -100,930 Z"
-            fill="url(#authAmbientArc1)"
-            filter="url(#authArcBlur)"
-          />
-        </svg>
+    <div className="careflow-auth-root relative flex min-h-screen flex-col selection:bg-[#0F766E]/20">
+      {/* Ambient Architectural Clinical Grid */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <div className="ambient-dot-grid absolute inset-0 opacity-45 dark:opacity-20" />
+        <div className="absolute -top-32 -left-24 h-[420px] w-[420px] rounded-full bg-teal-500/[0.06] blur-[120px]" />
+        <div className="absolute -right-24 -top-24 h-[460px] w-[460px] rounded-full bg-sky-700/[0.05] blur-[120px]" />
       </div>
 
       {/* Mobile Condensed Telemetry Bar (< lg) */}
       <header
         className={`${
           mobileStrip.sticky ? 'sticky top-0' : 'relative'
-        } z-30 lg:hidden w-full bg-[#070f21]/85 backdrop-blur-xl border-b border-slate-800/80 px-4 py-2.5`}
+        } glass-header z-30 w-full px-4 py-2.5 lg:hidden`}
       >
-        <div className="max-w-[520px] mx-auto flex items-center justify-between gap-2 text-[11.5px]">
-          <div className="flex items-center gap-2 min-w-0 truncate">
-            <span className="font-extrabold text-white tracking-tight shrink-0">{mobileStrip.leftCode}</span>
-            <span className="text-slate-600">&bull;</span>
-            <span className="text-cyan-200 font-medium truncate">{mobileStrip.middleText}</span>
-            <span className="text-slate-600">&bull;</span>
-            <span className="text-slate-400 shrink-0">{mobileStrip.rightText}</span>
+        <div className="mx-auto flex max-w-[520px] items-center justify-between gap-2 text-[11.5px]">
+          <div className="flex min-w-0 items-center gap-2 truncate">
+            <span className="shrink-0 font-extrabold tracking-tight text-[#0F2438] dark:text-white">
+              {mobileStrip.leftCode}
+            </span>
+            <span className="text-slate-400">&bull;</span>
+            <span className="truncate font-semibold text-[#0F766E] dark:text-teal-300">
+              {mobileStrip.middleText}
+            </span>
+            <span className="text-slate-400">&bull;</span>
+            <span className="shrink-0 text-[#5A7288] dark:text-slate-400">{mobileStrip.rightText}</span>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold tracking-wider uppercase shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 dot-pulse" />
-            {mobileStrip.badgeLabel}
-          </span>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-emerald-800 uppercase dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+              <span className="dot-pulse h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              {mobileStrip.badgeLabel}
+            </span>
+            <ThemeToggleButton compact />
+          </div>
         </div>
       </header>
 
       {/* Main Split-Screen Grid */}
-      <main className="relative z-10 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 lg:min-h-screen">
+      <main className="relative z-10 grid w-full flex-1 grid-cols-1 lg:min-h-screen lg:grid-cols-12">
         {/* Left Auth Form Column */}
-        <section className={`${leftColClassName} flex items-center justify-center px-3.5 sm:px-6 pt-7 pb-14 lg:py-8`}>
+        <section className={`${leftColClassName} flex items-center justify-center px-3.5 pt-7 pb-14 sm:px-6 lg:py-8`}>
           {children}
         </section>
 
@@ -354,98 +331,97 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
         <aside
           className={`hidden lg:flex ${rightColClassName} ${
             stickyRight ? 'lg:sticky lg:top-0 lg:h-screen' : ''
-          } flex-col justify-between px-9 xl:px-14 py-8 border-l border-slate-800/70 ${
-            isIndigo
-              ? 'bg-gradient-to-br from-[#071229]/62 via-[#060f22]/40 to-[#0f163b]/55'
-              : 'bg-gradient-to-br from-[#08132b]/55 via-[#071024]/35 to-[#0d193a]/50'
-          } relative`}
+          } relative flex-col justify-between border-l border-[#D8E2E9] bg-[#EAF1F4]/65 px-9 py-8 xl:px-14 dark:border-slate-800/80 dark:bg-[#0D1723]/75`}
         >
-          {/* Top Brand + Synced Pill */}
+          {/* Top Brand + Synced Pill + Theme Toggle */}
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shadow-[0_0_20px_rgba(52,211,153,0.25)]">
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M19.5 12.572 12 20l-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.572" />
                   <path d="M7.5 12h2l1.2-2.4 2.1 4.8 1.2-2.4h2.5" />
                 </svg>
               </div>
               <div className="leading-tight">
-                <div className="text-xs font-extrabold tracking-[0.16em] text-white uppercase">
+                <div className="text-xs font-extrabold tracking-[0.16em] text-[#0F2438] uppercase dark:text-white">
                   CAREFLOW SMART OPD
                 </div>
-                <div className="text-[10.5px] font-semibold tracking-[0.14em] text-slate-400 uppercase mt-0.5">
+                <div className="mt-0.5 text-[10.5px] font-semibold tracking-[0.14em] text-[#5A7288] uppercase dark:text-slate-400">
                   {rightHeaderSubtitle}
                 </div>
               </div>
             </div>
 
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold tracking-[0.14em] uppercase">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 dot-pulse" />
-              SYNCED
-            </span>
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-3.5 py-1.5 text-[11px] font-bold tracking-[0.14em] text-emerald-800 uppercase dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                <span className="dot-pulse h-2 w-2 rounded-full bg-emerald-500" />
+                SYNCED
+              </span>
+              <ThemeToggleButton />
+            </div>
           </div>
 
           {/* Center Telemetry Stack */}
-          <div className="w-full max-w-[650px] mx-auto my-auto py-6 space-y-5">
+          <div className="mx-auto my-auto w-full max-w-[650px] space-y-5 py-6">
             <div className="space-y-2.5">
               {rightEyebrow && (
                 <span
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[10.5px] font-bold tracking-[0.16em] uppercase ${
-                    isIndigo
-                      ? 'bg-indigo-500/12 border-indigo-400/28 text-indigo-200'
-                      : 'bg-cyan-400/10 border-cyan-400/25 text-cyan-300'
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10.5px] font-bold tracking-[0.16em] uppercase ${
+                    isNavyAccent
+                      ? 'border-[#0F2942]/25 bg-[#0F2942]/10 text-[#0F2942] dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-200'
+                      : 'border-[#0F766E]/25 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-200'
                   }`}
                 >
-                  {isIndigo && <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />}
+                  {isNavyAccent && <span className="h-1.5 w-1.5 rounded-full bg-[#0F2942] dark:bg-sky-400" />}
                   {rightEyebrow}
                 </span>
               )}
-              <h2 className="text-3xl xl:text-[37px] font-extrabold tracking-tight text-white leading-[1.15] max-w-[540px]">
+              <h2 className="max-w-[540px] text-3xl leading-[1.15] font-extrabold tracking-tight text-[#0F2438] xl:text-[37px] dark:text-white">
                 {rightHeadline}
               </h2>
-              <p className="text-[14px] text-slate-400 leading-relaxed max-w-[530px]">
+              <p className="max-w-[530px] text-[14px] leading-relaxed text-[#5A7288] dark:text-slate-400">
                 {rightSubtitle}
               </p>
             </div>
 
             {/* ECG Card */}
             <div className={`telemetry-card rounded-2xl p-5 ${activeHighlight === 'ecg' ? 'is-pulsed' : ''}`}>
-              <div className="flex items-center justify-between gap-3 mb-3.5">
-                <div className="flex items-center gap-2 text-[11.5px] font-bold tracking-[0.10em] text-slate-300 uppercase">
-                  <svg className="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <div className="mb-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-[11.5px] font-bold tracking-[0.10em] text-[#334E68] uppercase dark:text-slate-300">
+                  <svg className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
                   </svg>
-                  <span className="text-emerald-300 tabular-nums font-extrabold">
+                  <span className="font-extrabold text-[#047857] tabular-nums dark:text-emerald-300">
                     {BPM_PATTERN[bpmIdx]} BPM
                   </span>
-                  <span className="text-slate-500">&bull;</span>
+                  <span className="text-slate-400">&bull;</span>
                   <span>SMART CLINICAL TELEMETRY</span>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold tracking-[0.12em] uppercase shrink-0">
+                <span className="shrink-0 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold tracking-[0.12em] text-emerald-800 uppercase dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300">
                   ML ACTIVE
                 </span>
               </div>
 
               <div
                 ref={canvasWrapRef}
-                className="w-full h-[96px] rounded-xl bg-[#050c1d]/85 border border-slate-800/80 overflow-hidden"
+                className="h-[96px] w-full overflow-hidden rounded-xl border border-[#D8E2E9] bg-[#F6F9FB] dark:border-slate-800/80 dark:bg-[#0B141F]"
               >
-                <canvas ref={canvasRef} className="w-full h-full block" />
+                <canvas ref={canvasRef} className="block h-full w-full" />
               </div>
             </div>
 
-            {/* Two Side-by-Side Glass Telemetry Cards */}
+            {/* Two Side-by-Side Clinical Cards */}
             <div className="grid grid-cols-2 gap-4">
               {/* Card 1 */}
               <div
-                className={`telemetry-card rounded-2xl p-5 flex flex-col justify-between gap-2.5 ${
+                className={`telemetry-card flex flex-col justify-between gap-2.5 rounded-2xl p-5 ${
                   activeHighlight === 'card1' ? 'is-pulsed' : ''
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
                     className={`text-[10.5px] font-bold tracking-[0.14em] uppercase ${
-                      card1.eyebrowClassName || 'text-cyan-300'
+                      card1.eyebrowClassName || 'text-[#0F766E] dark:text-teal-300'
                     }`}
                   >
                     {card1.eyebrow}
@@ -454,13 +430,13 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
                 </div>
                 <div
                   key={card1.headingBumpKey ?? 'static'}
-                  className={`text-3xl font-extrabold tracking-tight leading-none origin-left ${
+                  className={`origin-left text-3xl leading-none font-extrabold tracking-tight ${
                     card1.headingBumpKey ? 'token-bump' : ''
                   }`}
                 >
                   {card1.heading}
                 </div>
-                <div className="text-[12.5px] text-slate-300/85 truncate">{card1.subline}</div>
+                <div className="truncate text-[12.5px] text-[#334E68] dark:text-slate-300/90">{card1.subline}</div>
                 {card1.metaPills && card1.metaPills.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {card1.metaPills.map((pill) => (
@@ -468,7 +444,7 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
                         key={pill.label}
                         className={
                           pill.className ||
-                          'px-2 py-0.5 rounded-full bg-cyan-400/12 border border-cyan-400/30 text-[10.5px] font-semibold text-cyan-200'
+                          'rounded-full border border-[#0F766E]/25 bg-[#0F766E]/10 px-2 py-0.5 text-[10.5px] font-semibold text-[#0F766E] dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-200'
                         }
                       >
                         {pill.label}
@@ -476,21 +452,21 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
                     ))}
                   </div>
                 )}
-                <div className="pt-2 mt-0.5 border-t border-slate-700/50 text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
+                <div className="mt-0.5 flex items-center gap-1.5 border-t border-[#D8E2E9] pt-2 text-[11px] font-medium text-[#5A7288] dark:border-slate-700/50 dark:text-slate-400">
                   {card1.footer}
                 </div>
               </div>
 
               {/* Card 2 */}
               <div
-                className={`telemetry-card rounded-2xl p-5 flex flex-col justify-between gap-2.5 ${
+                className={`telemetry-card flex flex-col justify-between gap-2.5 rounded-2xl p-5 ${
                   activeHighlight === 'card2' ? 'is-pulsed' : ''
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
                     className={`text-[10.5px] font-bold tracking-[0.14em] uppercase ${
-                      card2.eyebrowClassName || 'text-sky-300'
+                      card2.eyebrowClassName || 'text-[#0F2942] dark:text-sky-300'
                     }`}
                   >
                     {card2.eyebrow}
@@ -498,14 +474,14 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
                   <span className="shrink-0">{card2.rightIcon}</span>
                 </div>
                 <div>
-                  <div className="text-xl font-bold tracking-tight text-white leading-snug truncate">
+                  <div className="truncate text-xl leading-snug font-bold tracking-tight text-[#0F2438] dark:text-white">
                     {card2.title}
                   </div>
-                  <div className="mt-1.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-emerald-300">
+                  <div className="mt-1.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-emerald-700 dark:text-emerald-300">
                     {card2.featureLine}
                   </div>
                 </div>
-                <div className="pt-2 mt-0.5 border-t border-slate-700/50 text-[11px] font-medium text-emerald-300/90 flex items-center gap-1.5 truncate">
+                <div className="mt-0.5 flex items-center gap-1.5 truncate border-t border-[#D8E2E9] pt-2 text-[11px] font-medium text-emerald-700 dark:border-slate-700/50 dark:text-emerald-300/90">
                   {card2.footer}
                 </div>
               </div>
@@ -518,7 +494,7 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
               className="space-y-2"
             >
               <div
-                className="flex items-center justify-between gap-1 p-1.5 rounded-2xl bg-[#0a152e]/75 backdrop-blur-xl border border-slate-700/60"
+                className="flex items-center justify-between gap-1 rounded-2xl border border-[#D8E2E9] bg-white p-1.5 shadow-xs dark:border-slate-700/60 dark:bg-[#13202F]"
                 role="tablist"
                 aria-label="Workflow stages"
               >
@@ -534,18 +510,18 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
                           setCyclePaused(true);
                           setInternalStep(idx);
                         }}
-                        className={`flex-1 px-2.5 py-2 rounded-xl border text-[10.5px] font-bold tracking-[0.09em] uppercase transition whitespace-nowrap ${
+                        className={`flex-1 whitespace-nowrap rounded-xl border px-2.5 py-2 text-[10.5px] font-bold tracking-[0.09em] uppercase transition ${
                           active
-                            ? isIndigo
-                              ? 'bg-indigo-500/20 border-indigo-400/45 text-white shadow-[0_0_16px_rgba(99,102,241,0.28)]'
-                              : 'bg-cyan-400/15 border-cyan-400/40 text-white shadow-[0_0_16px_rgba(34,211,238,0.24)]'
-                            : 'border-transparent text-slate-400 hover:text-white'
+                            ? isNavyAccent
+                              ? 'border-[#0F2942] bg-[#0F2942] text-white dark:border-teal-400/50 dark:bg-[#0D9488]'
+                              : 'border-[#0F766E] bg-[#0F766E] text-white dark:border-teal-400/50 dark:bg-[#0D9488]'
+                            : 'border-transparent text-[#5A7288] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white'
                         }`}
                       >
                         {step.label}
                       </button>
                       {idx < flowSteps.length - 1 && (
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-600 shrink-0" aria-hidden="true" />
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-600" aria-hidden="true" />
                       )}
                     </React.Fragment>
                   );
@@ -553,19 +529,18 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
               </div>
 
               {showStepCaption && currentStep?.caption && (
-                <p className="text-[12px] text-slate-400 text-center">{currentStep.caption}</p>
+                <p className="text-center text-[12px] text-[#5A7288] dark:text-slate-400">{currentStep.caption}</p>
               )}
             </div>
 
-            {/* Optional Onboarding / Clinical Perk Chips */}
             {perkChips && perkChips.length > 0 && (
               <div className="flex flex-wrap items-center justify-center gap-2.5">
                 {perkChips.map((chip) => (
                   <span
                     key={chip.label}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.03] border border-slate-700/55 text-[11.5px] font-medium text-slate-300"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#D8E2E9] bg-white px-3 py-1.5 text-[11.5px] font-medium text-[#334E68] shadow-2xs dark:border-slate-700/60 dark:bg-[#13202F] dark:text-slate-300"
                   >
-                    <span className={`w-1.5 h-1.5 rounded-full ${chip.dotClassName}`} />
+                    <span className={`h-1.5 w-1.5 rounded-full ${chip.dotClassName}`} />
                     {chip.label}
                   </span>
                 ))}
@@ -574,15 +549,15 @@ export const ObsidianAuthLayout: React.FC<ObsidianAuthLayoutProps> = ({
           </div>
 
           {/* Bottom Bar */}
-          <div className="flex items-center justify-between gap-4 pt-4 border-t border-slate-800/70 text-[12px] text-slate-400">
+          <div className="flex items-center justify-between gap-4 border-t border-[#D8E2E9] pt-4 text-[12px] text-[#5A7288] dark:border-slate-800/70 dark:text-slate-400">
             <div className="inline-flex items-center gap-2">
-              <svg className="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                 <path d="m9 12 2 2 4-4" />
               </svg>
               <span>Role-Based JWT Security &bull; ML Queue Prediction</span>
             </div>
-            <span className="px-2.5 py-0.5 rounded-md bg-white/[0.04] border border-slate-700/70 text-[11px] font-mono text-slate-400">
+            <span className="rounded-md border border-[#D8E2E9] bg-white px-2.5 py-0.5 font-mono text-[11px] text-[#5A7288] dark:border-slate-700/70 dark:bg-[#13202F] dark:text-slate-400">
               v2.1
             </span>
           </div>

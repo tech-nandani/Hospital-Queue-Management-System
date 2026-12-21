@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
+import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
 import { todayIsoDate } from '../../utils/dateTime';
 import {
@@ -73,6 +74,8 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
   onCompleted,
 }) => {
   const { showToast } = useToast();
+  const { isDark } = useTheme();
+  const aiMode = isDark ? 'obsidian' : 'light';
   const [contextData, setContextData] = useState<ConsultationContext | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -235,7 +238,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
 
   if (!activeAppt) {
     return (
-      <div className="glass-card rounded-3xl p-12 text-center text-sm text-slate-400">
+      <div className="glass-card rounded-3xl p-12 text-center text-sm text-[#4E6478] dark:text-slate-400">
         No appointments available for consultation. Select a patient from Today&apos;s Queue.
       </div>
     );
@@ -247,18 +250,20 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
       <div className="glass-card flex flex-wrap items-center justify-between gap-4 rounded-3xl p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-1 font-mono text-xs font-extrabold text-cyan-200">
+            <span className="rounded-lg border border-[#0F766E]/25 bg-[#0F766E]/10 px-2.5 py-1 font-mono text-xs font-extrabold text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200">
               Token #{activeAppt.queue_token}
             </span>
-            <span className="rounded-lg border border-slate-700 bg-[#050c1d]/85 px-2.5 py-1 font-mono text-xs font-bold text-slate-200">
+            <span className="rounded-lg border border-[#CBD8E1] bg-[#EEF3F6] px-2.5 py-1 font-mono text-xs font-bold text-[#334E68] dark:border-slate-700 dark:bg-[#0D1621]/85 dark:text-slate-200">
               {contextData?.patient.patient_code || `P-${1000 + activeAppt.patient}`}
             </span>
-            <span className="rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-200">
+            <span className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200">
               {activeAppt.priority}
             </span>
           </div>
-          <h2 className="mt-2 text-xl font-extrabold text-white">{activeAppt.patient_name}</h2>
-          <p className="text-xs text-slate-400">
+          <h2 className="mt-2 text-xl font-extrabold text-[#0F2438] dark:text-white">
+            {activeAppt.patient_name}
+          </h2>
+          <p className="text-xs text-[#4E6478] dark:text-slate-400">
             {activeAppt.patient_age ?? '—'} yrs &bull; {activeAppt.patient_gender || 'N/A'} &bull;{' '}
             {activeAppt.patient_mobile}
           </p>
@@ -287,14 +292,16 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Left: Alerts & History */}
         <div className="space-y-4 xl:col-span-3">
-          <div className="glass-card rounded-3xl border border-rose-500/35 bg-rose-500/10 p-4">
-            <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-rose-200">
-              <AlertTriangle className="h-4 w-4 text-rose-300" /> Important Alerts
+          <div className="glass-card rounded-3xl border border-rose-200 bg-rose-50/75 p-4 dark:border-rose-500/35 dark:bg-rose-500/10">
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-rose-800 dark:text-rose-200">
+              <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-rose-300" /> Important Alerts
             </div>
             {(contextData?.alerts || []).length === 0 ? (
-              <p className="text-xs text-rose-200/80">No allergies or chronic alerts noted.</p>
+              <p className="text-xs text-rose-900/75 dark:text-rose-200/80">
+                No allergies or chronic alerts noted.
+              </p>
             ) : (
-              <ul className="space-y-1 text-xs font-semibold text-rose-100">
+              <ul className="space-y-1 text-xs font-semibold text-rose-900 dark:text-rose-100">
                 {contextData!.alerts.map((al, i) => (
                   <li key={i}>&bull; {al}</li>
                 ))}
@@ -303,20 +310,22 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
           </div>
 
           <div className="glass-card rounded-3xl p-4">
-            <h3 className="mb-2 text-xs font-extrabold tracking-wider text-slate-300 uppercase">
+            <h3 className="mb-2 text-xs font-extrabold tracking-wider text-[#4E6478] uppercase dark:text-slate-300">
               Patient History
             </h3>
             {(contextData?.history || []).length === 0 ? (
-              <p className="text-xs text-slate-400">No prior completed visits.</p>
+              <p className="text-xs text-[#4E6478] dark:text-slate-400">No prior completed visits.</p>
             ) : (
               <div className="space-y-2">
                 {contextData!.history.slice(0, 4).map((h) => (
                   <div
                     key={h.id}
-                    className="rounded-xl border border-slate-800 bg-[#050c1d]/80 p-2.5 text-xs"
+                    className="rounded-xl border border-[#D8E2E9] bg-[#F7FAFC] p-2.5 text-xs dark:border-slate-800 dark:bg-[#0D1621]/80"
                   >
-                    <div className="font-bold text-white">{h.diagnosis || h.visit_type}</div>
-                    <div className="text-[11px] text-slate-400">
+                    <div className="font-bold text-[#0F2438] dark:text-white">
+                      {h.diagnosis || h.visit_type}
+                    </div>
+                    <div className="text-[11px] text-[#4E6478] dark:text-slate-400">
                       {h.date} &bull; {h.doctor}
                     </div>
                   </div>
@@ -326,17 +335,17 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
           </div>
 
           <div className="glass-card rounded-3xl p-4">
-            <h3 className="mb-2 text-xs font-extrabold tracking-wider text-slate-300 uppercase">
+            <h3 className="mb-2 text-xs font-extrabold tracking-wider text-[#4E6478] uppercase dark:text-slate-300">
               Current Medications
             </h3>
             {(contextData?.current_medications || []).length === 0 ? (
-              <p className="text-xs text-slate-400">None recorded.</p>
+              <p className="text-xs text-[#4E6478] dark:text-slate-400">None recorded.</p>
             ) : (
               <div className="space-y-1.5 text-xs">
                 {contextData!.current_medications.map((m, i) => (
                   <div
                     key={i}
-                    className="rounded-xl border border-cyan-400/25 bg-cyan-500/10 px-2.5 py-1.5 font-semibold text-cyan-200"
+                    className="rounded-xl border border-[#0F766E]/25 bg-[#0F766E]/10 px-2.5 py-1.5 font-semibold text-[#0F766E] dark:border-teal-400/25 dark:bg-teal-500/10 dark:text-teal-200"
                   >
                     {m.name} &mdash; {m.dosage} ({m.frequency})
                   </div>
@@ -350,7 +359,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
         <div className="space-y-4 xl:col-span-6">
           {/* Chief Complaint */}
           <div className="glass-card rounded-3xl p-5">
-            <h3 className="mb-3 text-sm font-extrabold text-white">
+            <h3 className="mb-3 text-sm font-extrabold text-[#0F2438] dark:text-white">
               Chief Complaint &amp; Symptoms
             </h3>
             <div className="flex flex-wrap gap-2">
@@ -377,7 +386,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
                   );
                   setNewSymptom('');
                 }}
-                className="rounded-xl border border-cyan-400/35 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
+                className="rounded-xl border border-[#0F766E]/30 bg-[#0F766E]/10 px-3 py-2 text-xs font-bold text-[#0F766E] transition hover:bg-[#0F766E]/18 dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/25"
               >
                 Add
               </button>
@@ -402,7 +411,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
 
           {/* Clinical Notes */}
           <div className="glass-card rounded-3xl p-5">
-            <h3 className="mb-2 text-sm font-extrabold text-white">
+            <h3 className="mb-2 text-sm font-extrabold text-[#0F2438] dark:text-white">
               Clinical Examination Notes
             </h3>
             <div className="mb-2.5 flex flex-wrap gap-1.5">
@@ -411,7 +420,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
                   key={i}
                   type="button"
                   onClick={() => setNotes((prev) => (prev ? `${prev}\n${tpl}` : tpl))}
-                  className="rounded-lg border border-slate-700/80 bg-[#050c1d]/80 px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-cyan-400/45 hover:text-cyan-200"
+                  className="rounded-lg border border-[#CBD8E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#334E68] transition hover:border-[#0F766E]/45 hover:text-[#0F766E] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-300 dark:hover:border-teal-400/45 dark:hover:text-teal-200"
                 >
                   + Template {i + 1}
                 </button>
@@ -428,7 +437,9 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
 
           {/* Diagnosis */}
           <div className="glass-card rounded-3xl p-5">
-            <h3 className="mb-3 text-sm font-extrabold text-white">Diagnosis</h3>
+            <h3 className="mb-3 text-sm font-extrabold text-[#0F2438] dark:text-white">
+              Diagnosis
+            </h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <input
                 type="text"
@@ -458,7 +469,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
                     setAdditionalDx((prev) => [...prev, newDx.trim()]);
                     setNewDx('');
                   }}
-                  className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:border-cyan-400/40"
+                  className="rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] px-3 py-2 text-xs font-bold text-[#334E68] hover:border-[#0F766E]/45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-400/40"
                 >
                   + Add
                 </button>
@@ -469,13 +480,13 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
                 {additionalDx.map((dx, i) => (
                   <span
                     key={i}
-                    className="inline-flex items-center gap-1 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#0F766E]/25 bg-[#0F766E]/10 px-2.5 py-1 text-[11px] font-bold text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200"
                   >
                     {dx}
                     <button
                       type="button"
                       onClick={() => setAdditionalDx((prev) => prev.filter((_, idx) => idx !== i))}
-                      className="text-cyan-100 hover:text-white"
+                      className="text-[#0F766E] hover:text-[#0F2438] dark:text-teal-100 dark:hover:text-white"
                     >
                       ×
                     </button>
@@ -488,8 +499,8 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
           {/* Prescription Builder */}
           <div className="glass-card rounded-3xl p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-white">
-                <Pill className="h-4 w-4 text-cyan-300" /> Prescription Items
+              <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#0F2438] dark:text-white">
+                <Pill className="h-4 w-4 text-[#0F766E] dark:text-teal-300" /> Prescription Items
               </h3>
               <button
                 type="button"
@@ -505,7 +516,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
                     },
                   ])
                 }
-                className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-1 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#0F766E]/30 bg-[#0F766E]/10 px-2.5 py-1 text-xs font-bold text-[#0F766E] hover:bg-[#0F766E]/18 dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/25"
               >
                 <Plus className="h-3.5 w-3.5" /> Add Medicine
               </button>
@@ -517,7 +528,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
                   key={preset.name}
                   type="button"
                   onClick={() => setRxItems((prev) => [...prev, { ...preset }])}
-                  className="rounded-full border border-slate-700/80 bg-[#050c1d]/80 px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-cyan-400/45 hover:text-cyan-200"
+                  className="rounded-full border border-[#CBD8E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#334E68] transition hover:border-[#0F766E]/45 hover:text-[#0F766E] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-300 dark:hover:border-teal-400/45 dark:hover:text-teal-200"
                 >
                   + {preset.name}
                 </button>
@@ -528,7 +539,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
               {rxItems.map((item, idx) => (
                 <div
                   key={idx}
-                  className="grid grid-cols-12 gap-1.5 rounded-2xl border border-slate-800 bg-[#050c1d]/80 p-2"
+                  className="grid grid-cols-12 gap-1.5 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-2 dark:border-slate-800 dark:bg-[#0D1621]/80"
                 >
                   <input
                     type="text"
@@ -577,7 +588,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
                   <button
                     type="button"
                     onClick={() => setRxItems((prev) => prev.filter((_, i) => i !== idx))}
-                    className="col-span-1 flex items-center justify-center text-rose-400 hover:text-rose-300"
+                    className="col-span-1 flex items-center justify-center text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -589,13 +600,15 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
           {/* Follow-up Scheduler */}
           <div className="glass-card rounded-3xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-extrabold text-white">Schedule Follow-up?</h3>
-              <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-200">
+              <h3 className="text-sm font-extrabold text-[#0F2438] dark:text-white">
+                Schedule Follow-up?
+              </h3>
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-[#334E68] dark:text-slate-200">
                 <input
                   type="checkbox"
                   checked={scheduleFollowUp}
                   onChange={(e) => setScheduleFollowUp(e.target.checked)}
-                  className="h-4 w-4 accent-cyan-400"
+                  className="h-4 w-4 accent-[#0F766E] dark:accent-teal-400"
                 />
                 <span>Book Follow-up Appointment</span>
               </label>
@@ -633,7 +646,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
         {/* Right: Vitals, Labs, Advice, Clinical AI */}
         <div className="space-y-4 xl:col-span-3">
           <div className="glass-card rounded-3xl p-4">
-            <h3 className="mb-3 text-xs font-extrabold tracking-wider text-slate-300 uppercase">
+            <h3 className="mb-3 text-xs font-extrabold tracking-wider text-[#4E6478] uppercase dark:text-slate-300">
               Vital Signs
             </h3>
             <div className="grid grid-cols-2 gap-2">
@@ -677,10 +690,10 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
           </div>
 
           <div className="glass-card rounded-3xl p-4">
-            <h3 className="mb-2 flex items-center gap-1.5 text-xs font-extrabold tracking-wider text-slate-300 uppercase">
-              <FlaskConical className="h-3.5 w-3.5 text-violet-300" /> Lab Investigations
+            <h3 className="mb-2 flex items-center gap-1.5 text-xs font-extrabold tracking-wider text-[#4E6478] uppercase dark:text-slate-300">
+              <FlaskConical className="h-3.5 w-3.5 text-[#0F766E] dark:text-teal-300" /> Lab Investigations
             </h3>
-            <div className="max-h-36 space-y-1.5 overflow-y-auto pr-1 text-xs text-slate-200">
+            <div className="max-h-36 space-y-1.5 overflow-y-auto pr-1 text-xs text-[#334E68] dark:text-slate-200">
               {(
                 contextData?.available_tests || [
                   'CBC',
@@ -699,7 +712,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
                         e.target.checked ? [...prev, test] : prev.filter((t) => t !== test),
                       )
                     }
-                    className="h-3.5 w-3.5 accent-cyan-400"
+                    className="h-3.5 w-3.5 accent-[#0F766E] dark:accent-teal-400"
                   />
                   <span>{test}</span>
                 </label>
@@ -720,7 +733,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
                   setSelectedTests((prev) => [...prev, customTest.trim()]);
                   setCustomTest('');
                 }}
-                className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-xs font-bold text-slate-200 hover:border-cyan-400/40"
+                className="rounded-lg border border-[#CBD8E1] bg-[#EEF3F6] px-2.5 text-xs font-bold text-[#334E68] hover:border-[#0F766E]/45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-400/40"
               >
                 +
               </button>
@@ -728,7 +741,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
           </div>
 
           <div className="glass-card rounded-3xl p-4">
-            <h3 className="mb-2 text-xs font-extrabold tracking-wider text-slate-300 uppercase">
+            <h3 className="mb-2 text-xs font-extrabold tracking-wider text-[#4E6478] uppercase dark:text-slate-300">
               Advice &amp; Next Steps
             </h3>
             <textarea
@@ -738,7 +751,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
               placeholder="Patient care instructions..."
               className="dark-input w-full rounded-xl p-2.5 text-xs"
             />
-            <div className="mt-2.5 space-y-1.5 text-[11px] text-slate-300">
+            <div className="mt-2.5 space-y-1.5 text-[11px] text-[#334E68] dark:text-slate-300">
               {NEXT_STEPS_OPTIONS.map((opt) => (
                 <label key={opt} className="flex items-start gap-2">
                   <input
@@ -749,7 +762,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
                         e.target.checked ? [...prev, opt] : prev.filter((s) => s !== opt),
                       )
                     }
-                    className="mt-0.5 h-3.5 w-3.5 accent-cyan-400"
+                    className="mt-0.5 h-3.5 w-3.5 accent-[#0F766E] dark:accent-teal-400"
                   />
                   <span>{opt}</span>
                 </label>
@@ -759,8 +772,8 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
 
           {/* Clinical AI Card */}
           <div className="ai-promo rounded-3xl p-4">
-            <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-violet-200">
-              <Bot className="h-4 w-4 text-cyan-300" /> Clinical AI Assistant
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#0F2438] dark:text-teal-200">
+              <Bot className="h-4 w-4 text-[#0F766E] dark:text-teal-300" /> Clinical AI Assistant
             </div>
             <div className="flex flex-wrap gap-1.5">
               {[
@@ -773,38 +786,38 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
                   type="button"
                   disabled={aiLoading}
                   onClick={() => askClinicalAi(p)}
-                  className="rounded-lg border border-violet-400/35 bg-[#050c1d]/80 px-2.5 py-1 text-[11px] font-bold text-violet-100 transition hover:border-cyan-400/45 hover:text-cyan-200"
+                  className="rounded-lg border border-[#CBD8E1] bg-white px-2.5 py-1 text-[11px] font-bold text-[#0F766E] transition hover:border-[#0F766E]/45 dark:border-teal-400/35 dark:bg-[#0D1621]/80 dark:text-teal-100 dark:hover:border-teal-400/60"
                 >
-                  <Sparkles className="mr-1 inline h-3 w-3 text-cyan-300" />
+                  <Sparkles className="mr-1 inline h-3 w-3 text-[#0F766E] dark:text-teal-300" />
                   {p}
                 </button>
               ))}
             </div>
             {aiLoading && (
-              <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-violet-400/30 bg-[#050c1d]/85 px-3 py-2 text-[11px] font-bold text-violet-200">
+              <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-[#0F766E]/25 bg-white px-3 py-2 text-[11px] font-bold text-[#0F766E] dark:border-teal-400/30 dark:bg-[#0D1621]/85 dark:text-teal-200">
                 <span>Generating structured summary</span>
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-400" />
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#0F766E] dark:bg-teal-400" />
               </div>
             )}
             {aiReply && !aiLoading && (
-              <div className="mt-2.5 space-y-2.5 rounded-2xl border border-slate-800 bg-[#050c1d]/90 p-3">
+              <div className="mt-2.5 space-y-2.5 rounded-2xl border border-[#D8E2E9] bg-white p-3 dark:border-slate-800 dark:bg-[#0D1621]/90">
                 <AiFormattedResponse
                   text={aiReply}
                   bulletPoints={aiMeta?.bulletPoints}
                   guidanceTitle={
                     formatTriageSourceBadge(aiMeta?.triageSource) || 'Clinical Action Summary'
                   }
-                  variant="obsidian"
+                  variant={aiMode}
                   compact
                 />
                 {aiMeta?.followUps && aiMeta.followUps.length > 0 && (
-                  <div className="flex flex-wrap gap-1 border-t border-slate-800/80 pt-2">
+                  <div className="flex flex-wrap gap-1 border-t border-[#D8E2E9] pt-2 dark:border-slate-800/80">
                     {aiMeta.followUps.slice(0, 3).map((chip) => (
                       <button
                         key={chip}
                         type="button"
                         onClick={() => askClinicalAi(chip)}
-                        className="rounded-full border border-slate-700/75 bg-slate-900/80 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 transition hover:border-cyan-400/50 hover:bg-slate-800"
+                        className="rounded-full border border-[#CBD8E1] bg-[#EEF3F6] px-2 py-0.5 text-[10px] font-semibold text-[#0F766E] transition hover:border-[#0F766E]/45 dark:border-slate-700/75 dark:bg-slate-900/80 dark:text-teal-200 dark:hover:border-teal-400/50 dark:hover:bg-slate-800"
                       >
                         {chip}
                       </button>
@@ -822,7 +835,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
         <button
           type="button"
           onClick={() => onSelectAppointment(null)}
-          className="rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-2 text-xs font-bold text-slate-300 hover:text-white"
+          className="rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] px-4 py-2 text-xs font-bold text-[#334E68] hover:text-[#0F2438] dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:text-white"
         >
           Cancel
         </button>
@@ -830,7 +843,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
           type="button"
           disabled={saving}
           onClick={handleSaveDraft}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-500/15 px-4 py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F766E]/30 bg-[#0F766E]/10 px-4 py-2 text-xs font-bold text-[#0F766E] hover:bg-[#0F766E]/18 dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/25"
         >
           <Save className="h-3.5 w-3.5" /> Save Draft
         </button>
@@ -838,7 +851,7 @@ export const DoctorConsultationTab: React.FC<DoctorConsultationTabProps> = ({
           type="button"
           disabled={saving}
           onClick={handleComplete}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-5 py-2 text-xs font-extrabold text-slate-950 shadow-lg transition hover:bg-emerald-400"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
         >
           <CheckCircle2 className="h-4 w-4" /> Complete Consultation
         </button>

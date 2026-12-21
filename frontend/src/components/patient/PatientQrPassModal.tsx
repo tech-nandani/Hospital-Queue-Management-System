@@ -42,7 +42,7 @@ export const PatientQrPassModal: React.FC<PatientQrPassModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[115] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[115] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -52,14 +52,14 @@ export const PatientQrPassModal: React.FC<PatientQrPassModalProps> = ({
     >
       <div className="glass-modal modal-pop w-full max-w-[360px] rounded-3xl p-6 text-center">
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-[10px] font-extrabold tracking-widest text-cyan-300 uppercase">
+          <span className="text-[10px] font-extrabold tracking-widest text-[#0F766E] uppercase dark:text-teal-300">
             OPD Boarding Pass
           </span>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="text-slate-400 transition hover:text-white"
+            className="text-[#4E6478] transition hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -68,8 +68,8 @@ export const PatientQrPassModal: React.FC<PatientQrPassModalProps> = ({
         <div className="font-mono text-3xl font-extrabold token-glow">
           #{appointment.queue_token}
         </div>
-        <div className="mt-1 text-xs font-bold text-white">{patientName}</div>
-        <div className="text-[11px] text-slate-400">
+        <div className="mt-1 text-xs font-bold text-[#0F2438] dark:text-white">{patientName}</div>
+        <div className="text-[11px] text-[#4E6478] dark:text-slate-400">
           {appointment.department} &bull; {doctorName}
         </div>
 
@@ -81,20 +81,21 @@ export const PatientQrPassModal: React.FC<PatientQrPassModalProps> = ({
           />
         </div>
 
-        <div className="space-y-1 rounded-2xl border border-slate-800 bg-[#050c1d]/90 p-3 text-xs text-slate-300">
+        <div className="space-y-1 rounded-2xl border border-[#D8E2E9] bg-[#EEF3F6] p-3 text-xs text-[#334E68] dark:border-slate-800 dark:bg-[#0D1621]/90 dark:text-slate-300">
           <div>
-            <strong className="text-white">Slot:</strong> {displayDate} &bull; {timeSlot}
+            <strong className="text-[#0F2438] dark:text-white">Slot:</strong> {displayDate} &bull;{' '}
+            {timeSlot}
           </div>
           <div>
-            <strong className="text-white">Priority:</strong> {appointment.priority} &bull; Est.
-            Wait ~{appointment.estimated_wait_minutes}m
+            <strong className="text-[#0F2438] dark:text-white">Priority:</strong>{' '}
+            {appointment.priority} &bull; Est. Wait ~{appointment.estimated_wait_minutes}m
           </div>
         </div>
 
         <button
           type="button"
           onClick={handleCopyPass}
-          className="group mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 py-2.5 text-xs font-extrabold text-slate-950 transition hover:brightness-110"
+          className="cta-primary group mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold text-white transition"
         >
           <span>Copy Digital Pass</span>
           <KineticDiagArrow className="h-3.5 w-3.5" />

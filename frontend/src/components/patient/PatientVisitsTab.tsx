@@ -96,8 +96,8 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-white">My Visits</h1>
-          <p className="text-sm text-slate-400">
+          <h1 className="text-2xl font-extrabold text-[#0F2438] dark:text-white">My Visits</h1>
+          <p className="text-sm text-[#4E6478] dark:text-slate-400">
             Track active queue tokens, reschedule upcoming visits, or review completed summaries.
           </p>
         </div>
@@ -105,7 +105,7 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
           <button
             type="button"
             onClick={() => setClearAllConfirm(true)}
-            className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2 text-xs font-extrabold text-rose-300 transition hover:bg-rose-500/20"
+            className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-extrabold text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
           >
             Clear cancelled ({counts.Cancelled})
           </button>
@@ -123,8 +123,8 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
               onClick={() => setFilter(tab)}
               className={`rounded-full border px-4 py-1.5 text-xs font-bold transition ${
                 active
-                  ? 'border-cyan-400 bg-cyan-500/15 text-cyan-200'
-                  : 'border-slate-700/75 bg-[#060f22]/80 text-slate-400 hover:text-white'
+                  ? 'border-[#0F766E] bg-[#0F766E] text-white dark:border-teal-400 dark:bg-teal-500/15 dark:text-teal-200'
+                  : 'border-[#CBD8E1] bg-white text-[#4E6478] hover:text-[#0F2438] dark:border-slate-700/75 dark:bg-[#0D1621]/80 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
               {tab} ({counts[tab]})
@@ -134,22 +134,24 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
       </div>
 
       {counts.Cancelled > 0 && (filter === 'All' || filter === 'Cancelled') && (
-        <div className="rounded-2xl border border-slate-800 bg-[#060f22]/75 px-4 py-2.5 text-xs text-slate-400">
+        <div className="rounded-2xl border border-[#D8E2E9] bg-[#EEF3F6] px-4 py-2.5 text-xs text-[#4E6478] dark:border-slate-800 dark:bg-[#0D1621]/75 dark:text-slate-400">
           Cancelled visits auto-clean after 7 days, or you can remove them anytime.
         </div>
       )}
 
       {filtered.length === 0 ? (
         <div className="glass-card rounded-3xl p-12 text-center">
-          <p className="text-sm font-bold text-white">No visits in {filter}.</p>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="text-sm font-bold text-[#0F2438] dark:text-white">
+            No visits in {filter}.
+          </p>
+          <p className="mt-1 text-xs text-[#4E6478] dark:text-slate-400">
             Your scheduled and completed outpatient visits appear here.
           </p>
           {onBookVisit && (
             <button
               type="button"
               onClick={onBookVisit}
-              className="mt-4 rounded-xl bg-cyan-400 px-4 py-2 text-xs font-extrabold text-slate-950"
+              className="cta-primary mt-4 rounded-xl px-4 py-2 text-xs font-extrabold text-white"
             >
               Book an Appointment
             </button>
@@ -163,16 +165,16 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
             );
             const spine =
               a.status === 'cancelled'
-                ? 'border-l-rose-500'
+                ? 'border-l-rose-600 dark:border-l-rose-500'
                 : a.status === 'completed'
-                  ? 'border-l-emerald-400'
-                  : 'border-l-cyan-400';
+                  ? 'border-l-emerald-600 dark:border-l-emerald-400'
+                  : 'border-l-[#0F766E] dark:border-l-teal-400';
             const pill =
               a.status === 'cancelled'
-                ? 'border-rose-400/35 bg-rose-500/15 text-rose-300'
+                ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-300'
                 : a.status === 'completed'
-                  ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
-                  : 'border-cyan-400/35 bg-cyan-500/15 text-cyan-200';
+                  ? 'border-emerald-600/25 bg-emerald-50 text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300'
+                  : 'border-[#0F766E]/25 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200';
             const rated = localRatings[a.id];
 
             return (
@@ -181,29 +183,35 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
                 className={`glass-card flex flex-col justify-between gap-4 rounded-2xl border-l-4 ${spine} p-5 sm:flex-row sm:items-center`}
               >
                 <div className="flex items-start gap-4">
-                  <div className="flex h-12 w-16 shrink-0 flex-col items-center justify-center rounded-2xl border border-slate-800 bg-[#050c1d] font-mono">
-                    <span className="text-[9px] text-slate-400 uppercase">TOKEN</span>
-                    <span className="text-sm font-extrabold text-white">#{a.queue_token}</span>
+                  <div className="flex h-12 w-16 shrink-0 flex-col items-center justify-center rounded-2xl border border-[#D8E2E9] bg-[#EEF3F6] font-mono dark:border-slate-800 dark:bg-[#0B131C]">
+                    <span className="text-[9px] text-[#647B8F] uppercase dark:text-slate-400">
+                      TOKEN
+                    </span>
+                    <span className="text-sm font-extrabold text-[#0F2438] dark:text-white">
+                      #{a.queue_token}
+                    </span>
                   </div>
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-base font-extrabold text-white">{a.department}</span>
+                      <span className="text-base font-extrabold text-[#0F2438] dark:text-white">
+                        {a.department}
+                      </span>
                       <span
                         className={`rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold capitalize ${pill}`}
                       >
                         {a.status.replace('_', ' ')}
                       </span>
                       {rated && (
-                        <span className="rounded-full border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-bold text-amber-200">
+                        <span className="rounded-full border border-amber-600/25 bg-amber-50 px-2 py-0.5 text-[10.5px] font-bold text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200">
                           Rated {rated}&#9733;
                         </span>
                       )}
                     </div>
-                    <div className="text-xs font-semibold text-slate-300">
+                    <div className="text-xs font-semibold text-[#334E68] dark:text-slate-300">
                       {a.doctor_details?.name || 'Assigned Doctor'} &bull;{' '}
                       {formatReadableDate(a.appointment_date)} at {to12HourSlot(a.appointment_time)}
                     </div>
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs text-[#4E6478] dark:text-slate-400">
                       {a.priority} Priority
                       {isActive ? ` • ~${a.estimated_wait_minutes} min estimated wait` : ''}
                     </div>
@@ -215,7 +223,7 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenQrPass(a)}
-                      className="rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25"
+                      className="rounded-xl border border-emerald-600/25 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
                     >
                       QR Pass
                     </button>
@@ -225,14 +233,14 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => openReschedule(a)}
-                        className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-cyan-200 hover:border-cyan-400/40"
+                        className="rounded-xl border border-[#CBD8E1] bg-white px-3.5 py-2 text-xs font-bold text-[#0F766E] transition hover:border-[#0F766E]/45 hover:bg-[#EEF3F6] dark:border-slate-700 dark:bg-slate-900 dark:text-teal-200 dark:hover:border-teal-400/40"
                       >
                         Reschedule
                       </button>
                       <button
                         type="button"
                         onClick={() => setCancelTarget(a)}
-                        className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20"
+                        className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
                       >
                         Cancel
                       </button>
@@ -246,7 +254,7 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
                           setRatingTarget(a);
                           setRatingStars(rated || 5);
                         }}
-                        className="rounded-xl border border-amber-400/35 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+                        className="rounded-xl border border-amber-600/25 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800 transition hover:bg-amber-100 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
                       >
                         {rated ? `Rated ${rated}★` : 'Rate Visit'}
                       </button>
@@ -254,7 +262,7 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
                         <button
                           type="button"
                           onClick={onViewRecords}
-                          className="group inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-200 hover:border-cyan-400/40"
+                          className="group inline-flex items-center gap-1 rounded-xl border border-[#CBD8E1] bg-white px-3.5 py-2 text-xs font-bold text-[#334E68] transition hover:border-[#0F766E]/40 hover:text-[#0F766E] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-teal-400/40"
                         >
                           <span>View Rx</span>
                           <KineticRightArrow className="h-3 w-3" />
@@ -270,7 +278,7 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
                         await onRefresh();
                         showToast('Cancelled visit removed.', 'info');
                       }}
-                      className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-300 hover:border-rose-400/40 hover:text-rose-300"
+                      className="rounded-xl border border-[#CBD8E1] bg-white px-3.5 py-2 text-xs font-bold text-[#4E6478] transition hover:border-rose-300 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-rose-400/40 dark:hover:text-rose-300"
                     >
                       Remove
                     </button>
@@ -285,21 +293,23 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
       {/* Reschedule Modal */}
       {reschedTarget && (
         <div
-          className="fixed inset-0 z-[115] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[115] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
           onClick={(e) => {
             if (e.target === e.currentTarget) setReschedTarget(null);
           }}
         >
           <div className="glass-modal modal-pop w-full max-w-[460px] rounded-3xl p-6">
-            <h3 className="text-base font-extrabold text-white">
+            <h3 className="text-base font-extrabold text-[#0F2438] dark:text-white">
               Reschedule Visit (#{reschedTarget.queue_token})
             </h3>
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="mt-0.5 text-xs text-[#4E6478] dark:text-slate-400">
               {reschedTarget.department} &bull; {reschedTarget.doctor_details?.name}
             </p>
             <div className="mt-4 space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-300">New Date</label>
+                <label className="mb-1 block text-xs font-bold text-[#334E68] dark:text-slate-300">
+                  New Date
+                </label>
                 <ObsidianDatePicker
                   value={reschedDate}
                   min={today}
@@ -320,7 +330,7 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#334E68] dark:text-slate-300">
                   New Time Slot
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -333,12 +343,12 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
                         type="button"
                         disabled={busy}
                         onClick={() => setReschedSlot(slot)}
-                        className={`rounded-full border px-2.5 py-1 text-[11px] font-bold tabular-nums ${
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-bold tabular-nums transition ${
                           active
-                            ? 'border-cyan-400 bg-cyan-400 font-extrabold text-slate-950'
+                            ? 'border-[#0F766E] bg-[#0F766E] font-extrabold text-white dark:border-teal-400 dark:bg-teal-400 dark:text-slate-950'
                             : busy
-                              ? 'border-slate-800 bg-slate-900 text-slate-600 line-through'
-                              : 'border-slate-700 text-slate-300 hover:border-cyan-400/50'
+                              ? 'border-[#D8E2E9] bg-[#EEF3F6] text-[#94A3B8] line-through dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600'
+                              : 'border-[#CBD8E1] bg-white text-[#334E68] hover:border-[#0F766E]/55 dark:border-slate-700 dark:bg-transparent dark:text-slate-300 dark:hover:border-teal-400/50'
                         }`}
                       >
                         {slot}
@@ -352,7 +362,7 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
               <button
                 type="button"
                 onClick={() => setReschedTarget(null)}
-                className="rounded-xl px-4 py-2 text-xs font-bold text-slate-400 hover:text-white"
+                className="rounded-xl px-4 py-2 text-xs font-bold text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
               >
                 Cancel
               </button>
@@ -374,7 +384,7 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
                     );
                   }
                 }}
-                className="rounded-xl bg-cyan-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-cyan-300"
+                className="cta-primary rounded-xl px-4 py-2 text-xs font-extrabold text-white"
               >
                 Save New Slot
               </button>
@@ -386,14 +396,16 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
       {/* Rate Visit Modal */}
       {ratingTarget && (
         <div
-          className="fixed inset-0 z-[115] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[115] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
           onClick={(e) => {
             if (e.target === e.currentTarget) setRatingTarget(null);
           }}
         >
           <div className="glass-modal modal-pop w-full max-w-[380px] rounded-3xl p-6 text-center">
-            <h3 className="text-base font-extrabold text-white">Rate Your Consultation</h3>
-            <p className="mt-1 text-xs text-slate-400">
+            <h3 className="text-base font-extrabold text-[#0F2438] dark:text-white">
+              Rate Your Consultation
+            </h3>
+            <p className="mt-1 text-xs text-[#4E6478] dark:text-slate-400">
               {ratingTarget.department} &bull; {ratingTarget.doctor_details?.name}
             </p>
             <div className="my-5 flex justify-center gap-2">
@@ -404,7 +416,7 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
                   onClick={() => setRatingStars(n)}
                   aria-label={`${n} stars`}
                   className={`text-3xl transition ${
-                    n <= ratingStars ? 'scale-110 text-amber-400' : 'text-slate-700'
+                    n <= ratingStars ? 'scale-110 text-amber-500 dark:text-amber-400' : 'text-slate-300 dark:text-slate-700'
                   }`}
                 >
                   &#9733;
@@ -415,7 +427,7 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
               <button
                 type="button"
                 onClick={() => setRatingTarget(null)}
-                className="flex-1 rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-xs font-bold text-slate-300"
+                className="flex-1 rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] py-2.5 text-xs font-bold text-[#334E68] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
               >
                 Cancel
               </button>
@@ -427,7 +439,7 @@ export const PatientVisitsTab: React.FC<PatientVisitsTabProps> = ({
                   showToast(`Submitted ${ratingStars}★ consultation rating!`, 'success');
                   setRatingTarget(null);
                 }}
-                className="flex-1 rounded-xl bg-cyan-400 py-2.5 text-xs font-extrabold text-slate-950 hover:bg-cyan-300"
+                className="cta-primary flex-1 rounded-xl py-2.5 text-xs font-extrabold text-white"
               >
                 Submit Rating
               </button>

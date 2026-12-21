@@ -27,20 +27,32 @@ const PRIORITY_RANK: Record<string, number> = {
 };
 
 function priorityBadgeClass(p: string) {
-  if (p === 'Emergency') return 'bg-rose-500/15 text-rose-300 border-rose-400/35';
-  if (p === 'High' || p === 'Urgent') return 'bg-amber-500/15 text-amber-200 border-amber-400/35';
-  return 'bg-slate-800/80 text-slate-300 border-slate-700';
+  if (p === 'Emergency') {
+    return 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-400/35';
+  }
+  if (p === 'High' || p === 'Urgent') {
+    return 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/35';
+  }
+  return 'bg-[#EEF3F6] text-[#334E68] border-[#CBD8E1] dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700';
 }
 
 function statusBadgeClass(s: string) {
-  if (s === 'in_consultation') return 'border border-cyan-400/35 bg-cyan-500/15 text-cyan-200';
-  if (s === 'calling') return 'border border-violet-400/35 bg-violet-500/15 text-violet-200';
-  if (s === 'waiting' || s === 'checked_in')
-    return 'border border-amber-400/35 bg-amber-500/15 text-amber-200';
-  if (s === 'completed') return 'border border-emerald-400/35 bg-emerald-500/15 text-emerald-300';
-  if (s === 'cancelled' || s === 'no_show')
-    return 'border border-rose-400/35 bg-rose-500/15 text-rose-300';
-  return 'border border-sky-400/35 bg-sky-500/15 text-sky-200';
+  if (s === 'in_consultation') {
+    return 'border border-[#0F766E]/30 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200';
+  }
+  if (s === 'calling') {
+    return 'border border-[#0F2942]/25 bg-[#0F2942]/8 text-[#0F2942] dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-200';
+  }
+  if (s === 'waiting' || s === 'checked_in') {
+    return 'border border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200';
+  }
+  if (s === 'completed') {
+    return 'border border-emerald-600/25 bg-emerald-50 text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300';
+  }
+  if (s === 'cancelled' || s === 'no_show') {
+    return 'border border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-300';
+  }
+  return 'border border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-200';
 }
 
 export const DoctorTodayQueueTab: React.FC<{
@@ -124,8 +136,10 @@ export const DoctorTodayQueueTab: React.FC<{
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-white">Today&apos;s Queue</h1>
-          <p className="text-sm text-slate-400">
+          <h1 className="text-2xl font-extrabold text-[#0F2438] dark:text-white">
+            Today&apos;s Queue
+          </h1>
+          <p className="text-sm text-[#4E6478] dark:text-slate-400">
             Priority-sorted live OPD queue (Emergency &gt; High &gt; Normal).
           </p>
         </div>
@@ -133,21 +147,21 @@ export const DoctorTodayQueueTab: React.FC<{
           <button
             type="button"
             onClick={() => setTipsOpen(true)}
-            className="rounded-xl border border-slate-700/80 bg-[#050c1d]/80 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:border-cyan-400/45 hover:text-white"
+            className="rounded-xl border border-[#CBD8E1] bg-white px-3.5 py-2 text-xs font-bold text-[#334E68] transition hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-200 dark:hover:border-teal-400/45 dark:hover:text-white"
           >
             Queue Guide
           </button>
           <button
             type="button"
             onClick={onRefresh}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-[#050c1d]/80 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:border-cyan-400/45 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8E1] bg-white px-3.5 py-2 text-xs font-bold text-[#334E68] transition hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-200 dark:hover:border-teal-400/45 dark:hover:text-white"
           >
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
           </button>
           <button
             type="button"
             onClick={handleCallNext}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-4 py-2 text-xs font-extrabold text-slate-950 shadow-lg transition hover:brightness-110"
+            className="cta-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold text-white transition"
           >
             <Megaphone className="h-4 w-4" /> Call Next Patient
           </button>
@@ -160,26 +174,26 @@ export const DoctorTodayQueueTab: React.FC<{
           {
             label: 'Waiting Now',
             val: waitingList.length,
-            tone: 'border-amber-400/35 bg-amber-500/15 text-amber-200',
+            tone: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200',
           },
           {
             label: 'Calling / In Consult',
             val: calledList.length,
-            tone: 'border-cyan-400/35 bg-cyan-500/15 text-cyan-200',
+            tone: 'border-[#0F766E]/25 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200',
           },
           {
             label: 'Completed Today',
             val: completedCount,
-            tone: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300',
+            tone: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300',
           },
           {
             label: 'Est. Avg Wait',
             val: `${waitingList.length * 12} min`,
-            tone: 'border-violet-400/35 bg-violet-500/15 text-violet-200',
+            tone: 'border-[#0F2942]/20 bg-[#0F2942]/8 text-[#0F2942] dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-200',
           },
         ].map((kpi) => (
           <div key={kpi.label} className="glass-card rounded-3xl p-4 sm:p-5">
-            <div className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+            <div className="text-[11px] font-bold tracking-wider text-[#4E6478] uppercase dark:text-slate-400">
               {kpi.label}
             </div>
             <div
@@ -194,7 +208,7 @@ export const DoctorTodayQueueTab: React.FC<{
       {/* Sub Tabs & Filters */}
       <div className="glass-card rounded-3xl p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-xl border border-slate-800 bg-[#050c1d]/85 p-1">
+          <div className="inline-flex rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] p-1 dark:border-slate-800 dark:bg-[#0D1621]/85">
             <button
               type="button"
               onClick={() => {
@@ -203,8 +217,8 @@ export const DoctorTodayQueueTab: React.FC<{
               }}
               className={`rounded-lg px-4 py-1.5 text-xs font-bold transition ${
                 subTab === 'waiting'
-                  ? 'bg-gradient-to-r from-cyan-400 to-blue-500 font-extrabold text-slate-950'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#0F766E] font-extrabold text-white dark:bg-[#0D9488]'
+                  : 'text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white'
               }`}
             >
               Queue List ({waitingList.length})
@@ -217,8 +231,8 @@ export const DoctorTodayQueueTab: React.FC<{
               }}
               className={`rounded-lg px-4 py-1.5 text-xs font-bold transition ${
                 subTab === 'called'
-                  ? 'bg-gradient-to-r from-cyan-400 to-blue-500 font-extrabold text-slate-950'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#0F766E] font-extrabold text-white dark:bg-[#0D9488]'
+                  : 'text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white'
               }`}
             >
               Called Patients ({calledList.length})
@@ -227,7 +241,7 @@ export const DoctorTodayQueueTab: React.FC<{
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="dark-input flex items-center gap-1.5 rounded-xl px-3 py-1.5">
-              <Search className="h-3.5 w-3.5 text-slate-400" />
+              <Search className="h-3.5 w-3.5 text-[#647B8F] dark:text-slate-400" />
               <input
                 type="text"
                 value={search}
@@ -236,7 +250,7 @@ export const DoctorTodayQueueTab: React.FC<{
                   setPage(1);
                 }}
                 placeholder="Search token or name..."
-                className="w-40 bg-transparent text-xs text-white placeholder-slate-500 outline-none"
+                className="w-40 bg-transparent text-xs text-[#0F2438] placeholder-[#647B8F] outline-none dark:text-white dark:placeholder-slate-500"
               />
             </div>
             <ObsidianSelect
@@ -279,7 +293,7 @@ export const DoctorTodayQueueTab: React.FC<{
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-800 text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">
+              <tr className="border-b border-[#D8E2E9] text-[11px] font-extrabold tracking-wider text-[#4E6478] uppercase dark:border-slate-800 dark:text-slate-400">
                 <th className="py-3 pr-3">Token</th>
                 <th className="py-3 pr-3">Patient</th>
                 <th className="py-3 pr-3">Time</th>
@@ -288,26 +302,28 @@ export const DoctorTodayQueueTab: React.FC<{
                 <th className="py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80">
+            <tbody className="divide-y divide-[#D8E2E9] dark:divide-slate-800/80">
               {paged.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-400">
+                  <td colSpan={6} className="py-10 text-center text-[#4E6478] dark:text-slate-400">
                     No patients match your queue filters.
                   </td>
                 </tr>
               ) : (
                 paged.map((a) => (
-                  <tr key={a.id} className="transition hover:bg-slate-900/45">
-                    <td className="py-3 pr-3 font-mono font-extrabold text-cyan-300">
+                  <tr key={a.id} className="transition hover:bg-[#F7FAFC] dark:hover:bg-slate-900/45">
+                    <td className="py-3 pr-3 font-mono font-extrabold text-[#0F766E] dark:text-teal-300">
                       #{a.queue_token}
                     </td>
                     <td className="py-3 pr-3">
-                      <div className="font-bold text-white">{a.patient_name}</div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="font-bold text-[#0F2438] dark:text-white">
+                        {a.patient_name}
+                      </div>
+                      <div className="text-[11px] text-[#4E6478] dark:text-slate-400">
                         {a.patient_age ?? '—'} yrs &bull; {a.patient_gender || 'N/A'}
                       </div>
                     </td>
-                    <td className="py-3 pr-3 font-semibold text-slate-300">
+                    <td className="py-3 pr-3 font-semibold text-[#334E68] dark:text-slate-300">
                       {to12HourSlot(a.appointment_time)}
                     </td>
                     <td className="py-3 pr-3">
@@ -329,7 +345,7 @@ export const DoctorTodayQueueTab: React.FC<{
                         <button
                           type="button"
                           onClick={() => setInspectAppt(a)}
-                          className="rounded-lg border border-slate-700/80 bg-[#050c1d]/80 p-1.5 text-slate-300 transition hover:border-cyan-400/50 hover:text-white"
+                          className="rounded-lg border border-[#CBD8E1] bg-white p-1.5 text-[#334E68] transition hover:border-[#0F766E]/50 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-300 dark:hover:border-teal-400/50 dark:hover:text-white"
                           title="Inspect vitals & notes"
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -348,7 +364,7 @@ export const DoctorTodayQueueTab: React.FC<{
                               );
                             }
                           }}
-                          className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-300 transition hover:bg-rose-500/20"
+                          className="rounded-lg border border-rose-300 bg-rose-50 p-1.5 text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
                           title="Mark No Show"
                         >
                           <UserX className="h-3.5 w-3.5" />
@@ -363,7 +379,7 @@ export const DoctorTodayQueueTab: React.FC<{
                               onStartConsult(a);
                             }
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-cyan-400 to-blue-500 px-3 py-1.5 text-[11px] font-extrabold text-slate-950 transition hover:brightness-110"
+                          className="cta-primary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-extrabold text-white transition"
                         >
                           <Play className="h-3 w-3" /> Consult
                         </button>
@@ -383,18 +399,18 @@ export const DoctorTodayQueueTab: React.FC<{
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => p - 1)}
-              className="rounded-lg border border-slate-700 bg-[#050c1d]/80 p-1.5 text-slate-300 hover:border-cyan-400/40 disabled:opacity-40"
+              className="rounded-lg border border-[#CBD8E1] bg-white p-1.5 text-[#334E68] hover:border-[#0F766E]/45 disabled:opacity-40 dark:border-slate-700 dark:bg-[#0D1621]/80 dark:text-slate-300 dark:hover:border-teal-400/40"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="font-bold text-slate-300">
+            <span className="font-bold text-[#334E68] dark:text-slate-300">
               Page {page} / {totalPages}
             </span>
             <button
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => p + 1)}
-              className="rounded-lg border border-slate-700 bg-[#050c1d]/80 p-1.5 text-slate-300 hover:border-cyan-400/40 disabled:opacity-40"
+              className="rounded-lg border border-[#CBD8E1] bg-white p-1.5 text-[#334E68] hover:border-[#0F766E]/45 disabled:opacity-40 dark:border-slate-700 dark:bg-[#0D1621]/80 dark:text-slate-300 dark:hover:border-teal-400/40"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -405,37 +421,39 @@ export const DoctorTodayQueueTab: React.FC<{
       {/* Inspect Vitals Modal */}
       {inspectAppt && (
         <div
-          className="fixed inset-0 z-[115] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[115] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
           role="dialog"
           aria-modal="true"
         >
           <div className="glass-modal modal-pop w-full max-w-[460px] rounded-3xl p-6">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-white">
+              <h3 className="text-base font-extrabold text-[#0F2438] dark:text-white">
                 Token #{inspectAppt.queue_token} &mdash; {inspectAppt.patient_name}
               </h3>
               <button
                 type="button"
                 onClick={() => setInspectAppt(null)}
-                className="rounded-lg p-1 text-slate-400 hover:text-white"
+                className="rounded-lg p-1 text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="space-y-2 rounded-2xl border border-slate-800 bg-[#050c1d]/85 p-4 text-xs text-slate-300">
+            <div className="space-y-2 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-4 text-xs text-[#334E68] dark:border-slate-800 dark:bg-[#0D1621]/85 dark:text-slate-300">
               <div>
-                <strong className="text-white">Reason:</strong> {inspectAppt.reason || 'OPD Visit'}
+                <strong className="text-[#0F2438] dark:text-white">Reason:</strong>{' '}
+                {inspectAppt.reason || 'OPD Visit'}
               </div>
               <div>
-                <strong className="text-white">Priority:</strong> {inspectAppt.priority}
+                <strong className="text-[#0F2438] dark:text-white">Priority:</strong>{' '}
+                {inspectAppt.priority}
               </div>
               <div>
-                <strong className="text-white">Vitals:</strong> BP {inspectAppt.vital_bp || '—'} |
-                Pulse {inspectAppt.vital_pulse || '—'} | Temp {inspectAppt.vital_temp || '—'} |
-                SpO2 {inspectAppt.vital_spo2 || '—'}
+                <strong className="text-[#0F2438] dark:text-white">Vitals:</strong> BP{' '}
+                {inspectAppt.vital_bp || '—'} | Pulse {inspectAppt.vital_pulse || '—'} | Temp{' '}
+                {inspectAppt.vital_temp || '—'} | SpO2 {inspectAppt.vital_spo2 || '—'}
               </div>
               {inspectAppt.patient_allergies && (
-                <div className="font-bold text-rose-300">
+                <div className="font-bold text-rose-700 dark:text-rose-300">
                   Allergies: {inspectAppt.patient_allergies}
                 </div>
               )}
@@ -444,7 +462,7 @@ export const DoctorTodayQueueTab: React.FC<{
               <button
                 type="button"
                 onClick={() => setInspectAppt(null)}
-                className="rounded-xl px-4 py-2 text-xs font-bold text-slate-400 hover:text-white"
+                className="rounded-xl px-4 py-2 text-xs font-bold text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
               >
                 Close
               </button>
@@ -455,7 +473,7 @@ export const DoctorTodayQueueTab: React.FC<{
                   setInspectAppt(null);
                   onStartConsult(target);
                 }}
-                className="rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-4 py-2 text-xs font-extrabold text-slate-950"
+                className="cta-primary rounded-xl px-4 py-2 text-xs font-extrabold text-white"
               >
                 Start Consultation
               </button>
@@ -467,13 +485,15 @@ export const DoctorTodayQueueTab: React.FC<{
       {/* Queue Guide Modal */}
       {tipsOpen && (
         <div
-          className="fixed inset-0 z-[115] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[115] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
           role="dialog"
           aria-modal="true"
         >
           <div className="glass-modal modal-pop w-full max-w-[420px] rounded-3xl p-6">
-            <h3 className="text-base font-extrabold text-white">OPD Queue Triage Guide</h3>
-            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-300">
+            <h3 className="text-base font-extrabold text-[#0F2438] dark:text-white">
+              OPD Queue Triage Guide
+            </h3>
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[#334E68] dark:text-slate-300">
               <li>&bull; Emergency &amp; High priority patients automatically move ahead of Normal tokens.</li>
               <li>&bull; Clicking Call Next announces the highest-priority waiting patient.</li>
               <li>&bull; Nurse vitals automatically escalate critical SpO2, BP, or Pulse alerts.</li>
@@ -481,7 +501,7 @@ export const DoctorTodayQueueTab: React.FC<{
             <button
               type="button"
               onClick={() => setTipsOpen(false)}
-              className="mt-5 w-full rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 py-2.5 text-xs font-extrabold text-slate-950"
+              className="cta-primary mt-5 w-full rounded-xl py-2.5 text-xs font-extrabold text-white"
             >
               Got it
             </button>
@@ -551,15 +571,15 @@ export const DoctorAppointmentsTab: React.FC<{
       <div className="space-y-5 xl:col-span-9">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-extrabold text-white">Appointments</h1>
-            <p className="text-sm text-slate-400">
+            <h1 className="text-2xl font-extrabold text-[#0F2438] dark:text-white">Appointments</h1>
+            <p className="text-sm text-[#4E6478] dark:text-slate-400">
               Full consultation schedule and booking filters.
             </p>
           </div>
           <button
             type="button"
             onClick={loadAppointments}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-[#050c1d]/80 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:border-cyan-400/45 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8E1] bg-white px-3.5 py-2 text-xs font-bold text-[#334E68] transition hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-200 dark:hover:border-teal-400/45 dark:hover:text-white"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </button>
@@ -568,13 +588,13 @@ export const DoctorAppointmentsTab: React.FC<{
         {/* 4 Summary Cards */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            { label: 'Total Appointments', val: list.length, cls: 'text-white' },
-            { label: 'Upcoming / Waiting', val: upcomingCount, cls: 'text-amber-300' },
-            { label: 'In Progress', val: inProgressCount, cls: 'text-cyan-300' },
-            { label: 'Completed', val: completedCount, cls: 'text-emerald-300' },
+            { label: 'Total Appointments', val: list.length, cls: 'text-[#0F2438] dark:text-white' },
+            { label: 'Upcoming / Waiting', val: upcomingCount, cls: 'text-amber-700 dark:text-amber-300' },
+            { label: 'In Progress', val: inProgressCount, cls: 'text-[#0F766E] dark:text-teal-300' },
+            { label: 'Completed', val: completedCount, cls: 'text-emerald-700 dark:text-emerald-300' },
           ].map((k) => (
             <div key={k.label} className="glass-card rounded-3xl p-4">
-              <div className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+              <div className="text-[11px] font-bold tracking-wider text-[#4E6478] uppercase dark:text-slate-400">
                 {k.label}
               </div>
               <div className={`mt-1 font-mono text-2xl font-extrabold ${k.cls}`}>{k.val}</div>
@@ -601,8 +621,8 @@ export const DoctorAppointmentsTab: React.FC<{
                   onClick={() => setDateRangeTab(t.k)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                     dateRangeTab === t.k
-                      ? 'border border-cyan-400/50 bg-cyan-500/20 text-cyan-100'
-                      : 'border border-slate-800 bg-[#050c1d]/80 text-slate-400 hover:text-white'
+                      ? 'border border-[#0F766E] bg-[#0F766E] text-white dark:border-teal-400/50 dark:bg-teal-500/20 dark:text-teal-100'
+                      : 'border border-[#CBD8E1] bg-white text-[#4E6478] hover:text-[#0F2438] dark:border-slate-800 dark:bg-[#0D1621]/80 dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
                   {t.label}
@@ -665,7 +685,7 @@ export const DoctorAppointmentsTab: React.FC<{
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-800 text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">
+                <tr className="border-b border-[#D8E2E9] text-[11px] font-extrabold tracking-wider text-[#4E6478] uppercase dark:border-slate-800 dark:text-slate-400">
                   <th className="py-3 pr-2">Token</th>
                   <th className="py-3 pr-2">Patient</th>
                   <th className="py-3 pr-2">Date &amp; Time</th>
@@ -675,25 +695,27 @@ export const DoctorAppointmentsTab: React.FC<{
                   <th className="py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/80">
+              <tbody className="divide-y divide-[#D8E2E9] dark:divide-slate-800/80">
                 {list.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-10 text-center text-slate-400">
+                    <td colSpan={7} className="py-10 text-center text-[#4E6478] dark:text-slate-400">
                       No appointments found for selected filters.
                     </td>
                   </tr>
                 ) : (
                   list.map((a) => (
-                    <tr key={a.id} className="transition hover:bg-slate-900/45">
-                      <td className="py-3 pr-2 font-mono font-extrabold text-cyan-300">
+                    <tr key={a.id} className="transition hover:bg-[#F7FAFC] dark:hover:bg-slate-900/45">
+                      <td className="py-3 pr-2 font-mono font-extrabold text-[#0F766E] dark:text-teal-300">
                         #{a.queue_token}
                       </td>
-                      <td className="py-3 pr-2 font-bold text-white">{a.patient_name}</td>
-                      <td className="py-3 pr-2 text-slate-300">
+                      <td className="py-3 pr-2 font-bold text-[#0F2438] dark:text-white">
+                        {a.patient_name}
+                      </td>
+                      <td className="py-3 pr-2 text-[#334E68] dark:text-slate-300">
                         {a.appointment_date} &bull; {to12HourSlot(a.appointment_time)}
                       </td>
-                      <td className="py-3 pr-2 text-slate-300">{a.department}</td>
-                      <td className="max-w-[160px] truncate py-3 pr-2 text-slate-400">
+                      <td className="py-3 pr-2 text-[#334E68] dark:text-slate-300">{a.department}</td>
+                      <td className="max-w-[160px] truncate py-3 pr-2 text-[#4E6478] dark:text-slate-400">
                         {a.reason || 'OPD Visit'}
                       </td>
                       <td className="py-3 pr-2">
@@ -714,7 +736,7 @@ export const DoctorAppointmentsTab: React.FC<{
                               onStartConsult(a);
                             }
                           }}
-                          className="rounded-lg bg-gradient-to-r from-cyan-400 to-blue-500 px-3 py-1.5 text-[11px] font-extrabold text-slate-950 transition hover:brightness-110"
+                          className="cta-primary rounded-lg px-3 py-1.5 text-[11px] font-extrabold text-white transition"
                         >
                           {a.status === 'in_consultation' ? 'Continue' : 'Consult'}
                         </button>
@@ -731,28 +753,30 @@ export const DoctorAppointmentsTab: React.FC<{
       {/* Right Sidebar Actions */}
       <div className="space-y-4 xl:col-span-3">
         <div className="glass-card rounded-3xl p-5">
-          <h3 className="mb-3 text-sm font-extrabold text-white">Quick Actions</h3>
+          <h3 className="mb-3 text-sm font-extrabold text-[#0F2438] dark:text-white">
+            Quick Actions
+          </h3>
           <div className="space-y-2.5">
             <button
               type="button"
               onClick={onOpenQueue}
-              className="flex w-full items-center gap-2.5 rounded-xl border border-slate-800 bg-[#050c1d]/80 px-3.5 py-2.5 text-xs font-bold text-slate-200 transition hover:border-cyan-400/45 hover:text-white"
+              className="flex w-full items-center gap-2.5 rounded-xl border border-[#CBD8E1] bg-white px-3.5 py-2.5 text-xs font-bold text-[#334E68] transition hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-800 dark:bg-[#0D1621]/80 dark:text-slate-200 dark:hover:border-teal-400/45 dark:hover:text-white"
             >
-              <Users className="h-4 w-4 text-cyan-300" /> View Live Queue
+              <Users className="h-4 w-4 text-[#0F766E] dark:text-teal-300" /> View Live Queue
             </button>
             <button
               type="button"
               onClick={onOpenSchedule}
-              className="flex w-full items-center gap-2.5 rounded-xl border border-slate-800 bg-[#050c1d]/80 px-3.5 py-2.5 text-xs font-bold text-slate-200 transition hover:border-violet-400/45 hover:text-white"
+              className="flex w-full items-center gap-2.5 rounded-xl border border-[#CBD8E1] bg-white px-3.5 py-2.5 text-xs font-bold text-[#334E68] transition hover:border-[#0F2942]/45 hover:text-[#0F2438] dark:border-slate-800 dark:bg-[#0D1621]/80 dark:text-slate-200 dark:hover:border-sky-400/45 dark:hover:text-white"
             >
-              <Calendar className="h-4 w-4 text-violet-300" /> Manage Schedule
+              <Calendar className="h-4 w-4 text-[#0F2942] dark:text-sky-300" /> Manage Schedule
             </button>
             <button
               type="button"
               onClick={() => showToast('Filters synchronized with CareFlow OPD.', 'info')}
-              className="flex w-full items-center gap-2.5 rounded-xl border border-slate-800 bg-[#050c1d]/80 px-3.5 py-2.5 text-xs font-bold text-slate-200 transition hover:border-emerald-400/45 hover:text-white"
+              className="flex w-full items-center gap-2.5 rounded-xl border border-[#CBD8E1] bg-white px-3.5 py-2.5 text-xs font-bold text-[#334E68] transition hover:border-emerald-600/45 hover:text-[#0F2438] dark:border-slate-800 dark:bg-[#0D1621]/80 dark:text-slate-200 dark:hover:border-emerald-400/45 dark:hover:text-white"
             >
-              <Clock className="h-4 w-4 text-emerald-300" /> Slot Sync Check
+              <Clock className="h-4 w-4 text-emerald-700 dark:text-emerald-300" /> Slot Sync Check
             </button>
           </div>
         </div>

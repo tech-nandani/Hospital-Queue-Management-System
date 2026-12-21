@@ -105,83 +105,95 @@ function getDepartmentVisual(name: string): {
   if (lower.includes('cardio')) {
     return {
       Icon: HeartPulse,
-      badgeClass: 'border-rose-400/35 bg-rose-500/15 text-rose-300',
+      badgeClass:
+        'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-300',
       shortTag: 'Cardiac OPD',
     };
   }
   if (lower.includes('neuro') || lower.includes('psych')) {
     return {
       Icon: Brain,
-      badgeClass: 'border-violet-400/35 bg-violet-500/15 text-violet-300',
+      badgeClass:
+        'border-[#0F2942]/20 bg-[#0F2942]/8 text-[#0F2942] dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-300',
       shortTag: 'Neuro & Mind',
     };
   }
   if (lower.includes('ortho')) {
     return {
       Icon: Bone,
-      badgeClass: 'border-amber-400/35 bg-amber-500/15 text-amber-300',
+      badgeClass:
+        'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-300',
       shortTag: 'Bone & Joint',
     };
   }
   if (lower.includes('pediatric') || lower.includes('gynec')) {
     return {
       Icon: Baby,
-      badgeClass: 'border-pink-400/35 bg-pink-500/15 text-pink-300',
+      badgeClass:
+        'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300',
       shortTag: 'Family Wing',
     };
   }
   if (lower.includes('ophthal')) {
     return {
       Icon: Eye,
-      badgeClass: 'border-sky-400/35 bg-sky-500/15 text-sky-300',
+      badgeClass:
+        'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-300',
       shortTag: 'Vision Care',
     };
   }
   if (lower.includes('dent')) {
     return {
       Icon: Smile,
-      badgeClass: 'border-cyan-400/35 bg-cyan-500/15 text-cyan-300',
+      badgeClass:
+        'border-[#0F766E]/25 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-300',
       shortTag: 'Dental Suite',
     };
   }
   if (/\bent\b/.test(lower) || lower.includes('ear')) {
     return {
       Icon: Ear,
-      badgeClass: 'border-teal-400/35 bg-teal-500/15 text-teal-300',
+      badgeClass:
+        'border-teal-200 bg-teal-50 text-teal-800 dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-300',
       shortTag: 'ENT Unit',
     };
   }
   if (lower.includes('derma')) {
     return {
       Icon: Sparkles,
-      badgeClass: 'border-fuchsia-400/35 bg-fuchsia-500/15 text-fuchsia-300',
+      badgeClass:
+        'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-300',
       shortTag: 'Skin & Care',
     };
   }
   if (lower.includes('pulmo')) {
     return {
       Icon: Wind,
-      badgeClass: 'border-indigo-400/35 bg-indigo-500/15 text-indigo-300',
+      badgeClass:
+        'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-300',
       shortTag: 'Respiratory',
     };
   }
   if (lower.includes('gastro') || lower.includes('oncol')) {
     return {
       Icon: Activity,
-      badgeClass: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300',
+      badgeClass:
+        'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300',
       shortTag: 'Specialist OPD',
     };
   }
   if (lower.includes('emerg')) {
     return {
       Icon: ShieldAlert,
-      badgeClass: 'border-rose-400/40 bg-rose-500/20 text-rose-300',
+      badgeClass:
+        'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/20 dark:text-rose-300',
       shortTag: '24x7 Triage',
     };
   }
   return {
     Icon: Stethoscope,
-    badgeClass: 'border-cyan-400/35 bg-cyan-500/15 text-cyan-300',
+    badgeClass:
+      'border-[#0F766E]/25 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-300',
     shortTag: 'Primary Care',
   };
 }
@@ -443,7 +455,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
       (s) => !isSlotInPast(s, selectedDate) && !occupiedSlots.includes(s),
     ).length;
     return (
-      <div className="rounded-2xl border border-slate-800/85 bg-[#050c1d]/65 p-3.5 sm:p-4">
+      <div className="rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-3.5 sm:p-4 dark:border-slate-800/85 dark:bg-[#0D1621]/75">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span
@@ -452,11 +464,15 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
               <PeriodIcon className="h-3.5 w-3.5" />
             </span>
             <div>
-              <div className="text-xs font-extrabold tracking-wide text-slate-100">{title}</div>
-              <div className="text-[10.5px] font-medium text-slate-400">{subtitle}</div>
+              <div className="text-xs font-extrabold tracking-wide text-[#0F2438] dark:text-slate-100">
+                {title}
+              </div>
+              <div className="text-[10.5px] font-medium text-[#4E6478] dark:text-slate-400">
+                {subtitle}
+              </div>
             </div>
           </div>
-          <span className="rounded-full border border-slate-700/80 bg-slate-900/90 px-2.5 py-0.5 text-[10.5px] font-bold text-slate-300">
+          <span className="rounded-full border border-[#CBD8E1] bg-white px-2.5 py-0.5 text-[10.5px] font-bold text-[#334E68] dark:border-slate-700/80 dark:bg-slate-900/90 dark:text-slate-300">
             {groupOpen} open
           </span>
         </div>
@@ -478,13 +494,13 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                 title={taken ? 'Slot already booked' : past ? 'Slot has passed' : slot}
                 className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold tabular-nums transition-all duration-200 ${
                   active
-                    ? 'scale-[1.01] border-cyan-300 bg-gradient-to-r from-cyan-400 to-blue-500 font-extrabold text-slate-950 shadow-[0_0_20px_-4px_rgba(34,211,238,0.65)]'
+                    ? 'scale-[1.01] border-[#0F766E] bg-[#0F766E] font-extrabold text-white shadow-sm dark:border-teal-400 dark:bg-[#0D9488] dark:text-white'
                     : disabled
-                      ? 'cursor-not-allowed border-slate-800/80 bg-slate-900/40 text-slate-600 line-through'
-                      : 'border-slate-700/75 bg-[#081226]/90 text-slate-200 hover:-translate-y-0.5 hover:border-cyan-400/55 hover:bg-[#0d1c38] hover:text-white'
+                      ? 'cursor-not-allowed border-[#D8E2E9] bg-[#EEF3F6] text-[#94A3B8] line-through dark:border-slate-800/80 dark:bg-slate-900/40 dark:text-slate-600'
+                      : 'border-[#CBD8E1] bg-white text-[#334E68] hover:-translate-y-0.5 hover:border-[#0F766E]/55 hover:bg-[#0F766E]/6 hover:text-[#0F2438] dark:border-slate-700/75 dark:bg-[#131E2B]/90 dark:text-slate-200 dark:hover:border-teal-400/55 dark:hover:bg-[#19283A] dark:hover:text-white'
                 }`}
               >
-                {taken && <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />}
+                {taken && <span className="h-1.5 w-1.5 rounded-full bg-rose-500 dark:bg-rose-400" />}
                 <span>{slot}</span>
               </button>
             );
@@ -498,32 +514,28 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
     <div className="space-y-5">
       {/* Clinical Studio Header + Interactive Step Pipeline */}
       <div className="glass-card relative overflow-hidden rounded-3xl p-4 sm:p-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-cyan-500/10 blur-3xl"
-        />
         <div className="relative flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-0.5 text-[10px] font-extrabold tracking-[0.14em] text-cyan-300 uppercase">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#0F766E]/25 bg-[#0F766E]/10 px-2.5 py-0.5 text-[10px] font-extrabold tracking-[0.14em] text-[#0F766E] uppercase dark:border-teal-400/30 dark:bg-teal-500/10 dark:text-teal-300">
               <Ticket className="h-3 w-3" />
               <span>OPD Appointment Studio</span>
             </div>
-            <h1 className="mt-2 text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+            <h1 className="mt-2 text-xl font-extrabold tracking-tight text-[#0F2438] sm:text-2xl dark:text-white">
               Book an Appointment
             </h1>
-            <p className="mt-0.5 text-xs text-slate-400 sm:text-[13px]">
+            <p className="mt-0.5 text-xs text-[#4E6478] sm:text-[13px] dark:text-slate-400">
               Choose specialty, specialist, and 30-min clinic slot to generate your QR boarding pass.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1.5 text-[11px] font-bold text-cyan-200">
-              <span className="dot-live h-1.5 w-1.5 rounded-full bg-cyan-400" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0F766E]/25 bg-[#0F766E]/10 px-3 py-1.5 text-[11px] font-bold text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200">
+              <span className="dot-live h-1.5 w-1.5 rounded-full bg-[#0F766E] dark:bg-teal-400" />
               <span>{openSlotsCount} Slots Open</span>
             </span>
             <button
               type="button"
               onClick={openAllDoctorsModal}
-              className="group inline-flex min-h-[34px] items-center gap-1 rounded-full border border-slate-700/80 bg-[#050c1d]/80 px-3 py-1 text-[11px] font-bold text-slate-200 transition hover:border-cyan-400/45 hover:text-cyan-200"
+              className="group inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[#CBD8E1] bg-white px-3 py-1 text-[11px] font-bold text-[#0F2438] transition hover:border-[#0F766E]/45 hover:text-[#0F766E] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-200 dark:hover:border-teal-400/45 dark:hover:text-teal-200"
             >
               <span>Browse Doctors</span>
               <KineticDiagArrow className="h-3.5 w-3.5" />
@@ -545,15 +557,15 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                 onClick={() => scrollToSection(st.id)}
                 className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px] transition ${
                   st.done
-                    ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25'
-                    : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-white'
+                    ? 'border-[#0F766E]/30 bg-[#0F766E]/10 text-[#0F766E] hover:bg-[#0F766E]/18 dark:border-teal-400/40 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/25'
+                    : 'border-[#D8E2E9] bg-[#EEF3F6] text-[#4E6478] hover:text-[#0F2438] dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
-                {st.done && <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />}
+                {st.done && <span className="h-1.5 w-1.5 rounded-full bg-[#0F766E] dark:bg-teal-400" />}
                 <span>{st.label}</span>
               </button>
               {idx < 4 && (
-                <span className="text-slate-600">
+                <span className="text-[#94A3B8] dark:text-slate-600">
                   <KineticRightArrow className="h-3.5 w-3.5" />
                 </span>
               )}
@@ -562,19 +574,19 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
         </div>
 
         {/* Mobile Live Summary Strip so phone users stay oriented without scrolling down */}
-        <div className="mt-3 flex items-center justify-between gap-2.5 rounded-2xl border border-cyan-400/25 bg-[#050c1d]/90 px-3.5 py-2.5 lg:hidden">
+        <div className="mt-3 flex items-center justify-between gap-2.5 rounded-2xl border border-[#0F766E]/25 bg-[#F7FAFC] px-3.5 py-2.5 lg:hidden dark:border-teal-400/25 dark:bg-[#0D1621]/90">
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[10px] font-bold tracking-wider text-cyan-300 uppercase">
+            <div className="truncate text-[10px] font-bold tracking-wider text-[#0F766E] uppercase dark:text-teal-300">
               {selectedDept?.name || 'Specialty'} &bull; {doctorSummaryName}
             </div>
-            <div className="mt-0.5 truncate text-xs font-extrabold text-white">
+            <div className="mt-0.5 truncate text-xs font-extrabold text-[#0F2438] dark:text-white">
               {formatReadableDate(selectedDate)} &bull; {selectedSlot}
             </div>
           </div>
           <button
             type="button"
             onClick={() => scrollToSection('confirm-pass-card')}
-            className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-3 py-1.5 text-[11.5px] font-extrabold text-slate-950 shadow-[0_0_16px_-4px_rgba(34,211,238,0.5)]"
+            className="cta-primary inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-[11.5px] font-extrabold text-white"
           >
             <span>Review Pass</span>
             <KineticRightArrow className="h-3.5 w-3.5" />
@@ -590,14 +602,14 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
           <section id="booking-step-1" className="glass-card rounded-3xl p-4 sm:p-6">
             <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-500 text-xs font-extrabold text-slate-950 shadow-[0_0_14px_-2px_rgba(34,211,238,0.6)]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#0F766E] text-xs font-extrabold text-white dark:bg-[#0D9488]">
                   1
                 </span>
                 <div>
-                  <h2 className="text-sm font-extrabold text-white sm:text-[15px]">
+                  <h2 className="text-sm font-extrabold text-[#0F2438] sm:text-[15px] dark:text-white">
                     Select Department
                   </h2>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-[#4E6478] dark:text-slate-400">
                     Filter clinical wings or scroll all hospital specialties
                   </p>
                 </div>
@@ -605,7 +617,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
               <button
                 type="button"
                 onClick={() => setAllDeptsModalOpen(true)}
-                className="group inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-cyan-400/25 bg-cyan-500/10 px-3 py-1 text-xs font-bold text-cyan-300 transition hover:bg-cyan-500/20"
+                className="group inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[#0F766E]/25 bg-[#0F766E]/10 px-3 py-1 text-xs font-bold text-[#0F766E] transition hover:bg-[#0F766E]/18 dark:border-teal-400/25 dark:bg-teal-500/10 dark:text-teal-300 dark:hover:bg-teal-500/20"
               >
                 <span>View All {departments.length || 15}</span>
                 <KineticDiagArrow className="h-3.5 w-3.5" />
@@ -622,8 +634,8 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                     onClick={() => setDeptCategory(cat)}
                     className={`min-h-[34px] shrink-0 snap-start rounded-full border px-3.5 py-1 text-[11px] font-bold transition ${
                       active
-                        ? 'border-cyan-400/55 bg-cyan-500/20 text-cyan-100 shadow-[0_0_14px_-4px_rgba(34,211,238,0.45)]'
-                        : 'border-slate-700/70 bg-[#050c1d]/80 text-slate-400 hover:border-slate-500 hover:text-white'
+                        ? 'border-[#0F766E] bg-[#0F766E] text-white dark:border-teal-400/55 dark:bg-teal-500/20 dark:text-teal-100'
+                        : 'border-[#CBD8E1] bg-white text-[#4E6478] hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/70 dark:bg-[#0D1621]/80 dark:text-slate-400 dark:hover:border-slate-500 dark:hover:text-white'
                     }`}
                   >
                     {cat}
@@ -637,7 +649,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                 type="button"
                 onClick={() => deptStripRef.current?.scrollBy?.({ left: -260, behavior: 'smooth' })}
                 aria-label="Scroll left"
-                className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700/75 bg-[#050c1d]/90 text-slate-300 transition hover:border-cyan-400/50 hover:text-white sm:flex"
+                className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#CBD8E1] bg-white text-[#334E68] transition hover:border-[#0F766E]/50 hover:text-[#0F2438] sm:flex dark:border-slate-700/75 dark:bg-[#0D1621]/90 dark:text-slate-300 dark:hover:border-teal-400/50 dark:hover:text-white"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -656,8 +668,8 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                       onClick={() => setSelectedDept(dept)}
                       className={`group relative w-[166px] shrink-0 snap-start rounded-2xl border p-3.5 text-left transition-all duration-200 sm:w-[184px] ${
                         active
-                          ? 'border-cyan-400 bg-gradient-to-br from-cyan-500/20 via-blue-500/12 to-[#060f22] shadow-[0_0_24px_-6px_rgba(34,211,238,0.5)]'
-                          : 'border-slate-800/90 bg-[#050c1d]/85 hover:-translate-y-0.5 hover:border-slate-600'
+                          ? 'border-[#0F766E] bg-[#0F766E]/[0.07] shadow-sm dark:border-teal-400 dark:bg-teal-500/15'
+                          : 'border-[#D8E2E9] bg-[#F7FAFC] hover:-translate-y-0.5 hover:border-[#0F766E]/40 dark:border-slate-800/90 dark:bg-[#0D1621]/85 dark:hover:border-slate-600'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -666,21 +678,21 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                         >
                           <DeptIcon className="h-4 w-4" />
                         </span>
-                        <span className="rounded-md border border-slate-700/70 bg-slate-900/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-300">
+                        <span className="rounded-md border border-[#CBD8E1] bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#334E68] dark:border-slate-700/70 dark:bg-slate-900/90 dark:text-slate-300">
                           {getRoomCode(dept.id)}
                         </span>
                       </div>
                       <div className="mt-2.5 flex items-center justify-between gap-1.5">
-                        <span className="truncate text-[13px] font-extrabold text-white">
+                        <span className="truncate text-[13px] font-extrabold text-[#0F2438] dark:text-white">
                           {dept.name}
                         </span>
                         {active && (
-                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-slate-950">
+                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-white dark:bg-teal-400 dark:text-slate-950">
                             <Check className="h-2.5 w-2.5 stroke-[3]" />
                           </span>
                         )}
                       </div>
-                      <div className="mt-1 truncate text-[11px] text-slate-400">
+                      <div className="mt-1 truncate text-[11px] text-[#4E6478] dark:text-slate-400">
                         {dept.description || visual.shortTag}
                       </div>
                     </button>
@@ -691,7 +703,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                 type="button"
                 onClick={() => deptStripRef.current?.scrollBy?.({ left: 260, behavior: 'smooth' })}
                 aria-label="Scroll right"
-                className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700/75 bg-[#050c1d]/90 text-slate-300 transition hover:border-cyan-400/50 hover:text-white sm:flex"
+                className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#CBD8E1] bg-white text-[#334E68] transition hover:border-[#0F766E]/50 hover:text-[#0F2438] sm:flex dark:border-slate-700/75 dark:bg-[#0D1621]/90 dark:text-slate-300 dark:hover:border-teal-400/50 dark:hover:text-white"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -702,14 +714,14 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
           <section id="booking-step-2" className="glass-card rounded-3xl p-4 sm:p-6">
             <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-500 text-xs font-extrabold text-slate-950 shadow-[0_0_14px_-2px_rgba(34,211,238,0.6)]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#0F766E] text-xs font-extrabold text-white dark:bg-[#0D9488]">
                   2
                 </span>
                 <div>
-                  <h2 className="text-sm font-extrabold text-white sm:text-[15px]">
+                  <h2 className="text-sm font-extrabold text-[#0F2438] sm:text-[15px] dark:text-white">
                     Select Specialist
                   </h2>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-[#4E6478] dark:text-slate-400">
                     {selectedDept
                       ? `Consulting physicians in ${selectedDept.name}`
                       : 'Choose an available OPD doctor'}
@@ -719,7 +731,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
               <button
                 type="button"
                 onClick={openAllDoctorsModal}
-                className="group inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-slate-700/80 bg-[#050c1d]/80 px-3 py-1 text-xs font-bold text-slate-200 transition hover:border-cyan-400/45 hover:text-cyan-300"
+                className="group inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[#CBD8E1] bg-white px-3 py-1 text-xs font-bold text-[#334E68] transition hover:border-[#0F766E]/45 hover:text-[#0F766E] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-200 dark:hover:border-teal-400/45 dark:hover:text-teal-300"
               >
                 <span>Directory</span>
                 <KineticDiagArrow className="h-3.5 w-3.5" />
@@ -727,7 +739,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
             </div>
 
             {doctors.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-700/80 bg-[#050c1d]/70 p-4 text-xs text-slate-400">
+              <div className="rounded-2xl border border-dashed border-[#CBD8E1] bg-[#EEF3F6] p-4 text-xs text-[#4E6478] dark:border-slate-700/80 dark:bg-[#0D1621]/70 dark:text-slate-400">
                 No doctors are assigned to this department right now. Browse another specialty or
                 open Directory above.
               </div>
@@ -742,51 +754,51 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                       onClick={() => setSelectedDoctor(doc)}
                       className={`group relative flex items-start gap-3.5 rounded-2xl border p-4 text-left transition-all duration-200 ${
                         active
-                          ? 'border-cyan-400 bg-gradient-to-br from-cyan-500/18 via-blue-500/10 to-[#050c1d] shadow-[0_0_24px_-6px_rgba(34,211,238,0.5)]'
-                          : 'border-slate-800 bg-[#050c1d]/85 hover:-translate-y-0.5 hover:border-slate-600'
+                          ? 'border-[#0F766E] bg-[#0F766E]/[0.07] shadow-sm dark:border-teal-400 dark:bg-teal-500/15'
+                          : 'border-[#D8E2E9] bg-[#F7FAFC] hover:-translate-y-0.5 hover:border-[#0F766E]/40 dark:border-slate-800 dark:bg-[#0D1621]/85 dark:hover:border-slate-600'
                       }`}
                     >
                       <div className="relative shrink-0">
                         <div
                           className={`flex h-12 w-12 items-center justify-center rounded-2xl text-sm font-extrabold transition ${
                             active
-                              ? 'bg-gradient-to-br from-cyan-400 to-blue-500 text-slate-950 shadow-md'
-                              : 'border border-cyan-400/30 bg-cyan-500/15 text-cyan-200'
+                              ? 'bg-[#0F766E] text-white shadow-sm dark:bg-[#0D9488]'
+                              : 'border border-[#0F766E]/25 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-200'
                           }`}
                         >
                           {initialsFrom(doc.name)}
                         </div>
                         <span
-                          className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#050c1d] ${
-                            doc.is_available ? 'bg-emerald-400' : 'bg-amber-400'
+                          className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white dark:border-[#0D1621] ${
+                            doc.is_available ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-amber-500 dark:bg-amber-400'
                           }`}
                         />
                       </div>
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm font-extrabold text-white">
+                          <span className="truncate text-sm font-extrabold text-[#0F2438] dark:text-white">
                             {doc.name}
                           </span>
-                          <span className="shrink-0 rounded-md border border-amber-400/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                          <span className="shrink-0 rounded-md border border-amber-600/25 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200">
                             4.9&#9733;
                           </span>
                         </div>
-                        <div className="mt-0.5 truncate text-xs text-slate-300">
+                        <div className="mt-0.5 truncate text-xs text-[#4E6478] dark:text-slate-300">
                           {doc.qualification} &bull; {doc.specialty}
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-[10.5px]">
                           <span
                             className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-bold ${
                               doc.is_available
-                                ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300'
-                                : 'border-amber-400/30 bg-amber-500/10 text-amber-300'
+                                ? 'border-emerald-600/25 bg-emerald-50 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/10 dark:text-emerald-300'
+                                : 'border-amber-600/25 bg-amber-50 text-amber-800 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-300'
                             }`}
                           >
                             {doc.is_available ? 'Available Today' : 'Next Available Slot'}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-slate-400">
-                            <Clock className="h-3 w-3 text-slate-500" />
+                          <span className="inline-flex items-center gap-1 text-[#4E6478] dark:text-slate-400">
+                            <Clock className="h-3 w-3 text-[#647B8F] dark:text-slate-500" />
                             <span>
                               {doc.consultation_start || '09:00'}–{doc.consultation_end || '17:30'}
                             </span>
@@ -795,7 +807,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                       </div>
 
                       {active && (
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-slate-950">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-white dark:bg-teal-400 dark:text-slate-950">
                           <Check className="h-3 w-3 stroke-[3]" />
                         </span>
                       )}
@@ -810,12 +822,14 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
           <section id="booking-step-3" className="glass-card rounded-3xl p-4 sm:p-6">
             <div className="mb-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-500 text-xs font-extrabold text-slate-950 shadow-[0_0_14px_-2px_rgba(34,211,238,0.6)]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#0F766E] text-xs font-extrabold text-white dark:bg-[#0D9488]">
                   3
                 </span>
                 <div>
-                  <h2 className="text-sm font-extrabold text-white sm:text-[15px]">Select Date</h2>
-                  <p className="text-[11px] text-slate-400">
+                  <h2 className="text-sm font-extrabold text-[#0F2438] sm:text-[15px] dark:text-white">
+                    Select Date
+                  </h2>
+                  <p className="text-[11px] text-[#4E6478] dark:text-slate-400">
                     Pick from next 7 days or open full calendar
                   </p>
                 </div>
@@ -843,19 +857,21 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                     onClick={() => handleDateChange(iso)}
                     className={`flex min-h-[76px] min-w-[68px] shrink-0 snap-start flex-col items-center justify-center rounded-2xl border px-3 py-2 text-center transition-all duration-200 sm:min-w-0 ${
                       active
-                        ? 'border-cyan-400 bg-gradient-to-b from-cyan-500/25 to-blue-600/15 text-white shadow-[0_0_20px_-6px_rgba(34,211,238,0.55)]'
-                        : 'border-slate-800 bg-[#050c1d]/85 text-slate-300 hover:border-slate-600'
+                        ? 'border-[#0F766E] bg-[#0F766E] text-white shadow-sm dark:border-teal-400 dark:bg-[#0D9488] dark:text-white'
+                        : 'border-[#D8E2E9] bg-[#F7FAFC] text-[#334E68] hover:border-[#0F766E]/45 dark:border-slate-800 dark:bg-[#0D1621]/85 dark:text-slate-300 dark:hover:border-slate-600'
                     }`}
                   >
                     <span
                       className={`text-[10px] font-bold uppercase ${
-                        active ? 'text-cyan-300' : 'text-slate-400'
+                        active ? 'text-white/90' : 'text-[#4E6478] dark:text-slate-400'
                       }`}
                     >
                       {i === 0 ? 'Today' : p.weekday}
                     </span>
                     <span className="mt-0.5 text-base font-extrabold tabular-nums">{p.dayNum}</span>
-                    <span className="text-[10px] text-slate-400">{p.month}</span>
+                    <span className={`text-[10px] ${active ? 'text-white/85' : 'text-[#647B8F] dark:text-slate-400'}`}>
+                      {p.month}
+                    </span>
                   </button>
                 );
               })}
@@ -866,37 +882,39 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
           <section id="booking-step-4" className="glass-card rounded-3xl p-4 sm:p-6">
             <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-500 text-xs font-extrabold text-slate-950 shadow-[0_0_14px_-2px_rgba(34,211,238,0.6)]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#0F766E] text-xs font-extrabold text-white dark:bg-[#0D9488]">
                   4
                 </span>
                 <div>
-                  <h2 className="text-sm font-extrabold text-white sm:text-[15px]">
+                  <h2 className="text-sm font-extrabold text-[#0F2438] sm:text-[15px] dark:text-white">
                     Select Time Slot
                   </h2>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-[#4E6478] dark:text-slate-400">
                     30-minute consultation windows synchronized live
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-400">
+              <div className="flex items-center gap-3 text-[11px] font-semibold text-[#4E6478] dark:text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-cyan-400" />
+                  <span className="h-2 w-2 rounded-full bg-[#0F766E] dark:bg-teal-400" />
                   Selected
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-rose-400" />
+                  <span className="h-2 w-2 rounded-full bg-rose-500 dark:bg-rose-400" />
                   Booked
                 </span>
               </div>
             </div>
 
             {allTodayPast && (
-              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/35 bg-amber-500/10 p-3.5 text-xs">
-                <span className="font-bold text-amber-200">All slots for today have passed</span>
+              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs dark:border-amber-400/35 dark:bg-amber-500/10">
+                <span className="font-bold text-amber-900 dark:text-amber-200">
+                  All slots for today have passed
+                </span>
                 <button
                   type="button"
                   onClick={() => handleDateChange(tomorrow)}
-                  className="min-h-[36px] rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300"
+                  className="min-h-[36px] rounded-xl bg-amber-600 px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-amber-700 dark:bg-amber-400 dark:text-slate-950 dark:hover:bg-amber-300"
                 >
                   Book for Tomorrow
                 </button>
@@ -909,14 +927,14 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                 'Early OPD consultation sessions',
                 MORNING_SLOTS,
                 Sun,
-                'border-amber-400/35 bg-amber-500/15 text-amber-300',
+                'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-300',
               )}
               {renderSlotGroup(
                 'Afternoon Clinic (02:00 PM – 05:30 PM)',
                 'Post-lunch OPD consultation sessions',
                 AFTERNOON_SLOTS,
                 Sunset,
-                'border-cyan-400/35 bg-cyan-500/15 text-cyan-300',
+                'border-[#0F766E]/25 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-300',
               )}
             </div>
           </section>
@@ -925,19 +943,19 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
           <section id="booking-step-5" className="glass-card rounded-3xl p-4 sm:p-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-500 text-xs font-extrabold text-slate-950 shadow-[0_0_14px_-2px_rgba(34,211,238,0.6)]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#0F766E] text-xs font-extrabold text-white dark:bg-[#0D9488]">
                   5
                 </span>
                 <div>
-                  <h2 className="text-sm font-extrabold text-white sm:text-[15px]">
+                  <h2 className="text-sm font-extrabold text-[#0F2438] sm:text-[15px] dark:text-white">
                     Reason for Visit &amp; Notes
                   </h2>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-[#4E6478] dark:text-slate-400">
                     Helps nursing triage prepare before your consultation
                   </p>
                 </div>
               </div>
-              <span className="rounded-full border border-slate-700/80 bg-slate-900/80 px-2.5 py-0.5 text-[10.5px] font-bold text-slate-400">
+              <span className="rounded-full border border-[#CBD8E1] bg-[#EEF3F6] px-2.5 py-0.5 text-[10.5px] font-bold text-[#4E6478] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-400">
                 Optional
               </span>
             </div>
@@ -956,8 +974,8 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                     }
                     className={`min-h-[34px] rounded-full border px-3 py-1 text-[11px] font-bold transition ${
                       selected
-                        ? 'border-cyan-400/55 bg-cyan-500/20 text-cyan-200'
-                        : 'border-slate-700/80 bg-[#050c1d]/85 text-slate-300 hover:border-cyan-400/45 hover:text-cyan-200'
+                        ? 'border-[#0F766E] bg-[#0F766E]/12 text-[#0F766E] dark:border-teal-400/55 dark:bg-teal-500/20 dark:text-teal-200'
+                        : 'border-[#CBD8E1] bg-white text-[#334E68] hover:border-[#0F766E]/45 hover:text-[#0F766E] dark:border-slate-700/80 dark:bg-[#0D1621]/85 dark:text-slate-300 dark:hover:border-teal-400/45 dark:hover:text-teal-200'
                     }`}
                   >
                     + {chip}
@@ -981,62 +999,70 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
           id="confirm-pass-card"
           className="min-w-0 space-y-5 lg:sticky lg:top-[84px] lg:col-span-4"
         >
-          <div className="boarding-pass overflow-hidden rounded-3xl p-5 shadow-2xl">
+          <div className="boarding-pass overflow-hidden rounded-3xl p-5 shadow-xl">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <CareFlowCrossLogo uid="book-pass-logo" className="h-6 w-6" />
-                <span className="text-[11px] font-extrabold tracking-[0.14em] text-cyan-200 uppercase">
+                <span className="text-[11px] font-extrabold tracking-[0.14em] text-[#0F2942] uppercase dark:text-teal-200">
                   CareFlow OPD Pass
                 </span>
               </div>
-              <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+              <span className="rounded-full border border-emerald-600/25 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300">
                 Instant QR
               </span>
             </div>
 
-            <div className="mt-4 space-y-2 rounded-2xl border border-slate-800/90 bg-[#040916]/85 p-3.5 text-xs">
+            <div className="mt-4 space-y-2 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-3.5 text-xs dark:border-slate-800/90 dark:bg-[#0D1621]/85">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-400">Patient</span>
-                <span className="truncate font-bold text-white">{patientName}</span>
+                <span className="text-[#4E6478] dark:text-slate-400">Patient</span>
+                <span className="truncate font-bold text-[#0F2438] dark:text-white">
+                  {patientName}
+                </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-400">Patient ID</span>
-                <span className="font-mono font-bold text-cyan-300">{patientId}</span>
+                <span className="text-[#4E6478] dark:text-slate-400">Patient ID</span>
+                <span className="font-mono font-bold text-[#0F766E] dark:text-teal-300">
+                  {patientId}
+                </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-400">Specialty</span>
-                <span className="truncate font-bold text-white">
+                <span className="text-[#4E6478] dark:text-slate-400">Specialty</span>
+                <span className="truncate font-bold text-[#0F2438] dark:text-white">
                   {selectedDept?.name || 'Select'}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-400">Specialist</span>
-                <span className="truncate font-bold text-white">{doctorSummaryName}</span>
+                <span className="text-[#4E6478] dark:text-slate-400">Specialist</span>
+                <span className="truncate font-bold text-[#0F2438] dark:text-white">
+                  {doctorSummaryName}
+                </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="shrink-0 whitespace-nowrap text-slate-400">Date &amp; Slot</span>
-                <span className="text-right font-bold text-cyan-200">
+                <span className="shrink-0 whitespace-nowrap text-[#4E6478] dark:text-slate-400">
+                  Date &amp; Slot
+                </span>
+                <span className="text-right font-bold text-[#0F766E] dark:text-teal-200">
                   {formatReadableDate(selectedDate)} &bull; {selectedSlot}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-400">Clinic Room</span>
-                <span className="inline-flex items-center gap-1 font-mono font-bold text-slate-200">
-                  <MapPin className="h-3 w-3 text-cyan-400" />
+                <span className="text-[#4E6478] dark:text-slate-400">Clinic Room</span>
+                <span className="inline-flex items-center gap-1 font-mono font-bold text-[#0F2438] dark:text-slate-200">
+                  <MapPin className="h-3 w-3 text-[#0F766E] dark:text-teal-400" />
                   <span>{selectedDept ? getRoomCode(selectedDept.id) : 'OPD-101'}</span>
                 </span>
               </div>
             </div>
 
             <div className="ticket-tear my-4 flex items-center justify-center px-7 text-center">
-              <span className="relative z-10 rounded-full bg-[#060f23] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.18em] text-slate-300 uppercase">
+              <span className="relative z-10 rounded-full border border-[#D8E2E9] bg-[#EEF3F6] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.18em] text-[#4E6478] uppercase dark:border-transparent dark:bg-[#131E2B] dark:text-slate-300">
                 Digital Boarding Pass
               </span>
             </div>
 
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-800/80 bg-[#040916]/65 py-4">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] py-4 dark:border-slate-800/80 dark:bg-[#0D1621]/65">
               <CareFlowQrCode seed={previewSeed} size={112} />
-              <div className="mt-2 font-mono text-[10px] font-semibold tracking-wider text-slate-400">
+              <div className="mt-2 font-mono text-[10px] font-semibold tracking-wider text-[#4E6478] dark:text-slate-400">
                 SCAN AT HOSPITAL OPD KIOSK
               </div>
             </div>
@@ -1044,7 +1070,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
             {bookingError && (
               <div
                 role="alert"
-                className="mt-3 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-200"
+                className="mt-3 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200"
               >
                 {bookingError}
               </div>
@@ -1054,7 +1080,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
               type="button"
               disabled={submitting || !selectedDoctor}
               onClick={handleConfirmBooking}
-              className="group mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 px-4 py-3 text-xs font-extrabold text-slate-950 shadow-[0_12px_28px_-8px_rgba(34,211,238,0.55)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+              className="cta-primary group mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-xs font-extrabold text-white transition disabled:cursor-not-allowed disabled:opacity-60"
             >
               <span>{submitting ? 'Confirming Booking...' : 'Confirm Appointment'}</span>
               <KineticRightArrow className="h-4 w-4" />
@@ -1064,17 +1090,19 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
           {/* Upcoming Visits Card */}
           <div className="glass-card rounded-3xl p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-white">Upcoming Visits</h3>
+              <h3 className="text-sm font-extrabold text-[#0F2438] dark:text-white">
+                Upcoming Visits
+              </h3>
               <button
                 type="button"
                 onClick={onViewAllVisits}
-                className="text-xs font-bold text-cyan-300 hover:underline"
+                className="text-xs font-bold text-[#0F766E] hover:underline dark:text-teal-300"
               >
                 View All
               </button>
             </div>
             {upcomingAppointments.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-800 bg-[#050c1d]/60 p-4 text-center text-xs text-slate-400">
+              <div className="rounded-2xl border border-dashed border-[#CBD8E1] bg-[#F7FAFC] p-4 text-center text-xs text-[#4E6478] dark:border-slate-800 dark:bg-[#0D1621]/60 dark:text-slate-400">
                 No upcoming bookings yet. Confirm above to receive an instant QR token.
               </div>
             ) : (
@@ -1082,22 +1110,22 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                 {upcomingAppointments.slice(0, 2).map((a) => (
                   <div
                     key={a.id}
-                    className="space-y-2.5 rounded-2xl border border-slate-800 bg-[#050c1d]/85 p-3.5"
+                    className="space-y-2.5 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-3.5 dark:border-slate-800 dark:bg-[#0D1621]/85"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-extrabold text-white">
+                        <div className="truncate text-xs font-extrabold text-[#0F2438] dark:text-white">
                           {a.doctor_details?.name || 'Doctor'}
                         </div>
-                        <div className="mt-0.5 truncate text-[11px] font-semibold text-cyan-300">
+                        <div className="mt-0.5 truncate text-[11px] font-semibold text-[#0F766E] dark:text-teal-300">
                           {a.department} &bull; #{a.queue_token}
                         </div>
-                        <div className="mt-0.5 text-[11px] text-slate-400">
+                        <div className="mt-0.5 text-[11px] text-[#4E6478] dark:text-slate-400">
                           {formatReadableDate(a.appointment_date)} &bull;{' '}
                           {to12HourSlot(a.appointment_time)}
                         </div>
                       </div>
-                      <span className="shrink-0 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300 uppercase">
+                      <span className="shrink-0 rounded-full border border-emerald-600/25 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 uppercase dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300">
                         {a.status.replace('_', ' ')}
                       </span>
                     </div>
@@ -1109,14 +1137,14 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                           setReschedDate(a.appointment_date >= today ? a.appointment_date : today);
                           setReschedSlot(to12HourSlot(a.appointment_time) || BOOKING_TIME_SLOTS[0]);
                         }}
-                        className="min-h-[36px] flex-1 rounded-xl border border-slate-700 bg-slate-900 py-1.5 text-[11px] font-bold text-cyan-200 hover:border-cyan-400/40"
+                        className="min-h-[36px] flex-1 rounded-xl border border-[#CBD8E1] bg-white py-1.5 text-[11px] font-bold text-[#0F766E] hover:border-[#0F766E]/45 dark:border-slate-700 dark:bg-slate-900 dark:text-teal-200 dark:hover:border-teal-400/40"
                       >
                         Reschedule
                       </button>
                       <button
                         type="button"
                         onClick={() => setCancelTarget(a)}
-                        className="min-h-[36px] flex-1 rounded-xl border border-rose-500/30 bg-rose-500/10 py-1.5 text-[11px] font-bold text-rose-300 hover:bg-rose-500/20"
+                        className="min-h-[36px] flex-1 rounded-xl border border-rose-300 bg-rose-50 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
                       >
                         Cancel
                       </button>
@@ -1130,15 +1158,19 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
           {/* Past Snapshot */}
           {pastAppointments.length > 0 && (
             <div className="glass-card space-y-2 rounded-3xl p-5">
-              <h3 className="text-sm font-extrabold text-white">Past Snapshot</h3>
+              <h3 className="text-sm font-extrabold text-[#0F2438] dark:text-white">
+                Past Snapshot
+              </h3>
               {pastAppointments.map((a) => (
                 <div
                   key={a.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#050c1d]/70 px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[#D8E2E9] bg-[#F7FAFC] px-3 py-2 text-xs dark:border-slate-800 dark:bg-[#0D1621]/70"
                 >
                   <div className="min-w-0">
-                    <div className="truncate font-bold text-slate-200">{a.department}</div>
-                    <div className="text-[10.5px] text-slate-400">
+                    <div className="truncate font-bold text-[#0F2438] dark:text-slate-200">
+                      {a.department}
+                    </div>
+                    <div className="text-[10.5px] text-[#4E6478] dark:text-slate-400">
                       {formatReadableDate(a.appointment_date)}
                     </div>
                   </div>
@@ -1146,8 +1178,8 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold capitalize ${
                         a.status === 'completed'
-                          ? 'bg-emerald-500/15 text-emerald-300'
-                          : 'bg-rose-500/15 text-rose-300'
+                          ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
+                          : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
                       }`}
                     >
                       {a.status}
@@ -1161,7 +1193,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                           showToast('Cancelled visit removed', 'info');
                         }}
                         aria-label="Delete cancelled appointment"
-                        className="rounded-lg p-1 text-slate-400 hover:text-rose-300"
+                        className="rounded-lg p-1 text-[#647B8F] hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-300"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -1177,25 +1209,27 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
       {/* All Departments Modal */}
       {allDeptsModalOpen && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
           onClick={(e) => {
             if (e.target === e.currentTarget) setAllDeptsModalOpen(false);
           }}
         >
           <div className="glass-modal modal-pop flex max-h-[85vh] w-full max-w-[740px] flex-col overflow-hidden rounded-3xl">
-            <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4 sm:px-6">
-              <h3 className="text-base font-extrabold text-white">All Hospital Departments</h3>
+            <div className="flex items-center justify-between border-b border-[#D8E2E9] px-5 py-4 sm:px-6 dark:border-slate-800">
+              <h3 className="text-base font-extrabold text-[#0F2438] dark:text-white">
+                All Hospital Departments
+              </h3>
               <button
                 type="button"
                 onClick={() => setAllDeptsModalOpen(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="border-b border-slate-800 px-5 py-3 sm:px-6">
+            <div className="border-b border-[#D8E2E9] px-5 py-3 sm:px-6 dark:border-slate-800">
               <div className="relative">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#647B8F] dark:text-slate-400" />
                 <input
                   type="text"
                   value={deptSearch}
@@ -1226,8 +1260,8 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                       }}
                       className={`rounded-2xl border p-4 text-left transition ${
                         selectedDept?.id === d.id
-                          ? 'border-cyan-400 bg-cyan-500/15'
-                          : 'border-slate-800 bg-[#050c1d]/80 hover:border-slate-600'
+                          ? 'border-[#0F766E] bg-[#0F766E]/10 dark:border-teal-400 dark:bg-teal-500/15'
+                          : 'border-[#D8E2E9] bg-[#F7FAFC] hover:border-[#0F766E]/45 dark:border-slate-800 dark:bg-[#0D1621]/80 dark:hover:border-slate-600'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -1237,13 +1271,17 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                           >
                             <DeptIcon className="h-4 w-4" />
                           </span>
-                          <span className="text-sm font-extrabold text-white">{d.name}</span>
+                          <span className="text-sm font-extrabold text-[#0F2438] dark:text-white">
+                            {d.name}
+                          </span>
                         </div>
-                        <span className="font-mono text-[10px] font-bold text-cyan-300">
+                        <span className="font-mono text-[10px] font-bold text-[#0F766E] dark:text-teal-300">
                           {getRoomCode(d.id)}
                         </span>
                       </div>
-                      <p className="mt-1.5 text-xs text-slate-400">{d.description}</p>
+                      <p className="mt-1.5 text-xs text-[#4E6478] dark:text-slate-400">
+                        {d.description}
+                      </p>
                     </button>
                   );
                 })}
@@ -1255,25 +1293,27 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
       {/* All Doctors Modal */}
       {allDocsModalOpen && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
           onClick={(e) => {
             if (e.target === e.currentTarget) setAllDocsModalOpen(false);
           }}
         >
           <div className="glass-modal modal-pop flex max-h-[85vh] w-full max-w-[800px] flex-col overflow-hidden rounded-3xl">
-            <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4 sm:px-6">
-              <h3 className="text-base font-extrabold text-white">All Hospital Specialists</h3>
+            <div className="flex items-center justify-between border-b border-[#D8E2E9] px-5 py-4 sm:px-6 dark:border-slate-800">
+              <h3 className="text-base font-extrabold text-[#0F2438] dark:text-white">
+                All Hospital Specialists
+              </h3>
               <button
                 type="button"
                 onClick={() => setAllDocsModalOpen(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="border-b border-slate-800 px-5 py-3 sm:px-6">
+            <div className="border-b border-[#D8E2E9] px-5 py-3 sm:px-6 dark:border-slate-800">
               <div className="relative">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#647B8F] dark:text-slate-400" />
                 <input
                   type="text"
                   value={docSearch}
@@ -1294,25 +1334,29 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                 .map((d) => (
                   <div
                     key={d.id}
-                    className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-800 bg-[#050c1d]/85 p-4"
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-4 dark:border-slate-800 dark:bg-[#0D1621]/85"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-extrabold text-white">{d.name}</span>
+                        <span className="text-sm font-extrabold text-[#0F2438] dark:text-white">
+                          {d.name}
+                        </span>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                             d.is_available
-                              ? 'bg-emerald-500/15 text-emerald-300'
-                              : 'bg-amber-500/15 text-amber-300'
+                              ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
+                              : 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
                           }`}
                         >
                           {d.is_available ? 'Available' : 'Next Slot'}
                         </span>
                       </div>
-                      <div className="mt-0.5 text-xs font-semibold text-cyan-300">
+                      <div className="mt-0.5 text-xs font-semibold text-[#0F766E] dark:text-teal-300">
                         {d.department?.name}
                       </div>
-                      <div className="mt-0.5 text-[11px] text-slate-400">{d.qualification}</div>
+                      <div className="mt-0.5 text-[11px] text-[#4E6478] dark:text-slate-400">
+                        {d.qualification}
+                      </div>
                     </div>
                     <button
                       type="button"
@@ -1324,7 +1368,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                         );
                         setAllDocsModalOpen(false);
                       }}
-                      className="group inline-flex min-h-[38px] w-full items-center justify-center gap-1 rounded-xl border border-cyan-400/40 bg-cyan-500/20 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500 hover:text-slate-950"
+                      className="group inline-flex min-h-[38px] w-full items-center justify-center gap-1 rounded-xl border border-[#0F766E]/30 bg-[#0F766E]/10 py-2 text-xs font-bold text-[#0F766E] transition hover:bg-[#0F766E] hover:text-white dark:border-teal-400/40 dark:bg-teal-500/20 dark:text-teal-200 dark:hover:bg-teal-400 dark:hover:text-slate-950"
                     >
                       <span>Select Specialist</span>
                       <KineticRightArrow className="h-3.5 w-3.5" />
@@ -1339,17 +1383,19 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
       {/* Appointment Confirmed Modal with 25x25 Matrix QR Code */}
       {confirmedAppt && (
         <div
-          className="fixed inset-0 z-[115] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[115] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
           onClick={(e) => {
             if (e.target === e.currentTarget) setConfirmedAppt(null);
           }}
         >
           <div className="glass-modal modal-pop w-full max-w-[420px] rounded-3xl p-6 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/35 bg-emerald-500/15 text-emerald-300">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-600/25 bg-emerald-50 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300">
               <CheckCircle2 className="h-6 w-6" />
             </div>
-            <h3 className="text-lg font-extrabold text-white">Appointment Confirmed!</h3>
-            <div className="mt-1 font-mono text-2xl font-extrabold text-cyan-300">
+            <h3 className="text-lg font-extrabold text-[#0F2438] dark:text-white">
+              Appointment Confirmed!
+            </h3>
+            <div className="mt-1 font-mono text-2xl font-extrabold text-[#0F766E] dark:text-teal-300">
               Token #{confirmedAppt.queue_token}
             </div>
 
@@ -1361,21 +1407,22 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
               />
             </div>
 
-            <div className="space-y-1.5 rounded-2xl border border-slate-800 bg-[#050c1d]/90 p-4 text-left text-xs text-slate-300">
+            <div className="space-y-1.5 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-4 text-left text-xs text-[#334E68] dark:border-slate-800 dark:bg-[#0D1621]/90 dark:text-slate-300">
               <div>
-                <strong className="text-white">Doctor:</strong>{' '}
+                <strong className="text-[#0F2438] dark:text-white">Doctor:</strong>{' '}
                 {confirmedAppt.doctor_details?.name}
               </div>
               <div>
-                <strong className="text-white">Department:</strong> {confirmedAppt.department}
+                <strong className="text-[#0F2438] dark:text-white">Department:</strong>{' '}
+                {confirmedAppt.department}
               </div>
               <div>
-                <strong className="text-white">Date &amp; Time:</strong>{' '}
+                <strong className="text-[#0F2438] dark:text-white">Date &amp; Time:</strong>{' '}
                 {formatReadableDate(confirmedAppt.appointment_date)} at{' '}
                 {to12HourSlot(confirmedAppt.appointment_time)}
               </div>
               <div>
-                <strong className="text-white">Est. Wait:</strong> ~
+                <strong className="text-[#0F2438] dark:text-white">Est. Wait:</strong> ~
                 {confirmedAppt.estimated_wait_minutes} min
               </div>
             </div>
@@ -1387,14 +1434,14 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                   setConfirmedAppt(null);
                   onViewAllVisits();
                 }}
-                className="min-h-[42px] flex-1 rounded-xl bg-cyan-400 py-2.5 text-xs font-extrabold text-slate-950 hover:bg-cyan-300"
+                className="cta-primary min-h-[42px] flex-1 rounded-xl py-2.5 text-xs font-extrabold text-white"
               >
                 View in My Visits
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmedAppt(null)}
-                className="min-h-[42px] flex-1 rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-xs font-bold text-white"
+                className="min-h-[42px] flex-1 rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] py-2.5 text-xs font-bold text-[#0F2438] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
                 Done
               </button>
@@ -1406,21 +1453,23 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
       {/* Reschedule Modal */}
       {rescheduleTarget && (
         <div
-          className="fixed inset-0 z-[115] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[115] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
           onClick={(e) => {
             if (e.target === e.currentTarget) setRescheduleTarget(null);
           }}
         >
           <div className="glass-modal modal-pop w-full max-w-[460px] rounded-3xl p-6">
-            <h3 className="text-base font-extrabold text-white">
+            <h3 className="text-base font-extrabold text-[#0F2438] dark:text-white">
               Reschedule Visit (#{rescheduleTarget.queue_token})
             </h3>
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="mt-0.5 text-xs text-[#4E6478] dark:text-slate-400">
               {rescheduleTarget.department} &bull; {rescheduleTarget.doctor_details?.name}
             </p>
             <div className="mt-4 space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-300">New Date</label>
+                <label className="mb-1 block text-xs font-bold text-[#334E68] dark:text-slate-300">
+                  New Date
+                </label>
                 <ObsidianDatePicker
                   value={reschedDate}
                   min={today}
@@ -1430,7 +1479,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#334E68] dark:text-slate-300">
                   New Time Slot
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -1445,10 +1494,10 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                         onClick={() => setReschedSlot(slot)}
                         className={`min-h-[34px] rounded-full border px-2.5 py-1 text-[11px] font-bold tabular-nums ${
                           active
-                            ? 'border-cyan-400 bg-cyan-400 font-extrabold text-slate-950'
+                            ? 'border-[#0F766E] bg-[#0F766E] font-extrabold text-white dark:border-teal-400 dark:bg-teal-400 dark:text-slate-950'
                             : busy
-                              ? 'border-slate-800 bg-slate-900 text-slate-600 line-through'
-                              : 'border-slate-700 text-slate-300 hover:border-cyan-400/50'
+                              ? 'border-[#D8E2E9] bg-[#EEF3F6] text-[#94A3B8] line-through dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600'
+                              : 'border-[#CBD8E1] bg-white text-[#334E68] hover:border-[#0F766E]/50 dark:border-slate-700 dark:bg-transparent dark:text-slate-300 dark:hover:border-teal-400/50'
                         }`}
                       >
                         {slot}
@@ -1462,7 +1511,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
               <button
                 type="button"
                 onClick={() => setRescheduleTarget(null)}
-                className="min-h-[38px] rounded-xl px-4 py-2 text-xs font-bold text-slate-400 hover:text-white"
+                className="min-h-[38px] rounded-xl px-4 py-2 text-xs font-bold text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
               >
                 Cancel
               </button>
@@ -1481,7 +1530,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                     showToast(err instanceof Error ? err.message : 'Reschedule failed', 'error');
                   }
                 }}
-                className="min-h-[38px] rounded-xl bg-cyan-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-cyan-300"
+                className="cta-primary min-h-[38px] rounded-xl px-4 py-2 text-xs font-extrabold text-white"
               >
                 Save New Slot
               </button>

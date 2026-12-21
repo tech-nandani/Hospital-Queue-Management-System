@@ -2,58 +2,64 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { LogOut, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { CareFlowCrossLogo } from '../../utils/patientVisuals';
 
-export const DARK_GRID_STROKE = 'rgba(148, 163, 184, 0.14)';
-export const DARK_AXIS_TICK = { fill: '#94a3b8', fontSize: 11 };
+export const DARK_GRID_STROKE = 'rgba(148, 163, 184, 0.16)';
+export const DARK_AXIS_TICK = { fill: '#64748b', fontSize: 11 };
 export const DARK_TOOLTIP_STYLE: React.CSSProperties = {
-  backgroundColor: 'rgba(9, 19, 40, 0.96)',
-  border: '1px solid rgba(56, 189, 248, 0.3)',
+  backgroundColor: 'var(--cf-popover)',
+  border: '1px solid var(--cf-border-strong)',
   borderRadius: '14px',
-  color: '#f8fafc',
+  color: 'var(--cf-ink)',
   fontSize: '12px',
-  boxShadow: '0 20px 44px -16px rgba(0, 0, 0, 0.85)',
+  boxShadow: 'var(--cf-shadow)',
 };
 
+export function getClinicalChartTokens(isDark: boolean) {
+  return {
+    gridStroke: isDark ? 'rgba(148, 179, 198, 0.14)' : 'rgba(15, 41, 66, 0.09)',
+    axisTick: { fill: isDark ? '#8298AA' : '#5A7288', fontSize: 11 },
+    pieStroke: isDark ? '#0B131C' : '#FFFFFF',
+    primary: isDark ? '#2DD4BF' : '#0F766E',
+    navy: isDark ? '#38BDF8' : '#0F2942',
+    emerald: isDark ? '#34D399' : '#047857',
+    amber: isDark ? '#FBBF24' : '#B45309',
+    rose: isDark ? '#FB7185' : '#BE123C',
+    tooltipStyle: {
+      backgroundColor: isDark ? '#142130' : '#FFFFFF',
+      border: isDark ? '1px solid rgba(148, 179, 198, 0.24)' : '1px solid #D8E2E9',
+      borderRadius: '14px',
+      color: isDark ? '#EEF4F7' : '#0F2438',
+      fontSize: '12px',
+      boxShadow: isDark
+        ? '0 20px 44px -16px rgba(0, 0, 0, 0.82)'
+        : '0 14px 32px -12px rgba(15, 41, 66, 0.16)',
+    } as React.CSSProperties,
+  };
+}
+
 /**
- * Reusable Obsidian dot grid, ambient nebula blobs, and silk SVG ribbon waves
- * matching the Patient Portal across Doctor, Nurse, Receptionist, and Admin views.
+ * Calm architectural clinical background grid with whisper-soft medical teal
+ * and hospital navy accents (works natively in both Light and Dark themes).
  */
-export const ObsidianAmbientBg: React.FC<{ idPrefix: string }> = ({ idPrefix }) => (
+export const ObsidianAmbientBg: React.FC<{ idPrefix?: string }> = ({ idPrefix = 'cf' }) => (
   <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-    <div className="ambient-dots absolute inset-0 opacity-20" />
-    <div className="absolute -top-40 left-10 h-[500px] w-[500px] rounded-full bg-indigo-600/15 blur-[140px]" />
-    <div className="absolute -right-24 top-16 h-[520px] w-[520px] rounded-full bg-violet-600/15 blur-[140px]" />
-    <div className="absolute -bottom-32 right-24 h-[400px] w-[500px] rounded-full bg-cyan-500/10 blur-[140px]" />
+    <div className="ambient-dots absolute inset-0 opacity-35 dark:opacity-25" />
+    <div className="absolute -top-44 left-10 h-[440px] w-[440px] rounded-full bg-teal-500/[0.06] blur-[120px] dark:bg-teal-500/[0.08]" />
+    <div className="absolute -right-24 top-16 h-[460px] w-[460px] rounded-full bg-sky-700/[0.05] blur-[120px] dark:bg-sky-600/[0.08]" />
     <svg
-      className="absolute inset-0 h-full w-full opacity-40"
+      className="absolute inset-0 h-full w-full opacity-[0.18] dark:opacity-[0.22]"
       viewBox="0 0 1600 960"
       preserveAspectRatio="xMidYMid slice"
     >
       <defs>
-        <linearGradient id={`${idPrefix}_Cyan`} x1="0%" y1="0%" x2="100%" y2="70%">
-          <stop offset="0%" stopColor="#22d3ee" stopOpacity="0" />
-          <stop offset="35%" stopColor="#22d3ee" stopOpacity="0.26" />
-          <stop offset="70%" stopColor="#6366f1" stopOpacity="0.2" />
-          <stop offset="100%" stopColor="#a855f7" stopOpacity="0" />
+        <linearGradient id={`${idPrefix}_Teal`} x1="0%" y1="0%" x2="100%" y2="70%">
+          <stop offset="0%" stopColor="#0F766E" stopOpacity="0" />
+          <stop offset="40%" stopColor="#0F766E" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#1E496E" stopOpacity="0" />
         </linearGradient>
-        <linearGradient id={`${idPrefix}_Violet`} x1="10%" y1="100%" x2="95%" y2="0%">
-          <stop offset="0%" stopColor="#3b82f6" stopOpacity="0" />
-          <stop offset="45%" stopColor="#6366f1" stopOpacity="0.2" />
-          <stop offset="78%" stopColor="#a855f7" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
-        </linearGradient>
-        <filter id={`${idPrefix}_Blur`} x="-10%" y="-10%" width="120%" height="120%">
-          <feGaussianBlur stdDeviation="10" />
-        </filter>
       </defs>
       <path
-        d="M120,-60 C420,95 620,210 1050,185 C1310,170 1490,80 1680,-30 L1680,120 C1420,230 1150,260 860,225 C540,185 360,65 80,-45 Z"
-        fill={`url(#${idPrefix}_Cyan)`}
-        filter={`url(#${idPrefix}_Blur)`}
-      />
-      <path
-        d="M940,1010 C1180,800 1340,600 1500,350 C1570,245 1620,165 1680,100 L1680,340 C1570,475 1450,655 1275,870 C1210,945 1160,990 1100,1015 Z"
-        fill={`url(#${idPrefix}_Violet)`}
-        filter={`url(#${idPrefix}_Blur)`}
+        d="M120,-60 C420,95 620,210 1050,185 C1310,170 1490,80 1680,-30 L1680,100 C1420,210 1150,240 860,205 C540,165 360,55 80,-45 Z"
+        fill={`url(#${idPrefix}_Teal)`}
       />
     </svg>
   </div>
@@ -86,20 +92,20 @@ interface ObsidianStaffSidebarProps {
 }
 
 const ACCENT_ACTIVE_ICON: Record<'cyan' | 'teal' | 'amber', string> = {
-  cyan: 'border-cyan-300/60 bg-gradient-to-br from-cyan-400/25 to-indigo-500/35 text-cyan-200 shadow-[0_0_14px_rgba(34,211,238,0.28)]',
-  teal: 'border-teal-300/60 bg-gradient-to-br from-teal-400/25 to-cyan-500/35 text-teal-200 shadow-[0_0_14px_rgba(45,212,191,0.28)]',
-  amber: 'border-amber-300/60 bg-gradient-to-br from-amber-400/25 to-orange-500/35 text-amber-200 shadow-[0_0_14px_rgba(251,191,36,0.28)]',
+  cyan: 'border-[#0F766E]/35 bg-[#0F766E]/12 text-[#0F766E] dark:border-teal-400/50 dark:bg-teal-500/20 dark:text-teal-200',
+  teal: 'border-emerald-600/35 bg-emerald-600/12 text-emerald-700 dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200',
+  amber: 'border-amber-600/35 bg-amber-500/15 text-amber-800 dark:border-amber-400/50 dark:bg-amber-500/20 dark:text-amber-200',
 };
 
 const ACCENT_SUB_TEXT: Record<'cyan' | 'teal' | 'amber', string> = {
-  cyan: 'text-cyan-300',
-  teal: 'text-teal-300',
-  amber: 'text-amber-300',
+  cyan: 'text-[#0F766E] dark:text-teal-300',
+  teal: 'text-emerald-700 dark:text-emerald-300',
+  amber: 'text-amber-700 dark:text-amber-300',
 };
 
 /**
- * Shared animated Dark-Obsidian Staff Sidebar with sliding active glider,
- * illuminated icon wells, collapsible desktop rail, and mobile slide-over drawer.
+ * Shared animated Clinical Staff Sidebar with sliding active glider,
+ * clean medical icon wells, collapsible desktop rail, and mobile slide-over drawer.
  */
 export const ObsidianStaffSidebar: React.FC<ObsidianStaffSidebarProps> = ({
   brandTitle,
@@ -179,7 +185,7 @@ export const ObsidianStaffSidebar: React.FC<ObsidianStaffSidebarProps> = ({
             />
             {!isCollapsed && (
               <div className="min-w-0">
-                <div className="truncate text-[15px] font-extrabold tracking-tight text-white">
+                <div className="truncate text-[15px] font-extrabold tracking-tight text-[#0F2438] dark:text-white">
                   {brandTitle}
                 </div>
                 <div
@@ -196,7 +202,7 @@ export const ObsidianStaffSidebar: React.FC<ObsidianStaffSidebarProps> = ({
               type="button"
               onClick={onCloseMobile}
               aria-label="Close navigation menu"
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800/80 hover:text-white"
+              className="rounded-lg p-1.5 text-[#5A7288] transition hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-slate-800/80 dark:hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -206,19 +212,19 @@ export const ObsidianStaffSidebar: React.FC<ObsidianStaffSidebarProps> = ({
         {isCollapsed ? (
           <div
             title={`${staffName}${staffDepartment ? ` • ${staffDepartment}` : ''}`}
-            className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800/90 bg-[#050b18]/85 text-xs font-extrabold text-slate-200 relative"
+            className="relative mx-auto flex h-9 w-9 items-center justify-center rounded-xl border border-[#D8E2E9] bg-[#EEF3F6] text-xs font-extrabold text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621] dark:text-slate-200"
           >
             <span>{staffInitial}</span>
-            <span className="dot-live absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-400" />
+            <span className="dot-live absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500" />
           </div>
         ) : (
-          <div className="flex items-center justify-between rounded-xl border border-slate-800/90 bg-[#050b18]/80 px-3 py-2">
-            <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-bold text-slate-200">
-              <span className="dot-live h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+          <div className="flex items-center justify-between rounded-xl border border-[#D8E2E9] bg-[#EEF3F6] px-3 py-2 dark:border-slate-800/90 dark:bg-[#0D1621]/90">
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-bold text-[#0F2438] dark:text-slate-200">
+              <span className="dot-live h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
               <span className="truncate">{staffName}</span>
             </span>
             {staffDepartment && (
-              <span className="ml-2 max-w-[92px] truncate font-mono text-[10px] font-semibold text-cyan-300">
+              <span className="ml-2 max-w-[92px] truncate font-mono text-[10px] font-semibold text-[#0F766E] dark:text-teal-300">
                 {staffDepartment}
               </span>
             )}
@@ -227,7 +233,7 @@ export const ObsidianStaffSidebar: React.FC<ObsidianStaffSidebarProps> = ({
 
         <div className="w-full min-w-0 space-y-2">
           {!isCollapsed && (
-            <div className="px-3 text-[10px] font-extrabold tracking-[0.14em] text-slate-500 uppercase">
+            <div className="px-3 text-[10px] font-extrabold tracking-[0.14em] text-[#5A7288] uppercase dark:text-slate-500">
               {workspaceLabel}
             </div>
           )}
@@ -264,10 +270,12 @@ export const ObsidianStaffSidebar: React.FC<ObsidianStaffSidebarProps> = ({
                     onSelectTab(item.id);
                     onCloseMobile();
                   }}
-                  className={`sidebar-nav-btn flex w-full min-w-0 items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
+                  className={`sidebar-nav-btn flex w-full min-w-0 items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]/50 ${
                     isCollapsed ? 'justify-center px-2 py-2' : 'justify-between px-2.5 py-1.5'
                   } gap-2 rounded-2xl text-[12.5px] font-bold ${
-                    active ? 'is-active text-white' : 'text-slate-300 hover:text-white'
+                    active
+                      ? 'is-active text-[#0F766E] dark:text-teal-200'
+                      : 'text-[#334E68] hover:text-[#0F2438] dark:text-slate-300 dark:hover:text-white'
                   }`}
                 >
                   <span
@@ -279,12 +287,12 @@ export const ObsidianStaffSidebar: React.FC<ObsidianStaffSidebarProps> = ({
                       className={`sidebar-icon-well relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${
                         active
                           ? ACCENT_ACTIVE_ICON[accent]
-                          : 'border-slate-800/80 bg-[#050c1d]/80 text-slate-400'
+                          : 'border-[#D8E2E9] bg-[#F6F9FB] text-[#5A7288] dark:border-slate-800/80 dark:bg-[#0D1621] dark:text-slate-400'
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       {isCollapsed && typeof item.badge === 'number' && item.badge > 0 && (
-                        <span className="absolute -top-1 -right-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-rose-500 px-1 text-[8px] font-extrabold text-white">
+                        <span className="absolute -top-1 -right-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-rose-600 px-1 text-[8px] font-extrabold text-white">
                           {item.badge}
                         </span>
                       )}
@@ -293,7 +301,7 @@ export const ObsidianStaffSidebar: React.FC<ObsidianStaffSidebarProps> = ({
                   </span>
 
                   {!isCollapsed && typeof item.badge === 'number' && item.badge > 0 && (
-                    <span className="rounded-full border border-rose-400/35 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-200 tabular-nums">
+                    <span className="rounded-full border border-rose-300 bg-rose-50 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-700 tabular-nums dark:border-rose-400/35 dark:bg-rose-500/20 dark:text-rose-200">
                       {item.badge}
                     </span>
                   )}
@@ -304,22 +312,22 @@ export const ObsidianStaffSidebar: React.FC<ObsidianStaffSidebarProps> = ({
         </div>
       </div>
 
-      <div className="min-w-0 space-y-2 border-t border-slate-800 pt-4">
+      <div className="min-w-0 space-y-2 border-t border-[#D8E2E9] pt-4 dark:border-slate-800">
         {!forMobile && onToggleCollapse && (
           <button
             type="button"
             title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             aria-label={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             onClick={onToggleCollapse}
-            className={`hidden w-full items-center justify-center rounded-xl border border-slate-800 bg-[#050c1d]/80 py-2 text-[11px] font-bold text-slate-300 transition hover:border-cyan-400/45 hover:text-white lg:flex ${
+            className={`hidden w-full items-center justify-center rounded-xl border border-[#D8E2E9] bg-[#EEF3F6] py-2 text-[11px] font-bold text-[#334E68] transition hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-800 dark:bg-[#0D1621] dark:text-slate-300 dark:hover:border-teal-400/45 dark:hover:text-white lg:flex ${
               isCollapsed ? 'px-2' : 'gap-2 px-3'
             }`}
           >
             {isCollapsed ? (
-              <PanelLeftOpen className="h-4 w-4 shrink-0 text-cyan-300" />
+              <PanelLeftOpen className="h-4 w-4 shrink-0 text-[#0F766E] dark:text-teal-300" />
             ) : (
               <>
-                <PanelLeftClose className="h-4 w-4 shrink-0 text-slate-400" />
+                <PanelLeftClose className="h-4 w-4 shrink-0 text-[#5A7288] dark:text-slate-400" />
                 <span>Collapse Sidebar</span>
               </>
             )}
@@ -335,7 +343,7 @@ export const ObsidianStaffSidebar: React.FC<ObsidianStaffSidebarProps> = ({
           }}
           className={`flex w-full items-center ${
             isCollapsed ? 'justify-center px-2' : 'justify-center gap-2 px-3'
-          } rounded-xl border border-rose-500/30 bg-rose-500/10 py-2 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20`}
+          } rounded-xl border border-rose-200 bg-rose-50 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20`}
         >
           <LogOut className="h-4 w-4 shrink-0" />
           {!isCollapsed && <span>Sign Out</span>}
@@ -357,7 +365,7 @@ export const ObsidianStaffSidebar: React.FC<ObsidianStaffSidebarProps> = ({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="drawer-backdrop fixed inset-0 bg-black/75 backdrop-blur-sm"
+            className="drawer-backdrop fixed inset-0 bg-slate-900/50 backdrop-blur-sm dark:bg-black/75"
             onClick={onCloseMobile}
           />
           <aside className="glass-sidebar drawer-panel relative z-10 h-full w-[280px] max-w-[84vw] shadow-2xl">

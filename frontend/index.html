@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#2563EB" />
+    <meta name="theme-color" content="#0F766E" />
     <meta
       name="description"
       content="CareFlow — Hospital Queue Management, AI Symptom Triage, and Outpatient Portal."
@@ -16,9 +16,25 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('careflow_theme');
+          if (t === 'dark') {
+            document.documentElement.dataset.theme = 'dark';
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          } else {
+            document.documentElement.dataset.theme = 'light';
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
     <title>CareFlow — Hospital Queue Portal</title>
   </head>
-  <body class="bg-[#F4F7FC] text-[#0F172A] antialiased selection:bg-[#7C5CFC]/20">
+  <body class="bg-[#F3F6F8] text-[#0F2438] dark:bg-[#0B131C] dark:text-[#EEF4F7] antialiased selection:bg-[#0F766E]/20">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

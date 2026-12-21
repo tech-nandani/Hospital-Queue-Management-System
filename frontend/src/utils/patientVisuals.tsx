@@ -43,7 +43,7 @@ export const CareFlowQrCode: React.FC<CareFlowQrCodeProps> = ({
   }, [seed]);
 
   return (
-    <div className="relative inline-block overflow-hidden rounded-2xl bg-white p-2.5 shadow-[0_0_30px_rgba(34,211,238,0.28)]">
+    <div className="relative inline-block overflow-hidden rounded-2xl border border-[#DCE5EC] bg-white p-2.5 shadow-sm dark:border-slate-700">
       <svg
         width={size}
         height={size}
@@ -54,7 +54,7 @@ export const CareFlowQrCode: React.FC<CareFlowQrCodeProps> = ({
         aria-label={ariaLabel || `QR Code for ${seed}`}
       >
         <rect width={total} height={total} fill="#ffffff" />
-        <path d={pathData} fill="#050a16" />
+        <path d={pathData} fill="#0F2438" />
       </svg>
     </div>
   );
@@ -101,21 +101,20 @@ export const CareFlowCrossLogo: React.FC<{ uid: string; className?: string }> = 
   className = 'h-8 w-8',
 }) => (
   <svg
-    className={`shrink-0 drop-shadow-[0_0_10px_rgba(34,211,238,0.65)] ${className}`}
+    className={`shrink-0 ${className}`}
     viewBox="0 0 40 40"
     fill="none"
     aria-hidden="true"
   >
     <defs>
       <linearGradient id={`cfCross_${uid}`} x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#67e8f9" />
-        <stop offset="0.55" stopColor="#22d3ee" />
-        <stop offset="1" stopColor="#6366f1" />
+        <stop stopColor="#0F766E" />
+        <stop offset="1" stopColor="#14B8A6" />
       </linearGradient>
     </defs>
     <path
       d="M15.5 6.5C15.5 4.84 16.84 3.5 18.5 3.5H21.5C23.16 3.5 24.5 4.84 24.5 6.5V15.5H33.5C35.16 15.5 36.5 16.84 36.5 18.5V21.5C36.5 23.16 35.16 24.5 33.5 24.5H24.5V33.5C24.5 35.16 23.16 36.5 21.5 36.5H18.5C16.84 36.5 15.5 35.16 15.5 33.5V24.5H6.5C4.84 24.5 3.5 23.16 3.5 21.5V18.5C3.5 16.84 4.84 15.5 6.5 15.5H15.5V6.5Z"
-      fill="rgba(34,211,238,0.14)"
+      fill="rgba(15, 118, 110, 0.14)"
       stroke={`url(#cfCross_${uid})`}
       strokeWidth="2.6"
       strokeLinejoin="round"

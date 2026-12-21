@@ -4,6 +4,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '../context/ToastContext';
 import { AuthProvider } from '../context/AuthContext';
+import { ThemeProvider, buildInkPolygonFrames } from '../context/ThemeContext';
+import { ThemeToggleButton } from '../components/common/ThemeToggleButton';
 import { AppRoutes } from '../App';
 import { buildLocalAiResponse, matchDepartmentLocally } from '../services/symptomAssistantService';
 import { verificationService } from '../services/verificationService';
@@ -20,13 +22,15 @@ import { ObsidianDatePicker, ObsidianSelect } from '../components/common/Obsidia
 
 function renderWithProviders(initialRoute = '/') {
   return render(
-    <ToastProvider>
-      <AuthProvider>
-        <MemoryRouter initialEntries={[initialRoute]}>
-          <AppRoutes />
-        </MemoryRouter>
-      </AuthProvider>
-    </ToastProvider>,
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={[initialRoute]}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>,
   );
 }
 
@@ -991,5 +995,82 @@ describe('CareFlow React Port — Core Functional & Regression Suite', () => {
     fireEvent.click(day20!);
     expect(chosenDate).toBe('2026-01-20');
     harnessView.unmount();
+  });
+
+  it('defaults to light clinical mode, persists dark mode toggle, generates ink-spread polygons, and triggers View Transitions', async () => {
+    document.documentElement.dataset.theme = '';
+    document.documentElement.classList.remove('dark');
+
+    // Verify organic multi-lobe ink-spreading clip-path keyframes
+    const frames = buildInkPolygonFrames(200, 120, 800, 48);
+    expect(frames).toHaveLength(6);
+    expect(frames[0]).toMatch(/^polygon\(/);
+    expect(frames[0].split(',')).toHaveLength(48);
+    expect(frames[0]).toContain('200px 120px');
+    expect(frames[frames.length - 1]).not.toBe(frames[0]);
+
+    const animateMock = vi.fn().mockReturnValue({
+      finished: Promise.resolve(),
+    });
+    Object.defineProperty(document.documentElement, 'animate', {
+      configurable: true,
+      writable: true,
+      value: animateMock,
+    });
+
+    const transitionFinished = Promise.resolve();
+    const startViewTransitionSpy = vi.fn((cb: () => void) => {
+      cb();
+      return {
+        ready: Promise.resolve(),
+        finished: transitionFinished,
+        updateCallbackDone: Promise.resolve(),
+      };
+    });
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      writable: true,
+      value: startViewTransitionSpy,
+    });
+
+    const firstMount = render(
+      <ThemeProvider>
+        <ThemeToggleButton />
+      </ThemeProvider>,
+    );
+
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+    const toggleBtn = screen.getByRole('button', { name: /Switch to Dark Mode/i });
+    fireEvent.click(toggleBtn, { clientX: 320, clientY: 42 });
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe('dark');
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+      expect(localStorage.getItem('careflow_theme')).toBe('dark');
+    });
+
+    expect(startViewTransitionSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: /Switch to Light Mode/i })).toBeInTheDocument();
+
+    firstMount.unmount();
+
+    // Verify persisted dark theme restores on subsequent mount
+    const secondMount = render(
+      <ThemeProvider>
+        <ThemeToggleButton compact />
+      </ThemeProvider>,
+    );
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(screen.getByRole('button', { name: /Switch to Light Mode/i })).toBeInTheDocument();
+    secondMount.unmount();
+
+    // Restore clean default state
+    delete (document as { startViewTransition?: unknown }).startViewTransition;
+    localStorage.removeItem('careflow_theme');
+    document.documentElement.dataset.theme = 'light';
+    document.documentElement.classList.remove('dark');
   });
 });

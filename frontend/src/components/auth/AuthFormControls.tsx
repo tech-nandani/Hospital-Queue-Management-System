@@ -31,8 +31,9 @@ export function evaluatePasswordStrength(password: string) {
       numOk,
       symOk,
       badge: '0 / 8 min',
-      badgeClass: 'border-slate-700/70 bg-slate-800/70 text-slate-400',
-      activeSegClass: 'bg-slate-800',
+      badgeClass:
+        'border-[#D8E2E9] bg-[#EEF3F6] text-[#5A7288] dark:border-slate-700/70 dark:bg-slate-800/70 dark:text-slate-400',
+      activeSegClass: 'bg-slate-300 dark:bg-slate-800',
     };
   }
   if (!lenOk || score <= 1) {
@@ -43,8 +44,9 @@ export function evaluatePasswordStrength(password: string) {
       numOk,
       symOk,
       badge: !lenOk ? `${password.length} / 8 min` : 'Weak',
-      badgeClass: 'border-rose-400/35 bg-rose-500/12 text-rose-300',
-      activeSegClass: 'bg-rose-400',
+      badgeClass:
+        'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-400/35 dark:bg-rose-500/12 dark:text-rose-300',
+      activeSegClass: 'bg-rose-500 dark:bg-rose-400',
     };
   }
   if (score === 2) {
@@ -55,8 +57,9 @@ export function evaluatePasswordStrength(password: string) {
       numOk,
       symOk,
       badge: 'Fair',
-      badgeClass: 'border-amber-400/35 bg-amber-500/12 text-amber-300',
-      activeSegClass: 'bg-amber-400',
+      badgeClass:
+        'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/12 dark:text-amber-300',
+      activeSegClass: 'bg-amber-500 dark:bg-amber-400',
     };
   }
   if (score === 3) {
@@ -67,8 +70,9 @@ export function evaluatePasswordStrength(password: string) {
       numOk,
       symOk,
       badge: 'Good',
-      badgeClass: 'border-cyan-400/35 bg-cyan-500/12 text-cyan-200',
-      activeSegClass: 'bg-cyan-400',
+      badgeClass:
+        'border-teal-300 bg-teal-50 text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200',
+      activeSegClass: 'bg-[#0F766E] dark:bg-teal-400',
     };
   }
   return {
@@ -78,8 +82,9 @@ export function evaluatePasswordStrength(password: string) {
     numOk,
     symOk,
     badge: 'Strong',
-    badgeClass: 'border-emerald-400/35 bg-emerald-500/12 text-emerald-300',
-    activeSegClass: 'bg-emerald-400',
+    badgeClass:
+      'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-500/12 dark:text-emerald-300',
+    activeSegClass: 'bg-emerald-600 dark:bg-emerald-400',
   };
 }
 
@@ -152,8 +157,8 @@ export const CountryPhoneField: React.FC<CountryPhoneFieldProps> = ({
 
   return (
     <div className="relative" ref={containerRef}>
-      <label htmlFor={id} className="block text-xs font-medium text-slate-200 mb-1.5">
-        {label} <span className="text-cyan-400">*</span>
+      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-[#334E68] dark:text-slate-200">
+        {label} <span className="text-[#0F766E] dark:text-teal-400">*</span>
       </label>
       <div className={`input-shell flex items-center pl-1.5 pr-2 ${open ? 'is-open' : ''} ${invalid ? 'is-invalid' : ''}`}>
         <button
@@ -163,15 +168,17 @@ export const CountryPhoneField: React.FC<CountryPhoneFieldProps> = ({
           aria-label="Select country dialing code"
           onClick={() => setOpen((o) => !o)}
           onKeyDown={handleKeyDown}
-          className="inline-flex items-center gap-1 h-8 px-2 rounded-lg hover:bg-white/[0.06] text-[12px] font-semibold text-cyan-200 tabular-nums transition shrink-0 focus:outline-none focus:bg-white/[0.08]"
+          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-[#0F766E] tabular-nums transition hover:bg-[#0F766E]/10 focus:outline-none dark:text-teal-200 dark:hover:bg-white/[0.06]"
         >
           <span>{countryCode}</span>
           <ChevronDown
-            className={`w-3 h-3 text-slate-400 transition-transform duration-200 ${open ? 'rotate-180 text-cyan-300' : ''}`}
+            className={`h-3 w-3 text-[#5A7288] transition-transform duration-200 dark:text-slate-400 ${
+              open ? 'rotate-180 text-[#0F766E] dark:text-teal-300' : ''
+            }`}
           />
         </button>
 
-        <span className="w-px h-5 bg-slate-700/75 mx-1.5 shrink-0" aria-hidden="true" />
+        <span className="mx-1.5 h-5 w-px shrink-0 bg-[#CBD8E2] dark:bg-slate-700/75" aria-hidden="true" />
 
         <input
           id={id}
@@ -183,7 +190,7 @@ export const CountryPhoneField: React.FC<CountryPhoneFieldProps> = ({
           placeholder="9876543210"
           value={mobile}
           onChange={(e) => onMobileChange(e.target.value.replace(/\D/g, ''))}
-          className="flex-1 min-w-0 bg-transparent border-0 text-[13px] tabular-nums text-slate-100 placeholder-slate-500 focus:outline-none"
+          className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-[#0F2438] tabular-nums placeholder-[#5A7288] focus:outline-none dark:text-slate-100 dark:placeholder-slate-500"
         />
 
         {mobile.length > 0 && (
@@ -194,9 +201,9 @@ export const CountryPhoneField: React.FC<CountryPhoneFieldProps> = ({
               onClearMobile?.();
             }}
             aria-label="Clear mobile number"
-            className="flex w-5 h-5 rounded-md items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0"
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[#5A7288] transition hover:bg-slate-200/70 hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
           >
-            <X className="w-3 h-3" />
+            <X className="h-3 w-3" />
           </button>
         )}
       </div>
@@ -205,14 +212,14 @@ export const CountryPhoneField: React.FC<CountryPhoneFieldProps> = ({
       <div
         role="listbox"
         aria-label="Country dialing codes"
-        className={`glass-popover absolute left-0 sm:left-auto sm:right-0 top-[calc(100%+6px)] w-[228px] p-1.5 z-50 ${
+        className={`glass-popover absolute top-[calc(100%+6px)] left-0 z-50 w-[228px] p-1.5 sm:right-0 sm:left-auto ${
           open ? 'is-open' : ''
         }`}
       >
-        <div className="px-2.5 py-1.5 text-[10px] font-bold tracking-[0.14em] uppercase text-slate-400">
+        <div className="px-2.5 py-1.5 text-[10px] font-bold tracking-[0.14em] text-[#5A7288] uppercase dark:text-slate-400">
           Country Code
         </div>
-        <div className="space-y-0.5 max-h-[212px] overflow-y-auto pr-0.5">
+        <div className="max-h-[212px] space-y-0.5 overflow-y-auto pr-0.5">
           {AUTH_COUNTRIES.map((c, idx) => {
             const active = c.code === countryCode;
             const focused = idx === focusIdx;
@@ -227,21 +234,21 @@ export const CountryPhoneField: React.FC<CountryPhoneFieldProps> = ({
                   onCountryCodeChange(c.code);
                   setOpen(false);
                 }}
-                className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs transition ${
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs transition ${
                   active
-                    ? 'bg-cyan-400/15 border border-cyan-400/35 text-white'
+                    ? 'border border-[#0F766E]/35 bg-[#0F766E]/10 font-bold text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200'
                     : focused
-                      ? 'bg-white/[0.08] border border-transparent text-white'
-                      : 'border border-transparent text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                      ? 'border border-transparent bg-[#EEF3F6] text-[#0F2438] dark:bg-white/[0.08] dark:text-white'
+                      : 'border border-transparent text-[#334E68] hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white'
                 }`}
               >
-                <span className="flex items-center gap-2 min-w-0">
-                  <span className="px-1.5 py-0.5 rounded bg-slate-800/90 border border-slate-700/70 text-[9.5px] font-bold tracking-wider text-cyan-200">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="rounded border border-[#D8E2E9] bg-[#EEF3F6] px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider text-[#0F766E] dark:border-slate-700/70 dark:bg-slate-800/90 dark:text-teal-200">
                     {c.iso}
                   </span>
-                  <span className="font-medium truncate">{c.name}</span>
+                  <span className="truncate font-medium">{c.name}</span>
                 </span>
-                <span className={`tabular-nums font-semibold ${active ? 'text-cyan-300' : 'text-slate-400'}`}>
+                <span className={`font-semibold tabular-nums ${active ? 'text-[#0F766E] dark:text-teal-300' : 'text-[#5A7288] dark:text-slate-400'}`}>
                   {c.code}
                 </span>
               </button>
@@ -289,22 +296,22 @@ export const PasswordStrengthSection: React.FC<PasswordStrengthSectionProps> = (
   const confirmMismatch = confirmHasText && password !== confirmPassword;
 
   const pillCls = (ok: boolean) =>
-    `inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-medium transition-colors ${
+    `inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors ${
       ok
-        ? 'bg-emerald-500/12 border-emerald-400/35 text-emerald-200'
-        : 'bg-white/[0.03] border-slate-800 text-slate-400'
+        ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/12 dark:text-emerald-200'
+        : 'border-[#D8E2E9] bg-[#EEF3F6] text-[#5A7288] dark:border-slate-800 dark:bg-white/[0.03] dark:text-slate-400'
     }`;
 
   const dotCls = (ok: boolean) =>
-    `w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.85)]' : 'bg-slate-600'}`;
+    `h-1.5 w-1.5 rounded-full ${ok ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-slate-400 dark:bg-slate-600'}`;
 
   const passwordInputEl = (
     <div>
-      <label htmlFor={passwordId} className="block text-xs font-medium text-slate-200 mb-1.5">
-        Password <span className="text-cyan-400">*</span>
+      <label htmlFor={passwordId} className="mb-1.5 block text-xs font-medium text-[#334E68] dark:text-slate-200">
+        Password <span className="text-[#0F766E] dark:text-teal-400">*</span>
       </label>
       <div className={`input-shell flex items-center gap-1.5 px-3 ${passwordInvalid ? 'is-invalid' : ''}`}>
-        <Lock className="w-4 h-4 text-slate-500 shrink-0 mr-0.5" />
+        <Lock className="mr-0.5 h-4 w-4 shrink-0 text-[#5A7288] dark:text-slate-500" />
         <input
           id={passwordId}
           name="password"
@@ -313,16 +320,16 @@ export const PasswordStrengthSection: React.FC<PasswordStrengthSectionProps> = (
           placeholder={passwordPlaceholder}
           value={password}
           onChange={(e) => onPasswordChange(e.target.value)}
-          className="flex-1 min-w-0 bg-transparent border-0 text-[13px] text-slate-100 placeholder-slate-500 focus:outline-none"
+          className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-[#0F2438] placeholder-[#5A7288] focus:outline-none dark:text-slate-100 dark:placeholder-slate-500"
         />
         {password.length > 0 && layout === 'stacked' && (
           <button
             type="button"
             onClick={() => onPasswordChange('')}
             aria-label="Clear password"
-            className="flex w-5 h-5 rounded-md items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0"
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[#5A7288] transition hover:bg-slate-200/70 hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
           >
-            <X className="w-3 h-3" />
+            <X className="h-3 w-3" />
           </button>
         )}
         <button
@@ -330,9 +337,9 @@ export const PasswordStrengthSection: React.FC<PasswordStrengthSectionProps> = (
           onClick={() => setShowPass((v) => !v)}
           aria-label={showPass ? 'Hide password' : 'Show password'}
           aria-pressed={showPass}
-          className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#5A7288] transition hover:bg-slate-200/70 hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
         >
-          {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
       </div>
     </div>
@@ -340,15 +347,15 @@ export const PasswordStrengthSection: React.FC<PasswordStrengthSectionProps> = (
 
   const confirmInputEl = (
     <div>
-      <label htmlFor={confirmId} className="block text-xs font-medium text-slate-200 mb-1.5">
-        Confirm Password <span className="text-cyan-400">*</span>
+      <label htmlFor={confirmId} className="mb-1.5 block text-xs font-medium text-[#334E68] dark:text-slate-200">
+        Confirm Password <span className="text-[#0F766E] dark:text-teal-400">*</span>
       </label>
       <div
         className={`input-shell flex items-center gap-1.5 px-3 ${
           confirmInvalid || confirmMismatch ? 'is-invalid' : confirmMatches ? 'is-valid' : ''
         }`}
       >
-        <ShieldCheck className="w-4 h-4 text-slate-500 shrink-0" />
+        <ShieldCheck className="h-4 w-4 shrink-0 text-[#5A7288] dark:text-slate-500" />
         <input
           id={confirmId}
           name="confirm_password"
@@ -357,26 +364,26 @@ export const PasswordStrengthSection: React.FC<PasswordStrengthSectionProps> = (
           placeholder={confirmPlaceholder}
           value={confirmPassword}
           onChange={(e) => onConfirmChange(e.target.value)}
-          className="flex-1 min-w-0 bg-transparent border-0 text-[13px] text-slate-100 placeholder-slate-500 focus:outline-none"
+          className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-[#0F2438] placeholder-[#5A7288] focus:outline-none dark:text-slate-100 dark:placeholder-slate-500"
         />
         <button
           type="button"
           onClick={() => setShowConfirm((v) => !v)}
           aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
           aria-pressed={showConfirm}
-          className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#5A7288] transition hover:bg-slate-200/70 hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
         >
-          {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
       </div>
       {layout === 'stacked' && confirmHasText && (
         <div
           className={`mt-1.5 flex items-center gap-1.5 text-xs font-medium ${
-            confirmMatches ? 'text-emerald-300' : 'text-rose-300'
+            confirmMatches ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
           }`}
           aria-live="polite"
         >
-          {confirmMatches ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
+          {confirmMatches ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
           <span>{confirmMatches ? 'Passwords match' : 'Passwords do not match'}</span>
         </div>
       )}
@@ -386,18 +393,18 @@ export const PasswordStrengthSection: React.FC<PasswordStrengthSectionProps> = (
   const strengthMeterEl = (
     <>
       <div className="mt-2 flex items-center gap-2.5">
-        <div className="flex-1 grid grid-cols-4 gap-1.5" aria-hidden="true">
+        <div className="grid flex-1 grid-cols-4 gap-1.5" aria-hidden="true">
           {[1, 2, 3, 4].map((seg) => (
             <span
               key={seg}
               className={`h-1.5 rounded-full transition-colors duration-200 ${
-                seg <= strength.score ? strength.activeSegClass : 'bg-slate-800'
+                seg <= strength.score ? strength.activeSegClass : 'bg-slate-200 dark:bg-slate-800'
               }`}
             />
           ))}
         </div>
         <span
-          className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border whitespace-nowrap transition-colors duration-200 ${strength.badgeClass}`}
+          className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[10.5px] font-semibold transition-colors duration-200 ${strength.badgeClass}`}
         >
           {strength.badge}
         </span>
@@ -426,11 +433,11 @@ export const PasswordStrengthSection: React.FC<PasswordStrengthSectionProps> = (
         {layout === 'split' && confirmHasText && (
           <span
             className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
-              confirmMatches ? 'text-emerald-300' : 'text-rose-300'
+              confirmMatches ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
             }`}
             aria-live="polite"
           >
-            {confirmMatches ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
+            {confirmMatches ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
             <span>{confirmMatches ? 'Match' : 'Mismatch'}</span>
           </span>
         )}

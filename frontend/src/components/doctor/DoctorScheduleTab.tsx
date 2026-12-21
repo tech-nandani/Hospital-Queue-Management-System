@@ -16,10 +16,11 @@ import {
 } from 'lucide-react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { apiClient } from '../../services/apiClient';
+import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
 import { DoctorScheduleData } from '../../types/careflow';
 import { addDaysIsoDate, todayIsoDate } from '../../utils/dateTime';
-import { DARK_TOOLTIP_STYLE } from '../common/ObsidianPortalPrimitives';
+import { getClinicalChartTokens } from '../common/ObsidianPortalPrimitives';
 import { ObsidianDatePicker, ObsidianSelect } from '../common/ObsidianInputs';
 
 const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -54,14 +55,19 @@ function getMonthCells(anchorDate: string) {
 }
 
 function slotColors(type: string) {
-  if (type === 'Appointment')
-    return 'border-l-4 border-l-cyan-400 border-slate-800 bg-cyan-500/10';
-  if (type === 'Break') return 'border-l-4 border-l-amber-400 border-slate-800 bg-amber-500/10';
-  if (type === 'Unavailable')
-    return 'border-l-4 border-l-rose-400 border-slate-800 bg-rose-500/10';
-  if (type === 'Past Slot')
-    return 'border-l-4 border-l-slate-700 border-slate-800/70 bg-slate-900/40 opacity-65';
-  return 'border-l-4 border-l-emerald-400 border-slate-800 bg-emerald-500/10';
+  if (type === 'Appointment') {
+    return 'border-l-4 border-l-[#0F766E] border-[#D8E2E9] bg-[#0F766E]/[0.06] dark:border-l-teal-400 dark:border-slate-800 dark:bg-teal-500/10';
+  }
+  if (type === 'Break') {
+    return 'border-l-4 border-l-amber-600 border-amber-200 bg-amber-50/75 dark:border-l-amber-400 dark:border-slate-800 dark:bg-amber-500/10';
+  }
+  if (type === 'Unavailable') {
+    return 'border-l-4 border-l-rose-600 border-rose-200 bg-rose-50/75 dark:border-l-rose-400 dark:border-slate-800 dark:bg-rose-500/10';
+  }
+  if (type === 'Past Slot') {
+    return 'border-l-4 border-l-slate-400 border-[#D8E2E9] bg-[#EEF3F6] opacity-70 dark:border-l-slate-700 dark:border-slate-800/70 dark:bg-slate-900/40 dark:opacity-65';
+  }
+  return 'border-l-4 border-l-emerald-600 border-emerald-200 bg-emerald-50/60 dark:border-l-emerald-400 dark:border-slate-800 dark:bg-emerald-500/10';
 }
 
 export const DoctorScheduleTab: React.FC<{
@@ -69,6 +75,8 @@ export const DoctorScheduleTab: React.FC<{
   onStartConsultById: (apptId: number) => void;
 }> = ({ doctorId, onStartConsultById }) => {
   const { showToast } = useToast();
+  const { isDark } = useTheme();
+  const chartTokens = useMemo(() => getClinicalChartTokens(isDark), [isDark]);
   const [selectedDate, setSelectedDate] = useState(todayIsoDate());
   const [data, setData] = useState<DoctorScheduleData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -147,12 +155,12 @@ export const DoctorScheduleTab: React.FC<{
     if (!data?.quick_stats) return [];
     const s = data.quick_stats;
     return [
-      { name: 'Booked', value: s.booked_count, color: '#2563EB' },
-      { name: 'Available', value: s.available_count, color: '#10B981' },
-      { name: 'Break', value: s.break_count, color: '#F59E0B' },
-      { name: 'Unavailable', value: s.unavailable_count, color: '#EF4444' },
+      { name: 'Booked', value: s.booked_count, color: isDark ? '#2DD4BF' : '#0F766E' },
+      { name: 'Available', value: s.available_count, color: isDark ? '#34D399' : '#059669' },
+      { name: 'Break', value: s.break_count, color: isDark ? '#FBBF24' : '#D97706' },
+      { name: 'Unavailable', value: s.unavailable_count, color: isDark ? '#F87171' : '#DC2626' },
     ].filter((d) => d.value > 0);
-  }, [data]);
+  }, [data, isDark]);
 
   const shiftMonth = (deltaMonths: number) => {
     const [y, m] = selectedDate.split('-').map(Number);
@@ -240,8 +248,10 @@ export const DoctorScheduleTab: React.FC<{
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-white">Doctor Schedule &amp; Availability</h2>
-          <p className="text-xs text-slate-400">
+          <h2 className="text-xl font-extrabold text-[#0F2438] dark:text-white">
+            Doctor Schedule &amp; Availability
+          </h2>
+          <p className="text-xs text-[#4E6478] dark:text-slate-400">
             {data?.selected_date_formatted || selectedDate} &bull;{' '}
             {data?.doctor?.name || 'Clinical Schedule'}
           </p>
@@ -250,14 +260,14 @@ export const DoctorScheduleTab: React.FC<{
           <button
             type="button"
             onClick={() => setHoursModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-[#050c1d]/80 px-3 py-2 text-xs font-bold text-slate-200 transition hover:border-cyan-400/45 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8E1] bg-white px-3 py-2 text-xs font-bold text-[#334E68] transition hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-200 dark:hover:border-teal-400/45 dark:hover:text-white"
           >
-            <Settings className="h-3.5 w-3.5 text-cyan-300" /> Working Hours
+            <Settings className="h-3.5 w-3.5 text-[#0F766E] dark:text-teal-300" /> Working Hours
           </button>
           <button
             type="button"
             onClick={() => setBreakModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 transition hover:bg-amber-100 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
           >
             <Coffee className="h-3.5 w-3.5" /> Add Break
           </button>
@@ -267,14 +277,14 @@ export const DoctorScheduleTab: React.FC<{
               setUnavailDate(selectedDate);
               setUnavailModal(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/35 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-200 transition hover:bg-rose-500/25"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25"
           >
             <ShieldAlert className="h-3.5 w-3.5" /> Mark Unavailable
           </button>
           <button
             type="button"
             onClick={() => setAvailModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-lg transition hover:brightness-110"
+            className="cta-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold text-white transition"
           >
             <Plus className="h-3.5 w-3.5" /> Add Availability
           </button>
@@ -284,32 +294,36 @@ export const DoctorScheduleTab: React.FC<{
       {/* Summary KPIs */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="glass-card rounded-3xl p-4">
-          <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+          <p className="text-[11px] font-bold tracking-wider text-[#4E6478] uppercase dark:text-slate-400">
             Appointments on Date
           </p>
-          <p className="mt-1 font-mono text-2xl font-extrabold text-cyan-300">
+          <p className="mt-1 font-mono text-2xl font-extrabold text-[#0F766E] dark:text-teal-300">
             {data?.summary.today_appointments ?? 0}
           </p>
         </div>
         <div className="glass-card rounded-3xl p-4">
-          <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+          <p className="text-[11px] font-bold tracking-wider text-[#4E6478] uppercase dark:text-slate-400">
             Available Hours
           </p>
-          <p className="mt-1 font-mono text-2xl font-extrabold text-white">
+          <p className="mt-1 font-mono text-2xl font-extrabold text-[#0F2438] dark:text-white">
             {data?.summary.available_hours || '0h'}
           </p>
-          <p className="text-[11px] text-slate-400">{data?.summary.available_hours_subtitle}</p>
+          <p className="text-[11px] text-[#4E6478] dark:text-slate-400">
+            {data?.summary.available_hours_subtitle}
+          </p>
         </div>
         <div className="glass-card rounded-3xl p-4">
-          <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+          <p className="text-[11px] font-bold tracking-wider text-[#4E6478] uppercase dark:text-slate-400">
             Booked Slots
           </p>
-          <p className="mt-1 font-mono text-2xl font-extrabold text-amber-300">
+          <p className="mt-1 font-mono text-2xl font-extrabold text-amber-700 dark:text-amber-300">
             {data?.summary.booked_slots ?? 0}
           </p>
         </div>
         <div className="glass-card rounded-3xl p-4">
-          <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">Open Slots</p>
+          <p className="text-[11px] font-bold tracking-wider text-[#4E6478] uppercase dark:text-slate-400">
+            Open Slots
+          </p>
           <p className="token-glow mt-1 font-mono text-2xl font-extrabold">
             {data?.summary.available_slots ?? 0}
           </p>
@@ -325,24 +339,24 @@ export const DoctorScheduleTab: React.FC<{
               <button
                 type="button"
                 onClick={() => shiftMonth(-1)}
-                className="rounded-lg border border-slate-700/80 bg-[#050c1d]/80 p-1.5 text-slate-300 hover:border-cyan-400/45 hover:text-white"
+                className="rounded-lg border border-[#CBD8E1] bg-white p-1.5 text-[#334E68] hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-300 dark:hover:border-teal-400/45 dark:hover:text-white"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <div className="flex items-center gap-2 text-sm font-extrabold text-white">
-                <CalendarIcon className="h-4 w-4 text-cyan-300" />
+              <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F2438] dark:text-white">
+                <CalendarIcon className="h-4 w-4 text-[#0F766E] dark:text-teal-300" />
                 {monthData.label}
               </div>
               <button
                 type="button"
                 onClick={() => shiftMonth(1)}
-                className="rounded-lg border border-slate-700/80 bg-[#050c1d]/80 p-1.5 text-slate-300 hover:border-cyan-400/45 hover:text-white"
+                className="rounded-lg border border-[#CBD8E1] bg-white p-1.5 text-[#334E68] hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-300 dark:hover:border-teal-400/45 dark:hover:text-white"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
+            <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-[#4E6478] dark:text-slate-400">
               {DAYS_OF_WEEK.map((d) => (
                 <div key={d} className="py-1">
                   {d}
@@ -359,36 +373,36 @@ export const DoctorScheduleTab: React.FC<{
                     onClick={() => setSelectedDate(c.iso!)}
                     className={`flex flex-col items-center rounded-xl py-1.5 text-xs font-bold transition ${
                       isSelected
-                        ? 'bg-gradient-to-b from-cyan-400 to-blue-500 font-extrabold text-slate-950 shadow-sm'
-                        : 'text-slate-200 hover:bg-slate-800/80 hover:text-white'
+                        ? 'bg-[#0F766E] font-extrabold text-white shadow-sm dark:bg-[#0D9488]'
+                        : 'text-[#334E68] hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-200 dark:hover:bg-slate-800/80 dark:hover:text-white'
                     }`}
                   >
                     <span>{c.day}</span>
                     <span className="mt-0.5 flex gap-0.5">
-                      {ev?.has_booked && <span className="h-1 w-1 rounded-full bg-amber-400" />}
-                      {ev?.has_available && <span className="h-1 w-1 rounded-full bg-emerald-400" />}
-                      {ev?.has_break && <span className="h-1 w-1 rounded-full bg-sky-300" />}
-                      {ev?.has_unavailable && <span className="h-1 w-1 rounded-full bg-rose-400" />}
+                      {ev?.has_booked && <span className="h-1 w-1 rounded-full bg-amber-500 dark:bg-amber-400" />}
+                      {ev?.has_available && <span className="h-1 w-1 rounded-full bg-emerald-500 dark:bg-emerald-400" />}
+                      {ev?.has_break && <span className="h-1 w-1 rounded-full bg-sky-500 dark:bg-sky-300" />}
+                      {ev?.has_unavailable && <span className="h-1 w-1 rounded-full bg-rose-500 dark:bg-rose-400" />}
                     </span>
                   </button>
                 );
               })}
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-800 pt-3 text-[10px] font-semibold text-slate-400">
+            <div className="mt-3 flex flex-wrap gap-2 border-t border-[#D8E2E9] pt-3 text-[10px] font-semibold text-[#4E6478] dark:border-slate-800 dark:text-slate-400">
               <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" /> Open
+                <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" /> Open
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-amber-400" /> Booked
+                <span className="h-2 w-2 rounded-full bg-amber-600 dark:bg-amber-400" /> Booked
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-rose-400" /> Unavailable
+                <span className="h-2 w-2 rounded-full bg-rose-600 dark:bg-rose-400" /> Unavailable
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedDate(todayIsoDate())}
-                className="ml-auto font-bold text-cyan-300 hover:underline"
+                className="ml-auto font-bold text-[#0F766E] hover:underline dark:text-teal-300"
               >
                 Today
               </button>
@@ -398,11 +412,13 @@ export const DoctorScheduleTab: React.FC<{
           {/* Slot Utilization Donut */}
           <div className="glass-card rounded-3xl p-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-white">Slot Utilization</h3>
+              <h3 className="text-sm font-extrabold text-[#0F2438] dark:text-white">
+                Slot Utilization
+              </h3>
               <button
                 type="button"
                 onClick={() => setAiModal(true)}
-                className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200 hover:bg-cyan-500/25"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#0F766E]/25 bg-[#0F766E]/10 px-2.5 py-1 text-[11px] font-bold text-[#0F766E] hover:bg-[#0F766E]/18 dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/25"
               >
                 <Sparkles className="h-3 w-3" /> AI Insights
               </button>
@@ -418,31 +434,31 @@ export const DoctorScheduleTab: React.FC<{
                       innerRadius={42}
                       outerRadius={66}
                       paddingAngle={3}
-                      stroke="rgba(5,10,22,0.8)"
+                      stroke={chartTokens.pieStroke}
                     >
                       {pieData.map((entry) => (
                         <Cell key={entry.name} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
+                    <Tooltip contentStyle={chartTokens.tooltipStyle} />
                   </PieChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                <div className="flex h-full items-center justify-center text-xs text-[#4E6478] dark:text-slate-400">
                   No slot distribution data for this date.
                 </div>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2 text-[11px] font-semibold text-slate-300">
-              <div className="rounded-xl border border-slate-800 bg-[#050c1d]/80 px-2.5 py-1.5">
+            <div className="grid grid-cols-2 gap-2 text-[11px] font-semibold text-[#334E68] dark:text-slate-300">
+              <div className="rounded-xl border border-[#D8E2E9] bg-[#F7FAFC] px-2.5 py-1.5 dark:border-slate-800 dark:bg-[#0D1621]/80">
                 Booked:{' '}
-                <span className="font-bold text-cyan-300">
+                <span className="font-bold text-[#0F766E] dark:text-teal-300">
                   {data?.quick_stats?.booked_pct ?? 0}%
                 </span>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-[#050c1d]/80 px-2.5 py-1.5">
+              <div className="rounded-xl border border-[#D8E2E9] bg-[#F7FAFC] px-2.5 py-1.5 dark:border-slate-800 dark:bg-[#0D1621]/80">
                 Open:{' '}
-                <span className="font-bold text-emerald-300">
+                <span className="font-bold text-emerald-700 dark:text-emerald-300">
                   {data?.quick_stats?.available_pct ?? 0}%
                 </span>
               </div>
@@ -452,11 +468,13 @@ export const DoctorScheduleTab: React.FC<{
           {/* Weekly Recurring Hours */}
           <div className="glass-card rounded-3xl p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-white">Weekly Working Hours</h3>
+              <h3 className="text-sm font-extrabold text-[#0F2438] dark:text-white">
+                Weekly Working Hours
+              </h3>
               <button
                 type="button"
                 onClick={() => setHoursModal(true)}
-                className="text-xs font-bold text-cyan-300 hover:underline"
+                className="text-xs font-bold text-[#0F766E] hover:underline dark:text-teal-300"
               >
                 Edit
               </button>
@@ -465,12 +483,14 @@ export const DoctorScheduleTab: React.FC<{
               {(data?.working_hours || []).map((wh) => (
                 <div
                   key={wh.day_of_week}
-                  className="flex items-center justify-between rounded-xl border border-slate-800/80 bg-[#050c1d]/80 px-3 py-1.5"
+                  className="flex items-center justify-between rounded-xl border border-[#D8E2E9] bg-[#F7FAFC] px-3 py-1.5 dark:border-slate-800/80 dark:bg-[#0D1621]/80"
                 >
-                  <span className="font-bold text-white">{wh.day_name}</span>
+                  <span className="font-bold text-[#0F2438] dark:text-white">{wh.day_name}</span>
                   <span
                     className={
-                      wh.is_available ? 'font-semibold text-emerald-300' : 'text-slate-500'
+                      wh.is_available
+                        ? 'font-semibold text-emerald-700 dark:text-emerald-300'
+                        : 'text-[#647B8F] dark:text-slate-500'
                     }
                   >
                     {wh.is_available ? wh.formatted_time : 'Off Duty'}
@@ -486,8 +506,8 @@ export const DoctorScheduleTab: React.FC<{
           <div className="glass-card rounded-3xl p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-cyan-300" />
-                <h3 className="text-sm font-extrabold text-white">
+                <Clock className="h-4 w-4 text-[#0F766E] dark:text-teal-300" />
+                <h3 className="text-sm font-extrabold text-[#0F2438] dark:text-white">
                   Daily Slot Timeline ({selectedDate})
                 </h3>
               </div>
@@ -495,21 +515,21 @@ export const DoctorScheduleTab: React.FC<{
                 <button
                   type="button"
                   onClick={() => setSelectedDate(addDaysIsoDate(selectedDate, -1))}
-                  className="rounded-lg border border-slate-700/80 bg-[#050c1d]/80 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-cyan-400/45 hover:text-white"
+                  className="rounded-lg border border-[#CBD8E1] bg-white px-2.5 py-1 text-xs font-semibold text-[#334E68] hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-200 dark:hover:border-teal-400/45 dark:hover:text-white"
                 >
                   Prev Day
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedDate(addDaysIsoDate(selectedDate, 1))}
-                  className="rounded-lg border border-slate-700/80 bg-[#050c1d]/80 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-cyan-400/45 hover:text-white"
+                  className="rounded-lg border border-[#CBD8E1] bg-white px-2.5 py-1 text-xs font-semibold text-[#334E68] hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-200 dark:hover:border-teal-400/45 dark:hover:text-white"
                 >
                   Next Day
                 </button>
                 <button
                   type="button"
                   onClick={loadSchedule}
-                  className="rounded-lg border border-slate-700/80 bg-[#050c1d]/80 p-1.5 text-slate-300 hover:border-cyan-400/45 hover:text-white"
+                  className="rounded-lg border border-[#CBD8E1] bg-white p-1.5 text-[#334E68] hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-300 dark:hover:border-teal-400/45 dark:hover:text-white"
                   title="Refresh"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -519,7 +539,7 @@ export const DoctorScheduleTab: React.FC<{
 
             <div className="space-y-2.5">
               {(data?.timeline_slots || []).length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-800 bg-[#050c1d]/70 py-10 text-center text-xs text-slate-400">
+                <div className="rounded-2xl border border-dashed border-[#CBD8E1] bg-[#F7FAFC] py-10 text-center text-xs text-[#4E6478] dark:border-slate-800 dark:bg-[#0D1621]/70 dark:text-slate-400">
                   No timeline slots configured for this day.
                 </div>
               ) : (
@@ -530,19 +550,19 @@ export const DoctorScheduleTab: React.FC<{
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-extrabold text-white">
+                        <span className="font-mono text-xs font-extrabold text-[#0F2438] dark:text-white">
                           {slot.time_range}
                         </span>
-                        <span className="rounded-full border border-slate-700 bg-[#050c1d]/85 px-2 py-0.5 text-[10px] font-bold text-slate-200">
+                        <span className="rounded-full border border-[#CBD8E1] bg-white px-2 py-0.5 text-[10px] font-bold text-[#334E68] dark:border-slate-700 dark:bg-[#0D1621]/85 dark:text-slate-200">
                           {slot.slot_type}
                         </span>
                         {slot.token_no && (
-                          <span className="rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 px-2 py-0.5 font-mono text-[10px] font-extrabold text-slate-950">
+                          <span className="rounded-full bg-[#0F766E] px-2 py-0.5 font-mono text-[10px] font-extrabold text-white dark:bg-[#0D9488]">
                             {slot.token_no}
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-300">
+                      <p className="mt-0.5 text-xs text-[#4E6478] dark:text-slate-300">
                         {slot.patient_name
                           ? `${slot.patient_name} (${slot.status?.replace('_', ' ') || 'scheduled'})`
                           : slot.reason ||
@@ -553,7 +573,7 @@ export const DoctorScheduleTab: React.FC<{
                       <button
                         type="button"
                         onClick={() => onStartConsultById(slot.appointment_id!)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-cyan-400 to-blue-500 px-3 py-1.5 text-[11px] font-extrabold text-slate-950 transition hover:brightness-110"
+                        className="cta-primary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-extrabold text-white transition"
                       >
                         <Play className="h-3 w-3" /> Consult
                       </button>
@@ -566,21 +586,27 @@ export const DoctorScheduleTab: React.FC<{
 
           {/* Recent Schedule Changes */}
           <div className="glass-card rounded-3xl p-5">
-            <h3 className="mb-3 text-sm font-extrabold text-white">Recent Schedule Updates</h3>
+            <h3 className="mb-3 text-sm font-extrabold text-[#0F2438] dark:text-white">
+              Recent Schedule Updates
+            </h3>
             {(data?.recent_changes || []).length === 0 ? (
-              <p className="text-xs text-slate-400">No schedule modifications recorded yet.</p>
+              <p className="text-xs text-[#4E6478] dark:text-slate-400">
+                No schedule modifications recorded yet.
+              </p>
             ) : (
               <div className="space-y-2 text-xs">
                 {data!.recent_changes.map((c) => (
                   <div
                     key={c.id}
-                    className="flex items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-[#050c1d]/80 px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-2 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] px-3.5 py-2.5 dark:border-slate-800 dark:bg-[#0D1621]/80"
                   >
                     <div className="min-w-0">
-                      <span className="font-bold text-white">{c.type}</span>
-                      <span className="ml-2 text-slate-300">{c.details}</span>
+                      <span className="font-bold text-[#0F2438] dark:text-white">{c.type}</span>
+                      <span className="ml-2 text-[#334E68] dark:text-slate-300">{c.details}</span>
                     </div>
-                    <span className="shrink-0 text-[11px] text-slate-400">{c.date_time}</span>
+                    <span className="shrink-0 text-[11px] text-[#4E6478] dark:text-slate-400">
+                      {c.date_time}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -591,17 +617,19 @@ export const DoctorScheduleTab: React.FC<{
 
       {/* Working Hours Modal */}
       {hoursModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75">
           <form
             onSubmit={handleSaveWorkingHours}
             className="glass-modal modal-pop max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-3xl p-6"
           >
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-white">Edit 7-Day Working Hours</h3>
+              <h3 className="text-base font-extrabold text-[#0F2438] dark:text-white">
+                Edit 7-Day Working Hours
+              </h3>
               <button
                 type="button"
                 onClick={() => setHoursModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -610,9 +638,9 @@ export const DoctorScheduleTab: React.FC<{
               {workingHoursDraft.map((row, idx) => (
                 <div
                   key={row.day_of_week}
-                  className="grid grid-cols-1 items-center gap-2 rounded-2xl border border-slate-800 bg-[#050c1d]/85 p-3 sm:grid-cols-5"
+                  className="grid grid-cols-1 items-center gap-2 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-3 sm:grid-cols-5 dark:border-slate-800 dark:bg-[#0D1621]/85"
                 >
-                  <label className="flex items-center gap-2 font-bold text-white">
+                  <label className="flex items-center gap-2 font-bold text-[#0F2438] dark:text-white">
                     <input
                       type="checkbox"
                       checked={row.is_available}
@@ -621,7 +649,7 @@ export const DoctorScheduleTab: React.FC<{
                         copy[idx] = { ...copy[idx], is_available: e.target.checked };
                         setWorkingHoursDraft(copy);
                       }}
-                      className="h-4 w-4 accent-cyan-400"
+                      className="h-4 w-4 accent-[#0F766E] dark:accent-teal-400"
                     />
                     {row.day_name}
                   </label>
@@ -686,7 +714,7 @@ export const DoctorScheduleTab: React.FC<{
             </div>
             <button
               type="submit"
-              className="mt-4 w-full rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 py-2.5 text-xs font-extrabold text-slate-950"
+              className="cta-primary mt-4 w-full rounded-xl py-2.5 text-xs font-extrabold text-white"
             >
               Save Weekly Working Hours
             </button>
@@ -696,19 +724,19 @@ export const DoctorScheduleTab: React.FC<{
 
       {/* Add Break Modal */}
       {breakModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75">
           <form
             onSubmit={handleSaveBreak}
             className="glass-modal modal-pop w-full max-w-md space-y-3 rounded-3xl p-6"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-white">
+              <h3 className="text-base font-extrabold text-[#0F2438] dark:text-white">
                 Schedule Break ({selectedDate})
               </h3>
               <button
                 type="button"
                 onClick={() => setBreakModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -735,7 +763,7 @@ export const DoctorScheduleTab: React.FC<{
             </div>
             <button
               type="submit"
-              className="w-full rounded-xl bg-amber-400 py-2.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300"
+              className="w-full rounded-xl bg-amber-600 py-2.5 text-xs font-extrabold text-white hover:bg-amber-700 dark:bg-amber-400 dark:text-slate-950 dark:hover:bg-amber-300"
             >
               Add Break Block
             </button>
@@ -745,17 +773,19 @@ export const DoctorScheduleTab: React.FC<{
 
       {/* Mark Unavailable Modal */}
       {unavailModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75">
           <form
             onSubmit={handleSaveUnavailable}
             className="glass-modal modal-pop w-full max-w-md space-y-3 rounded-3xl p-6"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-white">Mark Unavailable</h3>
+              <h3 className="text-base font-extrabold text-[#0F2438] dark:text-white">
+                Mark Unavailable
+              </h3>
               <button
                 type="button"
                 onClick={() => setUnavailModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -767,12 +797,12 @@ export const DoctorScheduleTab: React.FC<{
               placeholder="Select leave date"
               triggerClassName="h-9 px-3 text-xs font-semibold"
             />
-            <label className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+            <label className="flex items-center gap-2 text-xs font-semibold text-[#334E68] dark:text-slate-200">
               <input
                 type="checkbox"
                 checked={fullDayUnavail}
                 onChange={(e) => setFullDayUnavail(e.target.checked)}
-                className="h-4 w-4 accent-rose-400"
+                className="h-4 w-4 accent-rose-600 dark:accent-rose-400"
               />
               Full day leave / unavailable
             </label>
@@ -800,7 +830,7 @@ export const DoctorScheduleTab: React.FC<{
             />
             <button
               type="submit"
-              className="w-full rounded-xl bg-rose-500 py-2.5 text-xs font-extrabold text-white hover:bg-rose-400"
+              className="w-full rounded-xl bg-rose-600 py-2.5 text-xs font-extrabold text-white hover:bg-rose-700"
             >
               Confirm Unavailability
             </button>
@@ -810,19 +840,19 @@ export const DoctorScheduleTab: React.FC<{
 
       {/* Add Extra Availability Modal */}
       {availModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75">
           <form
             onSubmit={handleSaveAvailability}
             className="glass-modal modal-pop w-full max-w-md space-y-3 rounded-3xl p-6"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-white">
+              <h3 className="text-base font-extrabold text-[#0F2438] dark:text-white">
                 Add Extra Availability ({selectedDate})
               </h3>
               <button
                 type="button"
                 onClick={() => setAvailModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -854,7 +884,7 @@ export const DoctorScheduleTab: React.FC<{
             />
             <button
               type="submit"
-              className="w-full rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 py-2.5 text-xs font-extrabold text-slate-950"
+              className="cta-primary w-full rounded-xl py-2.5 text-xs font-extrabold text-white"
             >
               Add Extended Clinic Window
             </button>
@@ -864,25 +894,25 @@ export const DoctorScheduleTab: React.FC<{
 
       {/* AI Schedule Insights Modal */}
       {aiModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75">
           <div className="glass-modal modal-pop w-full max-w-md rounded-3xl p-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Bot className="h-5 w-5 text-cyan-300" />
-                <h3 className="text-base font-extrabold text-white">
+                <Bot className="h-5 w-5 text-[#0F766E] dark:text-teal-300" />
+                <h3 className="text-base font-extrabold text-[#0F2438] dark:text-white">
                   Schedule Optimization Assistant
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setAiModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="mt-3 space-y-2.5 text-xs text-slate-300">
-              <p className="rounded-2xl border border-cyan-400/25 bg-cyan-500/10 p-3 text-cyan-100">
+            <div className="mt-3 space-y-2.5 text-xs text-[#334E68] dark:text-slate-300">
+              <p className="rounded-2xl border border-[#0F766E]/25 bg-[#0F766E]/10 p-3 text-[#0F2438] dark:border-teal-400/25 dark:bg-teal-500/10 dark:text-teal-100">
                 Current utilization for {selectedDate}:{' '}
                 <strong>{data?.quick_stats?.booked_pct ?? 0}%</strong> booked across{' '}
                 <strong>{data?.quick_stats?.total_slots ?? 0}</strong> generated slots.
@@ -895,7 +925,7 @@ export const DoctorScheduleTab: React.FC<{
             <button
               type="button"
               onClick={() => setAiModal(false)}
-              className="mt-4 w-full rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 py-2.5 text-xs font-extrabold text-slate-950"
+              className="cta-primary mt-4 w-full rounded-xl py-2.5 text-xs font-extrabold text-white"
             >
               Done
             </button>

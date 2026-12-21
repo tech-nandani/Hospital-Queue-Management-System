@@ -50,10 +50,9 @@ export const ForgotPasswordModal: React.FC<{
   };
 
   if (variant === 'obsidian') {
-    const borderTint = isStaff ? 'border-indigo-400/30' : 'border-cyan-400/25';
     return (
       <div
-        className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
@@ -61,19 +60,17 @@ export const ForgotPasswordModal: React.FC<{
         aria-modal="true"
         aria-label="Account Recovery"
       >
-        <div
-          className={`modal-pop w-full max-w-[420px] rounded-3xl border ${borderTint} bg-[#091328]/97 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_68px_-16px_rgba(0,0,0,0.90)]`}
-        >
+        <div className="glass-modal modal-pop w-full max-w-[420px] rounded-3xl p-6">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
               <span
                 className={`text-[10px] font-bold uppercase tracking-[0.16em] ${
-                  isStaff ? 'text-indigo-300' : 'text-cyan-300'
+                  isStaff ? 'text-[#0F2942] dark:text-sky-300' : 'text-[#0F766E] dark:text-teal-300'
                 }`}
               >
                 {isStaff ? 'STAFF IT RECOVERY' : 'ACCOUNT RECOVERY'}
               </span>
-              <h2 className="mt-0.5 text-lg font-bold text-white">
+              <h2 className="mt-0.5 text-lg font-bold text-[#0F2438] dark:text-white">
                 {isStaff ? 'Reset Staff Password' : 'Reset Your Password'}
               </h2>
             </div>
@@ -81,7 +78,7 @@ export const ForgotPasswordModal: React.FC<{
               type="button"
               onClick={onClose}
               aria-label="Close modal"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700/60 bg-white/[0.05] text-slate-300 transition hover:bg-white/10 hover:text-white"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#D8E2E9] bg-[#EEF3F6] text-[#334E68] transition hover:bg-[#E2EAF0] hover:text-[#0F2438] dark:border-slate-700/60 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -89,16 +86,16 @@ export const ForgotPasswordModal: React.FC<{
 
           {submitted ? (
             <div className="space-y-4 py-2 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/35 bg-emerald-500/15 text-emerald-300">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-600/25 bg-emerald-50 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300">
                 <Check className="h-6 w-6" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-bold text-[#0F2438] dark:text-white">
                   {isStaff ? 'Reset Request Logged' : 'Recovery Instructions Sent'}
                 </h3>
-                <p className="mt-1 text-[12.5px] leading-relaxed text-slate-300/90">
+                <p className="mt-1 text-[12.5px] leading-relaxed text-[#334E68] dark:text-slate-300/90">
                   {isStaff ? 'Instructions have been queued for ' : 'If an account exists for '}
-                  <span className="font-semibold text-cyan-200">
+                  <span className="font-semibold text-[#0F766E] dark:text-teal-200">
                     {maskRecoveryIdentifier(identifier)}
                   </span>
                   {isStaff
@@ -106,15 +103,15 @@ export const ForgotPasswordModal: React.FC<{
                     : ", you'll receive a reset link shortly."}
                 </p>
               </div>
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-700/70 bg-slate-900/80 px-3.5 py-2.5 text-xs">
-                <span className="text-slate-400">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D8E2E9] bg-[#EEF3F6] px-3.5 py-2.5 text-xs dark:border-slate-700/70 dark:bg-slate-900/80">
+                <span className="text-[#4E6478] dark:text-slate-400">
                   {isStaff ? 'IT Helpline: ' : 'Need help? '}
-                  <strong className="text-white">1800-419-7890</strong>
+                  <strong className="text-[#0F2438] dark:text-white">1800-419-7890</strong>
                 </span>
                 <button
                   type="button"
                   onClick={() => callOrCopyNumber('1800-419-7890', 'CareFlow Helpline')}
-                  className="rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1 font-semibold text-cyan-300 transition hover:bg-cyan-400/20"
+                  className="rounded-lg border border-[#0F766E]/30 bg-[#0F766E]/10 px-2.5 py-1 font-semibold text-[#0F766E] transition hover:bg-[#0F766E]/18 dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-300 dark:hover:bg-teal-400/20"
                 >
                   Copy Helpline
                 </button>
@@ -122,20 +119,20 @@ export const ForgotPasswordModal: React.FC<{
               <button
                 type="button"
                 onClick={onClose}
-                className="h-10 w-full rounded-xl border border-slate-600/60 bg-white/[0.06] text-xs font-semibold text-white transition hover:bg-white/10"
+                className="h-10 w-full rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] text-xs font-semibold text-[#0F2438] transition hover:bg-[#E2EAF0] dark:border-slate-600/60 dark:bg-white/[0.06] dark:text-white dark:hover:bg-white/10"
               >
                 {isStaff ? 'Back to Staff Sign In' : 'Back to Sign In'}
               </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              <p className="text-[12.5px] leading-relaxed text-slate-400">
+              <p className="text-[12.5px] leading-relaxed text-[#4E6478] dark:text-slate-400">
                 {isStaff
                   ? 'Enter your hospital email, mobile number, or staff license ID. Password resets for clinical accounts are verified with the Hospital IT Desk.'
                   : "Enter the email address or mobile number linked to your CareFlow patient account and we'll send recovery instructions."}
               </p>
               <div>
-                <label className="mb-1.5 block text-[12px] font-medium text-slate-200">
+                <label className="mb-1.5 block text-[12px] font-medium text-[#334E68] dark:text-slate-200">
                   {isStaff ? 'Professional Email or Staff ID' : 'Email or Mobile Number'}
                 </label>
                 <input
@@ -146,18 +143,18 @@ export const ForgotPasswordModal: React.FC<{
                   placeholder={
                     isStaff ? 'priya.sharma@hospital.org' : 'you@example.com or +91 98765 43210'
                   }
-                  className="h-11 w-full rounded-xl border border-slate-700/75 bg-[#060d1f]/90 px-3.5 text-[13.5px] text-white placeholder-slate-500 transition focus:border-cyan-400/75 focus:outline-none focus:ring-2 focus:ring-cyan-400/20"
+                  className="dark-input h-11 w-full rounded-xl px-3.5 text-[13.5px]"
                 />
               </div>
               {isStaff && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-400/25 bg-indigo-500/10 p-3 text-[11.5px]">
-                  <span className="text-indigo-200">
-                    IT Desk: <strong className="text-white">support@hqm-health.org</strong>
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#0F2942]/18 bg-[#EEF3F6] p-3 text-[11.5px] dark:border-sky-400/25 dark:bg-sky-500/10">
+                  <span className="text-[#334E68] dark:text-sky-200">
+                    IT Desk: <strong className="text-[#0F2438] dark:text-white">support@hqm-health.org</strong>
                   </span>
                   <button
                     type="button"
                     onClick={() => emailOrCopy('support@hqm-health.org')}
-                    className="shrink-0 rounded-lg bg-white/[0.06] px-2 py-1 text-[11px] font-semibold text-cyan-200 transition hover:bg-white/12"
+                    className="shrink-0 rounded-lg border border-[#D8E2E9] bg-white px-2 py-1 text-[11px] font-semibold text-[#0F766E] transition hover:bg-[#E2EAF0] dark:border-slate-700 dark:bg-white/[0.06] dark:text-teal-200 dark:hover:bg-white/12"
                   >
                     Copy
                   </button>
@@ -165,11 +162,7 @@ export const ForgotPasswordModal: React.FC<{
               )}
               <button
                 type="submit"
-                className={`btn-sheen h-11 w-full rounded-xl border border-cyan-300/30 text-[13.5px] font-semibold text-white transition ${
-                  isStaff
-                    ? 'cta-primary cta-primary--indigo'
-                    : 'bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-600 shadow-[0_10px_24px_-8px_rgba(34,211,238,0.5)] hover:brightness-110'
-                }`}
+                className="cta-primary btn-sheen h-11 w-full rounded-xl text-[13.5px] font-semibold text-white transition"
               >
                 {isStaff ? 'Request Password Reset' : 'Send Recovery Instructions'}
               </button>
@@ -287,7 +280,7 @@ export const HelpSupportModal: React.FC<{
   if (variant === 'obsidian') {
     return (
       <div
-        className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
@@ -295,35 +288,27 @@ export const HelpSupportModal: React.FC<{
         aria-modal="true"
         aria-label="Help and Support"
       >
-        <div className="modal-pop relative w-full max-w-[456px] overflow-hidden rounded-3xl border border-cyan-400/28 bg-[#091328]/96 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_68px_-16px_rgba(0,0,0,0.92)]">
-          {/* Top Shimmer Hairline */}
-          <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300/80 to-violet-400/65"
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute -top-20 -right-20 h-44 w-44 rounded-full bg-cyan-500/[0.08] blur-3xl"
-            aria-hidden="true"
-          />
-
+        <div className="glass-modal modal-pop relative w-full max-w-[456px] overflow-hidden rounded-3xl p-6">
           <div className="relative z-10">
             <div className="mb-5 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-violet-400/35 bg-gradient-to-br from-violet-500/20 via-indigo-500/20 to-cyan-500/20 text-violet-300 shadow-[0_0_22px_rgba(139,92,246,0.28)]">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#0F766E]/25 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-300">
                   <Headphones className="h-5 w-5" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold tracking-[0.16em] text-cyan-300 uppercase">
+                  <span className="text-[10px] font-bold tracking-[0.16em] text-[#0F766E] uppercase dark:text-teal-300">
                     24/7 HOSPITAL DESK
                   </span>
-                  <h2 className="mt-0.5 text-lg font-extrabold text-white">Help &amp; Support</h2>
+                  <h2 className="mt-0.5 text-lg font-extrabold text-[#0F2438] dark:text-white">
+                    Help &amp; Support
+                  </h2>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700/60 bg-white/[0.05] text-slate-300 transition hover:bg-white/10 hover:text-white"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#D8E2E9] bg-[#EEF3F6] text-[#334E68] transition hover:bg-[#E2EAF0] hover:text-[#0F2438] dark:border-slate-700/60 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -333,20 +318,22 @@ export const HelpSupportModal: React.FC<{
               <button
                 type="button"
                 onClick={() => callOrCopyNumber('1800-419-7890', 'CareFlow Helpline')}
-                className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-700/65 bg-[#060d1f]/80 p-3.5 text-left transition hover:border-cyan-400/50 hover:bg-cyan-500/[0.08]"
+                className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-3.5 text-left transition hover:border-[#0F766E]/45 hover:bg-[#0F766E]/[0.06] dark:border-slate-700/65 dark:bg-[#0D1621]/90 dark:hover:border-teal-400/50 dark:hover:bg-teal-500/[0.08]"
               >
                 <div className="flex min-w-0 items-center gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/15 text-cyan-300">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#0F766E]/25 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-300">
                     <Phone className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-bold text-white">CareFlow 24/7 Helpline</div>
-                    <div className="text-xs font-semibold tabular-nums text-cyan-300">
+                    <div className="text-sm font-bold text-[#0F2438] dark:text-white">
+                      CareFlow 24/7 Helpline
+                    </div>
+                    <div className="text-xs font-semibold tabular-nums text-[#0F766E] dark:text-teal-300">
                       1800-419-7890
                     </div>
                   </div>
                 </div>
-                <span className="shrink-0 rounded-full border border-cyan-400/30 bg-cyan-500/12 px-2.5 py-1 text-[10.5px] font-bold text-cyan-200 transition group-hover:bg-cyan-500/22">
+                <span className="shrink-0 rounded-full border border-[#0F766E]/25 bg-[#0F766E]/10 px-2.5 py-1 text-[10.5px] font-bold text-[#0F766E] transition group-hover:bg-[#0F766E]/18 dark:border-teal-400/30 dark:bg-teal-500/12 dark:text-teal-200 dark:group-hover:bg-teal-500/22">
                   Call / Copy
                 </span>
               </button>
@@ -354,21 +341,23 @@ export const HelpSupportModal: React.FC<{
               <button
                 type="button"
                 onClick={() => callOrCopyNumber('108', 'Emergency Ambulance')}
-                className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-rose-400/30 bg-rose-500/[0.08] p-3.5 text-left transition hover:border-rose-400/60 hover:bg-rose-500/[0.14]"
+                className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 p-3.5 text-left transition hover:border-rose-300 hover:bg-rose-50 dark:border-rose-400/30 dark:bg-rose-500/[0.08] dark:hover:border-rose-400/60 dark:hover:bg-rose-500/[0.14]"
               >
                 <div className="flex min-w-0 items-center gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-400/35 bg-rose-500/20 text-rose-300">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-100 text-rose-700 dark:border-rose-400/35 dark:bg-rose-500/20 dark:text-rose-300">
                     <AlertTriangle className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-bold text-rose-100">Ambulance / National SOS</div>
-                    <div className="text-xs font-semibold tabular-nums text-rose-300">
+                    <div className="text-sm font-bold text-rose-950 dark:text-rose-100">
+                      Ambulance / National SOS
+                    </div>
+                    <div className="text-xs font-semibold tabular-nums text-rose-700 dark:text-rose-300">
                       108 / 112
                     </div>
                   </div>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-rose-400/35 bg-rose-500/15 px-2.5 py-1 text-[10.5px] font-bold text-rose-200">
-                  <span className="h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse" />
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-1 text-[10.5px] font-bold text-rose-800 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200">
+                  <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse dark:bg-rose-400" />
                   Urgent SOS
                 </span>
               </button>
@@ -376,34 +365,38 @@ export const HelpSupportModal: React.FC<{
               <button
                 type="button"
                 onClick={() => emailOrCopy('support@hqm-health.org')}
-                className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-700/65 bg-[#060d1f]/80 p-3.5 text-left transition hover:border-violet-400/50 hover:bg-violet-500/[0.08]"
+                className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-3.5 text-left transition hover:border-[#0F2942]/35 hover:bg-[#EEF3F6] dark:border-slate-700/65 dark:bg-[#0D1621]/90 dark:hover:border-sky-400/50 dark:hover:bg-sky-500/[0.08]"
               >
                 <div className="flex min-w-0 items-center gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-400/30 bg-violet-500/15 text-violet-300">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#0F2942]/20 bg-[#0F2942]/8 text-[#0F2942] dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-300">
                     <Mail className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-bold text-white">Patient Care Email</div>
-                    <div className="truncate text-xs font-semibold text-violet-300">
+                    <div className="text-sm font-bold text-[#0F2438] dark:text-white">
+                      Patient Care Email
+                    </div>
+                    <div className="truncate text-xs font-semibold text-[#0F2942] dark:text-sky-300">
                       support@hqm-health.org
                     </div>
                   </div>
                 </div>
-                <span className="shrink-0 rounded-full border border-violet-400/30 bg-violet-500/12 px-2.5 py-1 text-[10.5px] font-bold text-violet-200 transition group-hover:bg-violet-500/22">
+                <span className="shrink-0 rounded-full border border-[#0F2942]/20 bg-[#0F2942]/8 px-2.5 py-1 text-[10.5px] font-bold text-[#0F2942] transition group-hover:bg-[#0F2942]/15 dark:border-sky-400/30 dark:bg-sky-500/12 dark:text-sky-200 dark:group-hover:bg-sky-500/22">
                   Copy Email
                 </span>
               </button>
             </div>
 
-            <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-[#050c1d]/90 px-3.5 py-2.5 text-[11px] text-slate-400">
+            <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-[#D8E2E9] bg-[#EEF3F6] px-3.5 py-2.5 text-[11px] text-[#4E6478] dark:border-slate-800/90 dark:bg-[#0B131C]/90 dark:text-slate-400">
               <span>OPD Front Desk: 08:00 AM – 08:00 PM</span>
-              <span className="font-semibold text-emerald-300">Emergency 24&times;7</span>
+              <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                Emergency 24&times;7
+              </span>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              className="mt-4 h-10 w-full rounded-xl border border-slate-600/60 bg-white/[0.06] text-xs font-semibold text-white transition hover:bg-white/12"
+              className="mt-4 h-10 w-full rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] text-xs font-semibold text-[#0F2438] transition hover:bg-[#E2EAF0] dark:border-slate-600/60 dark:bg-white/[0.06] dark:text-white dark:hover:bg-white/12"
             >
               Close
             </button>
@@ -423,8 +416,8 @@ export const HelpSupportModal: React.FC<{
       <div className="w-full max-w-[440px] rounded-[20px] bg-white p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <Headphones className="h-5 w-5 text-[#7C5CFC]" />
-            <h2 className="text-lg font-extrabold text-[#0F172A]">Help & Support</h2>
+            <Headphones className="h-5 w-5 text-[#0F766E]" />
+            <h2 className="text-lg font-extrabold text-[#0F2438]">Help & Support</h2>
           </div>
           <button
             type="button"
@@ -468,14 +461,14 @@ export const HelpSupportModal: React.FC<{
           <button
             type="button"
             onClick={() => emailOrCopy('support@hqm-health.org')}
-            className="flex w-full items-center gap-3.5 rounded-2xl border border-slate-200 p-3.5 text-left transition hover:border-purple-300 hover:bg-purple-50/40"
+            className="flex w-full items-center gap-3.5 rounded-2xl border border-slate-200 p-3.5 text-left transition hover:border-[#0F766E]/40 hover:bg-[#0F766E]/[0.06]"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-[#7C5CFC]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F766E]/10 text-[#0F766E]">
               <Mail className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-sm font-bold text-[#0F172A]">Patient Care Email</div>
-              <div className="text-xs font-semibold text-[#7C5CFC]">support@hqm-health.org</div>
+              <div className="text-sm font-bold text-[#0F2438]">Patient Care Email</div>
+              <div className="text-xs font-semibold text-[#0F766E]">support@hqm-health.org</div>
             </div>
           </button>
         </div>
@@ -513,7 +506,7 @@ export const EmergencyModal: React.FC<{
   if (variant === 'obsidian') {
     return (
       <div
-        className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
@@ -521,34 +514,32 @@ export const EmergencyModal: React.FC<{
         aria-modal="true"
         aria-label="Emergency Assistance"
       >
-        <div className="modal-pop relative w-full max-w-[430px] overflow-hidden rounded-3xl border border-rose-400/35 bg-[#091328]/96 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_68px_-16px_rgba(0,0,0,0.92)]">
-          <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-rose-400/80 to-amber-400/60"
-            aria-hidden="true"
-          />
+        <div className="glass-modal modal-pop relative w-full max-w-[430px] overflow-hidden rounded-3xl border-rose-300/80 p-6 dark:border-rose-400/35">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-rose-400/35 bg-rose-500/20 text-rose-300 shadow-[0_0_22px_rgba(244,63,94,0.28)]">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-400/35 dark:bg-rose-500/20 dark:text-rose-300">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <span className="text-[10px] font-bold tracking-[0.16em] text-rose-300 uppercase">
+                <span className="text-[10px] font-bold tracking-[0.16em] text-rose-700 uppercase dark:text-rose-300">
                   CRITICAL TRIAGE
                 </span>
-                <h2 className="mt-0.5 text-lg font-extrabold text-white">Emergency Assistance</h2>
+                <h2 className="mt-0.5 text-lg font-extrabold text-[#0F2438] dark:text-white">
+                  Emergency Assistance
+                </h2>
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700/60 bg-white/[0.05] text-slate-300 transition hover:bg-white/10 hover:text-white"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#D8E2E9] bg-[#EEF3F6] text-[#334E68] transition hover:bg-[#E2EAF0] hover:text-[#0F2438] dark:border-slate-700/60 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <p className="rounded-2xl border border-rose-400/25 bg-rose-500/[0.08] p-3.5 text-xs leading-relaxed text-rose-100/90">
+          <p className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs leading-relaxed text-rose-900 dark:border-rose-400/25 dark:bg-rose-500/[0.08] dark:text-rose-100/90">
             If you or someone near you has severe chest pain, trouble breathing, stroke symptoms, or
             heavy bleeding, contact emergency medical responders immediately.
           </p>
@@ -557,14 +548,14 @@ export const EmergencyModal: React.FC<{
             <button
               type="button"
               onClick={() => callOrCopyNumber('108', 'Emergency Ambulance')}
-              className="flex-1 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(244,63,94,0.45)] transition hover:brightness-110"
+              className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-rose-700"
             >
               Call 108
             </button>
             <button
               type="button"
               onClick={() => callOrCopyNumber('112', 'National SOS')}
-              className="flex-1 rounded-xl border border-rose-400/40 bg-rose-500/15 px-4 py-2.5 text-sm font-bold text-rose-200 transition hover:bg-rose-500/25"
+              className="flex-1 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-800 transition hover:bg-rose-100 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25"
             >
               SOS &mdash; 112
             </button>
@@ -573,7 +564,7 @@ export const EmergencyModal: React.FC<{
           <button
             type="button"
             onClick={onClose}
-            className="mt-3 h-10 w-full rounded-xl border border-slate-600/60 bg-white/[0.06] text-xs font-semibold text-white transition hover:bg-white/12"
+            className="mt-3 h-10 w-full rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] text-xs font-semibold text-[#0F2438] transition hover:bg-[#E2EAF0] dark:border-slate-600/60 dark:bg-white/[0.06] dark:text-white dark:hover:bg-white/12"
           >
             Close
           </button>
@@ -659,7 +650,7 @@ export const ConfirmModal: React.FC<{
   if (variant === 'obsidian') {
     return (
       <div
-        className="fixed inset-0 z-[115] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        className="fixed inset-0 z-[115] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
         onClick={(e) => {
           if (e.target === e.currentTarget) onCancel();
         }}
@@ -667,20 +658,16 @@ export const ConfirmModal: React.FC<{
         aria-modal="true"
         aria-label={title}
       >
-        <div className="modal-pop relative w-full max-w-[410px] overflow-hidden rounded-3xl border border-cyan-400/25 bg-[#091328]/96 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_68px_-16px_rgba(0,0,0,0.92)]">
-          <div
-            className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${
-              destructive ? 'via-rose-400/80' : 'via-cyan-400/75'
-            } to-transparent`}
-            aria-hidden="true"
-          />
-          <h3 className="text-lg font-extrabold text-white">{title}</h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">{message}</p>
+        <div className="glass-modal modal-pop relative w-full max-w-[410px] overflow-hidden rounded-3xl p-6">
+          <h3 className="text-lg font-extrabold text-[#0F2438] dark:text-white">{title}</h3>
+          <p className="mt-2 text-sm leading-relaxed text-[#4E6478] dark:text-slate-300">
+            {message}
+          </p>
           <div className="mt-6 flex justify-end gap-2.5">
             <button
               type="button"
               onClick={onCancel}
-              className="rounded-xl border border-slate-700/70 bg-white/[0.05] px-4 py-2 text-sm font-semibold text-slate-200 transition hover:bg-white/10"
+              className="rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] px-4 py-2 text-sm font-semibold text-[#334E68] transition hover:bg-[#E2EAF0] dark:border-slate-700/70 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/10"
             >
               Cancel
             </button>
@@ -689,8 +676,8 @@ export const ConfirmModal: React.FC<{
               onClick={onConfirm}
               className={`rounded-xl px-4 py-2 text-sm font-bold text-white transition ${
                 destructive
-                  ? 'bg-gradient-to-r from-rose-500 to-red-600 shadow-[0_8px_22px_rgba(244,63,94,0.38)] hover:brightness-110'
-                  : 'bg-gradient-to-r from-indigo-600 to-cyan-500 shadow-[0_8px_22px_rgba(56,189,248,0.34)] hover:brightness-110'
+                  ? 'bg-rose-600 hover:bg-rose-700'
+                  : 'bg-[#0F766E] hover:bg-[#115E59] dark:bg-[#0D9488] dark:hover:bg-[#0F766E]'
               }`}
             >
               {confirmLabel}

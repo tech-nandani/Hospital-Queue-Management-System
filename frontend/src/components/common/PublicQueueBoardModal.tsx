@@ -69,7 +69,7 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
   if (isObsidian) {
     return (
       <div
-        className="fixed inset-0 z-[105] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+        className="fixed inset-0 z-[105] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-md dark:bg-black/80"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
@@ -81,10 +81,12 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="dot-live h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                <h2 className="text-lg font-extrabold text-white">Public Live OPD Queue Board</h2>
+                <span className="dot-live h-2.5 w-2.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                <h2 className="text-lg font-extrabold text-[#0F2438] dark:text-white">
+                  Live OPD Queue Display
+                </h2>
               </div>
-              <p className="mt-0.5 text-[11px] text-slate-400">
+              <p className="mt-0.5 text-[11px] text-[#4E6478] dark:text-slate-400">
                 Real-time outpatient token display &bull; {board?.total_active ?? 0} active token(s)
               </p>
             </div>
@@ -93,7 +95,7 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
               <button
                 type="button"
                 onClick={() => loadBoard(selectedDept)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-cyan-400/50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] px-3 py-1.5 text-xs font-bold text-[#0F2438] transition hover:border-[#0F766E]/50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-teal-400/50"
                 aria-label="Refresh queue display"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -102,7 +104,7 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-white"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#4E6478] transition hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
                 aria-label="Close queue display"
               >
                 <X className="h-4 w-4" />
@@ -121,8 +123,8 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
                   onClick={() => setSelectedDept(dept)}
                   className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
                     active
-                      ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
-                      : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-white'
+                      ? 'border-[#0F766E] bg-[#0F766E] text-white dark:border-teal-400 dark:bg-teal-500/20 dark:text-teal-200'
+                      : 'border-[#CBD8E1] bg-[#EEF3F6] text-[#334E68] hover:text-[#0F2438] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
                   {dept}
@@ -134,28 +136,28 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
           {/* Body */}
           <div className="flex-1 overflow-y-auto p-6">
             {loading && !board ? (
-              <div className="flex flex-col items-center justify-center py-14 text-slate-300">
-                <RefreshCw className="mb-3 h-7 w-7 animate-spin text-cyan-400" />
+              <div className="flex flex-col items-center justify-center py-14 text-[#334E68] dark:text-slate-300">
+                <RefreshCw className="mb-3 h-7 w-7 animate-spin text-[#0F766E] dark:text-teal-400" />
                 <p className="text-sm font-medium">Loading live OPD queue...</p>
               </div>
             ) : offlineError ? (
               <div className="flex flex-col items-center justify-center py-14 text-center">
-                <CloudOff className="mb-3 h-10 w-10 text-slate-400" />
-                <p className="text-sm font-semibold text-slate-200">
+                <CloudOff className="mb-3 h-10 w-10 text-[#647B8F] dark:text-slate-400" />
+                <p className="text-sm font-semibold text-[#0F2438] dark:text-slate-200">
                   Live queue board is currently unavailable offline.
                 </p>
                 <button
                   type="button"
                   onClick={() => loadBoard(selectedDept)}
-                  className="mt-4 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white"
+                  className="cta-primary mt-4 rounded-xl px-4 py-2 text-xs font-bold text-white"
                 >
                   Retry Connection
                 </button>
               </div>
             ) : !board || (board.now_serving.length === 0 && board.waiting_queue.length === 0) ? (
-              <div className="flex flex-col items-center justify-center py-14 text-center text-slate-400">
-                <Users className="mb-3 h-10 w-10 text-slate-500" />
-                <p className="text-sm font-semibold text-slate-200">
+              <div className="flex flex-col items-center justify-center py-14 text-center text-[#4E6478] dark:text-slate-400">
+                <Users className="mb-3 h-10 w-10 text-[#647B8F] dark:text-slate-500" />
+                <p className="text-sm font-semibold text-[#0F2438] dark:text-slate-200">
                   No active tokens in queue right now.
                 </p>
               </div>
@@ -163,11 +165,13 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
               <div className="space-y-6">
                 {/* NOW SERVING */}
                 <div>
-                  <h3 className="mb-3 text-xs font-extrabold tracking-wider text-emerald-300 uppercase">
+                  <h3 className="mb-3 text-xs font-extrabold tracking-wider text-emerald-700 uppercase dark:text-emerald-300">
                     NOW SERVING
                   </h3>
                   {board.now_serving.length === 0 ? (
-                    <p className="text-xs text-slate-400">No consultation currently calling.</p>
+                    <p className="text-xs text-[#4E6478] dark:text-slate-400">
+                      No consultation currently calling.
+                    </p>
                   ) : (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {board.now_serving.map((item, idx) => {
@@ -177,20 +181,22 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
                             key={`${item.queue_token}-${idx}`}
                             className={`flex items-center justify-between rounded-2xl border p-3.5 ${
                               isMine
-                                ? 'border-cyan-400/50 bg-cyan-500/15'
-                                : 'border-emerald-400/35 bg-emerald-950/35'
+                                ? 'border-[#0F766E]/45 bg-[#0F766E]/10 dark:border-teal-400/50 dark:bg-teal-500/15'
+                                : 'border-emerald-200 bg-emerald-50/75 dark:border-emerald-400/35 dark:bg-emerald-950/35'
                             }`}
                           >
                             <div>
-                              <div className="text-[10px] font-bold text-emerald-300 uppercase">
+                              <div className="text-[10px] font-bold text-emerald-700 uppercase dark:text-emerald-300">
                                 {item.department}
                               </div>
                               <div className="font-mono text-2xl font-extrabold token-glow">
                                 #{item.queue_token}
                               </div>
-                              <div className="text-xs font-bold text-white">{item.doctor_name}</div>
+                              <div className="text-xs font-bold text-[#0F2438] dark:text-white">
+                                {item.doctor_name}
+                              </div>
                             </div>
-                            <span className="rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-1 text-[10px] font-extrabold text-emerald-200 uppercase">
+                            <span className="rounded-full border border-emerald-600/30 bg-emerald-100 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800 uppercase dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-200">
                               {isMine ? 'YOU • In Room' : 'In Room'}
                             </span>
                           </div>
@@ -202,28 +208,30 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
 
                 {/* WAITING QUEUE */}
                 <div>
-                  <h3 className="mb-3 text-xs font-extrabold tracking-wider text-slate-400 uppercase">
+                  <h3 className="mb-3 text-xs font-extrabold tracking-wider text-[#4E6478] uppercase dark:text-slate-400">
                     WAITING QUEUE (ML WAIT ESTIMATES)
                   </h3>
                   {board.waiting_queue.length === 0 ? (
-                    <p className="text-xs text-slate-400">No patients currently waiting.</p>
+                    <p className="text-xs text-[#4E6478] dark:text-slate-400">
+                      No patients currently waiting.
+                    </p>
                   ) : (
                     <div className="space-y-2.5">
                       {board.waiting_queue.map((item, idx) => {
                         const isMine = highlightedSet.has(item.queue_token);
                         const badgeBg =
                           item.priority === 'Emergency'
-                            ? 'bg-gradient-to-br from-rose-500 to-red-600'
+                            ? 'bg-rose-600 dark:bg-rose-600'
                             : item.priority === 'High'
-                              ? 'bg-gradient-to-br from-amber-500 to-orange-600'
-                              : 'bg-gradient-to-br from-indigo-600 to-cyan-500';
+                              ? 'bg-amber-600 dark:bg-amber-600'
+                              : 'bg-[#0F766E] dark:bg-[#0D9488]';
                         return (
                           <div
                             key={`${item.queue_token}-${idx}`}
                             className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${
                               isMine
-                                ? 'border-cyan-400/50 bg-cyan-500/12'
-                                : 'border-slate-700/60 bg-white/[0.04]'
+                                ? 'border-[#0F766E]/45 bg-[#0F766E]/10 dark:border-teal-400/50 dark:bg-teal-500/12'
+                                : 'border-[#D8E2E9] bg-[#F7FAFC] dark:border-slate-700/60 dark:bg-white/[0.04]'
                             }`}
                           >
                             <div className="flex items-center gap-3">
@@ -233,22 +241,22 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
                                 #{item.queue_token}
                               </span>
                               <div>
-                                <div className="flex items-center gap-2 text-sm font-bold text-white">
+                                <div className="flex items-center gap-2 text-sm font-bold text-[#0F2438] dark:text-white">
                                   <span>
                                     {item.department} • {item.doctor_name}
                                   </span>
                                   {isMine && (
-                                    <span className="rounded-full bg-cyan-400 px-2 py-0.5 text-[10px] font-black text-slate-950 uppercase">
+                                    <span className="rounded-full bg-[#0F766E] px-2 py-0.5 text-[10px] font-black text-white uppercase dark:bg-teal-400 dark:text-slate-950">
                                       YOU
                                     </span>
                                   )}
                                 </div>
-                                <div className="text-xs font-medium text-slate-400">
+                                <div className="text-xs font-medium text-[#4E6478] dark:text-slate-400">
                                   Priority: {item.priority}
                                 </div>
                               </div>
                             </div>
-                            <span className="shrink-0 rounded-full border border-cyan-400/25 bg-cyan-500/12 px-3 py-1 text-xs font-bold text-cyan-200">
+                            <span className="shrink-0 rounded-full border border-[#0F766E]/25 bg-[#0F766E]/10 px-3 py-1 text-xs font-bold text-[#0F766E] dark:border-teal-400/25 dark:bg-teal-500/12 dark:text-teal-200">
                               ~{item.estimated_wait_minutes} min
                             </span>
                           </div>
@@ -279,7 +287,7 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F766E]/10 text-[#0F766E]">
               <Tv className="h-5 w-5" />
             </div>
             <div>
@@ -321,8 +329,8 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
                 onClick={() => setSelectedDept(dept)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   active
-                    ? 'bg-[#2563EB] text-white shadow-xs'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:border-blue-300'
+                    ? 'bg-[#0F766E] text-white shadow-xs'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:border-[#0F766E]/40'
                 }`}
               >
                 {dept}
@@ -335,7 +343,7 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
         <div className="flex-1 overflow-y-auto p-6">
           {loading && !board ? (
             <div className="flex flex-col items-center justify-center py-14 text-slate-500">
-              <RefreshCw className="mb-3 h-7 w-7 animate-spin text-[#2563EB]" />
+              <RefreshCw className="mb-3 h-7 w-7 animate-spin text-[#0F766E]" />
               <p className="text-sm font-medium">Loading live OPD queue...</p>
             </div>
           ) : offlineError ? (
@@ -347,7 +355,7 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
               <button
                 type="button"
                 onClick={() => loadBoard(selectedDept)}
-                className="mt-4 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8]"
+                className="mt-4 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white hover:bg-[#115E59]"
               >
                 Retry Connection
               </button>
@@ -407,7 +415,7 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
                           ? 'bg-[#DC2626]'
                           : item.priority === 'High'
                             ? 'bg-[#D97706]'
-                            : 'bg-[#1D72FE]';
+                            : 'bg-[#0F766E]';
                       return (
                         <div
                           key={`${item.queue_token}-${idx}`}
@@ -428,7 +436,7 @@ export const PublicQueueBoardModal: React.FC<PublicQueueBoardModalProps> = ({
                               </div>
                             </div>
                           </div>
-                          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[#1D72FE]">
+                          <span className="rounded-full bg-[#0F766E]/10 px-3 py-1 text-xs font-bold text-[#0F766E]">
                             ~{item.estimated_wait_minutes} min
                           </span>
                         </div>

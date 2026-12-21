@@ -136,7 +136,7 @@ export const GoogleSignInButton: React.FC<{
     onClick={onClick}
     className={
       variant === 'obsidian'
-        ? 'flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-600/55 bg-white/[0.04] px-4 text-sm font-medium text-slate-100 transition hover:border-slate-500/75 hover:bg-white/[0.08] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-75'
+        ? 'flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-[#CBD8E1] bg-white px-4 text-sm font-semibold text-[#0F2438] shadow-xs transition hover:border-[#0F766E]/45 hover:bg-[#EEF3F6] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-75 dark:border-slate-600/55 dark:bg-white/[0.04] dark:font-medium dark:text-slate-100 dark:hover:border-slate-500/75 dark:hover:bg-white/[0.08]'
         : 'flex h-[52px] w-full items-center justify-center gap-3 rounded-[14px] border border-[#CBD5E1] bg-white px-4 text-[14.5px] font-semibold text-[#0F172A] transition hover:border-[#94A3B8] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-75'
     }
   >
@@ -333,7 +333,7 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
   if (variant === 'obsidian') {
     return (
       <div
-        className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
@@ -341,16 +341,18 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
         aria-modal="true"
         aria-label="Continue with Google"
       >
-        <div className="modal-pop w-full max-w-[420px] rounded-3xl border border-cyan-400/25 bg-[#091328]/96 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_64px_-16px_rgba(0,0,0,0.88)]">
+        <div className="glass-modal modal-pop w-full max-w-[420px] rounded-3xl p-6">
           <div className="mb-5 flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700/70 bg-white/[0.05]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D8E2E9] bg-[#EEF3F6] dark:border-slate-700/70 dark:bg-white/[0.05]">
                 <GoogleLogoIcon size={20} />
               </div>
               <div>
-                <h2 className="text-base font-bold leading-tight text-white">Continue with Google</h2>
-                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <h2 className="text-base font-bold leading-tight text-[#0F2438] dark:text-white">
+                  Continue with Google
+                </h2>
+                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-600/25 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/12 dark:text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
                   {config?.configured ? 'OAuth 2.0 Ready' : 'OAuth Ready'}
                 </span>
               </div>
@@ -359,16 +361,16 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
               type="button"
               onClick={onClose}
               aria-label="Close modal"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700/60 bg-white/[0.05] text-slate-300 transition hover:bg-white/10 hover:text-white"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#D8E2E9] bg-[#EEF3F6] text-[#334E68] transition hover:bg-[#E2EAF0] hover:text-[#0F2438] dark:border-slate-700/60 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="mb-2 flex items-center justify-between text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">
+          <div className="mb-2 flex items-center justify-between text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#4E6478] dark:text-slate-400">
             <span>Choose an account</span>
             {savedAccounts.length > 0 && (
-              <span className="text-[10px] font-semibold tracking-normal text-cyan-300/90 normal-case">
+              <span className="text-[10px] font-semibold tracking-normal text-[#0F766E] normal-case dark:text-teal-300">
                 Previously used
               </span>
             )}
@@ -383,30 +385,32 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
               return (
                 <div
                   key={acc.email}
-                  className="group relative flex items-center gap-2 rounded-2xl border border-slate-700/70 bg-white/[0.04] p-1 transition hover:border-cyan-400/40 hover:bg-cyan-400/10"
+                  className="group relative flex items-center gap-2 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-1 transition hover:border-[#0F766E]/45 hover:bg-[#0F766E]/[0.06] dark:border-slate-700/70 dark:bg-white/[0.04] dark:hover:border-teal-400/40 dark:hover:bg-teal-400/10"
                 >
                   <button
                     type="button"
                     onClick={() => onSelect({ email: acc.email, name: acc.name })}
                     className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left"
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500 text-xs font-extrabold text-white">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-xs font-extrabold text-white dark:bg-[#0D9488]">
                       {initials}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
-                        <span className="truncate text-[13.5px] font-semibold text-white">
+                        <span className="truncate text-[13.5px] font-semibold text-[#0F2438] dark:text-white">
                           {acc.name}
                         </span>
                         {acc.provider === 'google' && (
-                          <span className="rounded border border-cyan-400/30 bg-cyan-500/15 px-1.5 py-0.2 text-[9px] font-bold text-cyan-200">
+                          <span className="rounded border border-[#0F766E]/25 bg-[#0F766E]/10 px-1.5 py-0.2 text-[9px] font-bold text-[#0F766E] dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-200">
                             Google
                           </span>
                         )}
                       </span>
-                      <span className="block truncate text-[12px] text-slate-400">{acc.email}</span>
+                      <span className="block truncate text-[12px] text-[#4E6478] dark:text-slate-400">
+                        {acc.email}
+                      </span>
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-cyan-300" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#647B8F] transition group-hover:translate-x-0.5 group-hover:text-[#0F766E] dark:text-slate-400 dark:group-hover:text-teal-300" />
                   </button>
 
                   {canRemove && onForgetAccount && (
@@ -418,7 +422,7 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
                       }}
                       title={`Remove saved account ${acc.email}`}
                       aria-label={`Remove ${acc.email}`}
-                      className="mr-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-300"
+                      className="mr-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#647B8F] transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-500 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -433,11 +437,11 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
               type="button"
               disabled={oauthBusy}
               onClick={handleRealGoogleOAuth}
-              className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-600/70 bg-white/[0.06] px-3.5 text-xs font-semibold text-white transition hover:border-cyan-400/50 hover:bg-cyan-400/10 disabled:opacity-60"
+              className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] px-3.5 text-xs font-semibold text-[#0F2438] transition hover:border-[#0F766E]/45 hover:bg-[#0F766E]/8 disabled:opacity-60 dark:border-slate-600/70 dark:bg-white/[0.06] dark:text-white dark:hover:border-teal-400/50 dark:hover:bg-teal-400/10"
             >
               {oauthBusy ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-300" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0F766E] dark:text-teal-300" />
                   <span>Waiting for Google...</span>
                 </>
               ) : (
@@ -450,13 +454,13 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
           )}
 
           {oauthError && (
-            <div className="mt-3 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+            <div className="mt-3 rounded-xl border border-amber-600/30 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-900 dark:border-amber-400/35 dark:bg-amber-500/10 dark:text-amber-200">
               <div>{oauthError}</div>
               {config?.configured && config?.client_id && (
                 <button
                   type="button"
                   onClick={handleRedirectOAuth}
-                  className="mt-1.5 font-bold text-cyan-300 underline underline-offset-2 hover:text-cyan-200"
+                  className="mt-1.5 font-bold text-[#0F766E] underline underline-offset-2 hover:text-[#115E59] dark:text-teal-300 dark:hover:text-teal-200"
                 >
                   Try full-page Google OAuth redirect instead
                 </button>
@@ -464,14 +468,14 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
             </div>
           )}
 
-          <div className="mt-4 border-t border-slate-800/80 pt-4">
+          <div className="mt-4 border-t border-[#D8E2E9] pt-4 dark:border-slate-800/80">
             <button
               type="button"
               onClick={() => {
                 setQuickLinkOpen((v) => !v);
                 setError('');
               }}
-              className="flex w-full items-center justify-between text-[12.5px] font-semibold text-slate-300 transition hover:text-cyan-300"
+              className="flex w-full items-center justify-between text-[12.5px] font-semibold text-[#334E68] transition hover:text-[#0F766E] dark:text-slate-300 dark:hover:text-teal-300"
             >
               <span>Quick Account Link</span>
               <ChevronDown
@@ -492,19 +496,23 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
                       setError('');
                     }}
                     placeholder="Google email address"
-                    className="h-10 w-full rounded-xl border border-slate-700/75 bg-[#060d1f]/90 px-3 text-xs text-white placeholder-slate-500 focus:border-cyan-400/75 focus:outline-none"
+                    className="dark-input h-10 w-full rounded-xl px-3 text-xs"
                   />
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Full name"
-                    className="h-10 w-full rounded-xl border border-slate-700/75 bg-[#060d1f]/90 px-3 text-xs text-white placeholder-slate-500 focus:border-cyan-400/75 focus:outline-none"
+                    className="dark-input h-10 w-full rounded-xl px-3 text-xs"
                   />
-                  {error && <p className="text-xs font-semibold text-rose-300">{error}</p>}
+                  {error && (
+                    <p className="text-xs font-semibold text-rose-600 dark:text-rose-300">
+                      {error}
+                    </p>
+                  )}
                   <button
                     type="submit"
-                    className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-cyan-300/30 bg-gradient-to-r from-cyan-500 to-indigo-600 text-xs font-semibold text-white transition hover:brightness-110"
+                    className="cta-primary flex h-10 w-full items-center justify-center gap-2 rounded-xl text-xs font-semibold text-white transition"
                   >
                     Link &amp; Continue
                   </button>

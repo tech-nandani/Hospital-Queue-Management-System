@@ -118,7 +118,7 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
           aria-label="Global Patient Search"
           className={`w-full min-w-0 bg-transparent text-xs outline-none sm:text-sm ${
             isObsidian
-              ? 'text-slate-100 placeholder:text-slate-500'
+              ? 'text-[#0F2438] placeholder:text-[#647B8F] dark:text-slate-100 dark:placeholder:text-slate-500'
               : 'text-[#0F172A] placeholder:text-slate-400'
           }`}
         />
@@ -132,7 +132,7 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
             }}
             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition ${
               isObsidian
-                ? 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                ? 'text-[#647B8F] hover:bg-[#E2EAF0] hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
                 : 'text-slate-400 hover:bg-slate-200/70 hover:text-slate-600'
             }`}
             aria-label="Clear search"
@@ -141,7 +141,7 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
           </button>
         ) : (
           isObsidian && (
-            <kbd className="hidden shrink-0 items-center rounded-md border border-slate-700/60 bg-slate-800/80 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 sm:inline-flex">
+            <kbd className="hidden shrink-0 items-center rounded-md border border-[#CBD8E1] bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#4E6478] sm:inline-flex dark:border-slate-700/60 dark:bg-slate-800/80 dark:text-slate-400">
               ⌘K
             </kbd>
           )
@@ -153,16 +153,16 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
           data-testid="patient-global-search-dropdown"
           className={`absolute left-0 right-0 top-[48px] z-[140] max-h-[420px] overflow-y-auto rounded-2xl p-3 ${
             isObsidian
-              ? 'glass-popover text-slate-100'
+              ? 'glass-popover text-[#0F2438] dark:text-slate-100'
               : 'border border-slate-200 bg-white shadow-2xl'
           }`}
         >
           {loading ? (
-            <div className="px-4 py-5 text-center text-xs font-medium text-slate-400">
+            <div className="px-4 py-5 text-center text-xs font-medium text-[#4E6478] dark:text-slate-400">
               Searching CareFlow records...
             </div>
           ) : !results || totalMatches === 0 ? (
-            <div className="px-4 py-5 text-center text-xs text-slate-400">
+            <div className="px-4 py-5 text-center text-xs text-[#4E6478] dark:text-slate-400">
               No matches found for &ldquo;{query.trim()}&rdquo;
             </div>
           ) : (
@@ -171,7 +171,7 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                 <div>
                   <div
                     className={`px-2 pb-1 text-[10px] font-extrabold tracking-wider uppercase ${
-                      isObsidian ? 'text-cyan-300' : 'text-slate-400'
+                      isObsidian ? 'text-[#0F766E] dark:text-teal-300' : 'text-slate-400'
                     }`}
                   >
                     Doctors &amp; Specialists
@@ -186,15 +186,17 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                           onSelectDoctor(d.id, d.department_id, d.department_name);
                         }}
                         className={`group flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition ${
-                          isObsidian ? 'hover:bg-slate-800/80' : 'hover:bg-blue-50/70'
+                          isObsidian
+                            ? 'hover:bg-[#EEF3F6] dark:hover:bg-slate-800/80'
+                            : 'hover:bg-[#0F766E]/8'
                         }`}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           <div
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                               isObsidian
-                                ? 'bg-cyan-500/15 text-cyan-300'
-                                : 'bg-blue-50 text-[#2563EB]'
+                                ? 'bg-[#0F766E]/10 text-[#0F766E] dark:bg-teal-500/15 dark:text-teal-300'
+                                : 'bg-[#0F766E]/10 text-[#0F766E]'
                             }`}
                           >
                             <Stethoscope className="h-3.5 w-3.5" />
@@ -202,14 +204,14 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                           <div className="min-w-0">
                             <div
                               className={`truncate font-bold ${
-                                isObsidian ? 'text-white' : 'text-[#0F172A]'
+                                isObsidian ? 'text-[#0F2438] dark:text-white' : 'text-[#0F172A]'
                               }`}
                             >
                               {d.name}
                             </div>
                             <div
                               className={`truncate text-[11px] ${
-                                isObsidian ? 'text-slate-400' : 'text-[#64748B]'
+                                isObsidian ? 'text-[#4E6478] dark:text-slate-400' : 'text-[#64748B]'
                               }`}
                             >
                               {d.department_name} &bull; {d.specialty}
@@ -218,7 +220,7 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                         </div>
                         <span
                           className={`inline-flex shrink-0 items-center gap-0.5 font-bold ${
-                            isObsidian ? 'text-cyan-300' : 'text-[#2563EB]'
+                            isObsidian ? 'text-[#0F766E] dark:text-teal-300' : 'text-[#0F766E]'
                           }`}
                         >
                           <span>Book</span>
@@ -234,7 +236,7 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                 <div>
                   <div
                     className={`px-2 pb-1 text-[10px] font-extrabold tracking-wider uppercase ${
-                      isObsidian ? 'text-violet-300' : 'text-slate-400'
+                      isObsidian ? 'text-[#0F2942] dark:text-sky-300' : 'text-slate-400'
                     }`}
                   >
                     Departments
@@ -249,22 +251,24 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                           onSelectDepartment(dept.id, dept.name);
                         }}
                         className={`group flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition ${
-                          isObsidian ? 'hover:bg-slate-800/80' : 'hover:bg-purple-50/70'
+                          isObsidian
+                            ? 'hover:bg-[#EEF3F6] dark:hover:bg-slate-800/80'
+                            : 'hover:bg-[#0F2942]/8'
                         }`}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           <div
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                               isObsidian
-                                ? 'bg-violet-500/15 text-violet-300'
-                                : 'bg-purple-50 text-[#7C5CFC]'
+                                ? 'bg-[#0F2942]/10 text-[#0F2942] dark:bg-sky-500/15 dark:text-sky-300'
+                                : 'bg-[#0F2942]/10 text-[#0F2942]'
                             }`}
                           >
                             <Building2 className="h-3.5 w-3.5" />
                           </div>
                           <span
                             className={`truncate font-bold ${
-                              isObsidian ? 'text-white' : 'text-[#0F172A]'
+                              isObsidian ? 'text-[#0F2438] dark:text-white' : 'text-[#0F172A]'
                             }`}
                           >
                             {dept.name}
@@ -272,7 +276,7 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                         </div>
                         <span
                           className={`inline-flex shrink-0 items-center gap-0.5 font-bold ${
-                            isObsidian ? 'text-violet-300' : 'text-[#7C5CFC]'
+                            isObsidian ? 'text-[#0F2942] dark:text-sky-300' : 'text-[#0F2942]'
                           }`}
                         >
                           <span>Select</span>
@@ -288,7 +292,7 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                 <div>
                   <div
                     className={`px-2 pb-1 text-[10px] font-extrabold tracking-wider uppercase ${
-                      isObsidian ? 'text-amber-300' : 'text-slate-400'
+                      isObsidian ? 'text-amber-700 dark:text-amber-300' : 'text-slate-400'
                     }`}
                   >
                     My Appointments
@@ -303,14 +307,14 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                           onOpenVisits();
                         }}
                         className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition ${
-                          isObsidian ? 'hover:bg-slate-800/80' : 'hover:bg-slate-50'
+                          isObsidian ? 'hover:bg-[#EEF3F6] dark:hover:bg-slate-800/80' : 'hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           <div
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                               isObsidian
-                                ? 'bg-amber-500/15 text-amber-300'
+                                ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
                                 : 'bg-amber-50 text-[#D97706]'
                             }`}
                           >
@@ -319,14 +323,14 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                           <div className="min-w-0">
                             <div
                               className={`truncate font-bold ${
-                                isObsidian ? 'text-white' : 'text-[#0F172A]'
+                                isObsidian ? 'text-[#0F2438] dark:text-white' : 'text-[#0F172A]'
                               }`}
                             >
                               Token #{appt.queue_token} &bull; {appt.doctor_name}
                             </div>
                             <div
                               className={`truncate text-[11px] ${
-                                isObsidian ? 'text-slate-400' : 'text-[#64748B]'
+                                isObsidian ? 'text-[#4E6478] dark:text-slate-400' : 'text-[#64748B]'
                               }`}
                             >
                               {appt.department_name} &bull; {appt.appointment_date}
@@ -336,7 +340,7 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                         <span
                           className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
                             isObsidian
-                              ? 'bg-emerald-500/15 text-emerald-300'
+                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
                               : 'bg-slate-100 text-slate-600'
                           }`}
                         >
@@ -352,7 +356,7 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                 <div>
                   <div
                     className={`px-2 pb-1 text-[10px] font-extrabold tracking-wider uppercase ${
-                      isObsidian ? 'text-emerald-300' : 'text-slate-400'
+                      isObsidian ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-400'
                     }`}
                   >
                     Medical Records
@@ -367,14 +371,16 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                           onOpenRecords();
                         }}
                         className={`group flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition ${
-                          isObsidian ? 'hover:bg-slate-800/80' : 'hover:bg-emerald-50/60'
+                          isObsidian
+                            ? 'hover:bg-[#EEF3F6] dark:hover:bg-slate-800/80'
+                            : 'hover:bg-emerald-50/60'
                         }`}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           <div
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                               isObsidian
-                                ? 'bg-emerald-500/15 text-emerald-300'
+                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
                                 : 'bg-emerald-50 text-[#059669]'
                             }`}
                           >
@@ -383,14 +389,14 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                           <div className="min-w-0">
                             <div
                               className={`truncate font-bold ${
-                                isObsidian ? 'text-white' : 'text-[#0F172A]'
+                                isObsidian ? 'text-[#0F2438] dark:text-white' : 'text-[#0F172A]'
                               }`}
                             >
                               {rec.diagnosis || rec.prescription || 'Consultation Record'}
                             </div>
                             <div
                               className={`truncate text-[11px] ${
-                                isObsidian ? 'text-slate-400' : 'text-[#64748B]'
+                                isObsidian ? 'text-[#4E6478] dark:text-slate-400' : 'text-[#64748B]'
                               }`}
                             >
                               {rec.department_name} &bull; {rec.doctor_name} &bull; {rec.date}
@@ -399,7 +405,7 @@ export const PatientGlobalSearchBar: React.FC<PatientGlobalSearchBarProps> = ({
                         </div>
                         <KineticDiagArrow
                           className={`h-3 w-3 shrink-0 ${
-                            isObsidian ? 'text-emerald-300' : 'text-[#059669]'
+                            isObsidian ? 'text-emerald-700 dark:text-emerald-300' : 'text-[#059669]'
                           }`}
                         />
                       </button>

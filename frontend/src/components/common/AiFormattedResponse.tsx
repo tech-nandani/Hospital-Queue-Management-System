@@ -37,8 +37,8 @@ export function renderFormattedInline(
           key={idx}
           className={
             variant === 'obsidian'
-              ? 'font-bold text-cyan-200'
-              : 'font-bold text-slate-950'
+              ? 'font-bold text-[#0F766E] dark:text-teal-200'
+              : 'font-bold text-[#0F2438]'
           }
         >
           {inner}
@@ -52,8 +52,8 @@ export function renderFormattedInline(
           key={idx}
           className={
             variant === 'obsidian'
-              ? 'rounded-md border border-cyan-400/25 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[0.9em] text-cyan-200'
-              : 'rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[0.9em] text-indigo-700'
+              ? 'rounded-md border border-[#0F766E]/25 bg-[#0F766E]/10 px-1.5 py-0.5 font-mono text-[0.9em] text-[#0F766E] dark:border-teal-400/25 dark:bg-teal-500/15 dark:text-teal-200'
+              : 'rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[0.9em] text-[#0F766E]'
           }
         >
           {inner}
@@ -219,10 +219,10 @@ export const AiFormattedResponse: React.FC<AiFormattedResponseProps> = ({
               <span
                 className={`h-3.5 w-1 shrink-0 rounded-full ${
                   isEmergency
-                    ? 'bg-rose-400'
+                    ? 'bg-rose-600 dark:bg-rose-400'
                     : isObsidian
-                      ? 'bg-gradient-to-b from-cyan-400 to-indigo-500'
-                      : 'bg-indigo-600'
+                      ? 'bg-[#0F766E] dark:bg-teal-400'
+                      : 'bg-[#0F766E]'
                 }`}
                 aria-hidden="true"
               />
@@ -232,8 +232,8 @@ export const AiFormattedResponse: React.FC<AiFormattedResponseProps> = ({
                 } ${
                   isObsidian
                     ? isEmergency
-                      ? 'text-rose-200'
-                      : 'text-white'
+                      ? 'text-rose-800 dark:text-rose-200'
+                      : 'text-[#0F2438] dark:text-white'
                     : 'text-slate-900'
                 }`}
               >
@@ -249,7 +249,7 @@ export const AiFormattedResponse: React.FC<AiFormattedResponseProps> = ({
               key={idx}
               className={`leading-relaxed break-words ${
                 compact ? 'text-[12px]' : 'text-[13.5px]'
-              } ${isObsidian ? 'text-slate-200' : 'text-slate-700'}`}
+              } ${isObsidian ? 'text-[#334E68] dark:text-slate-200' : 'text-slate-700'}`}
             >
               {renderFormattedInline(block.text, variant)}
             </p>
@@ -264,15 +264,15 @@ export const AiFormattedResponse: React.FC<AiFormattedResponseProps> = ({
                   key={sIdx}
                   className={`flex items-start gap-2.5 rounded-2xl border px-3 py-2 ${
                     isObsidian
-                      ? 'border-slate-800/90 bg-[#050d1e]/85'
+                      ? 'border-[#D8E2E9] bg-[#F4F7F9] dark:border-slate-800/90 dark:bg-[#0D1722]'
                       : 'border-slate-200 bg-slate-50'
                   }`}
                 >
                   <span
                     className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-lg text-[10px] font-extrabold ${
                       isObsidian
-                        ? 'border border-cyan-400/35 bg-cyan-500/15 text-cyan-200'
-                        : 'bg-indigo-600 text-white'
+                        ? 'border border-[#0F766E]/30 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200'
+                        : 'bg-[#0F766E] text-white'
                     }`}
                   >
                     {item.num}
@@ -280,7 +280,7 @@ export const AiFormattedResponse: React.FC<AiFormattedResponseProps> = ({
                   <span
                     className={`min-w-0 flex-1 leading-relaxed break-words ${
                       compact ? 'text-[11.5px]' : 'text-[13px]'
-                    } ${isObsidian ? 'text-slate-200' : 'text-slate-700'}`}
+                    } ${isObsidian ? 'text-[#334E68] dark:text-slate-200' : 'text-slate-700'}`}
                   >
                     {renderFormattedInline(item.text, variant)}
                   </span>
@@ -296,7 +296,7 @@ export const AiFormattedResponse: React.FC<AiFormattedResponseProps> = ({
               key={idx}
               className={`space-y-2 rounded-2xl border p-3 ${
                 isObsidian
-                  ? 'border-slate-800/90 bg-[#040a17]/85'
+                  ? 'border-[#D8E2E9] bg-[#F4F7F9] dark:border-slate-800/90 dark:bg-[#0C1520]'
                   : 'border-slate-200 bg-slate-50/90'
               }`}
             >
@@ -308,10 +308,10 @@ export const AiFormattedResponse: React.FC<AiFormattedResponseProps> = ({
                     <span
                       className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
                         isCritical
-                          ? 'bg-rose-400'
+                          ? 'bg-rose-600 dark:bg-rose-400'
                           : isObsidian
-                            ? 'bg-cyan-400'
-                            : 'bg-indigo-500'
+                            ? 'bg-[#0F766E] dark:bg-teal-400'
+                            : 'bg-[#0F766E]'
                       }`}
                     />
                     <div
@@ -324,20 +324,20 @@ export const AiFormattedResponse: React.FC<AiFormattedResponseProps> = ({
                           <span
                             className={`mr-1.5 font-extrabold ${
                               isCritical
-                                ? 'text-rose-300'
+                                ? 'text-rose-700 dark:text-rose-300'
                                 : isObsidian
-                                  ? 'text-cyan-200'
+                                  ? 'text-[#0F766E] dark:text-teal-200'
                                   : 'text-slate-900'
                             }`}
                           >
                             {kv.key}:
                           </span>
-                          <span className={isObsidian ? 'text-slate-300' : 'text-slate-700'}>
+                          <span className={isObsidian ? 'text-[#334E68] dark:text-slate-300' : 'text-slate-700'}>
                             {renderFormattedInline(kv.value, variant)}
                           </span>
                         </>
                       ) : (
-                        <span className={isObsidian ? 'text-slate-200' : 'text-slate-700'}>
+                        <span className={isObsidian ? 'text-[#334E68] dark:text-slate-200' : 'text-slate-700'}>
                           {renderFormattedInline(rawItem, variant)}
                         </span>
                       )}
@@ -357,17 +357,17 @@ export const AiFormattedResponse: React.FC<AiFormattedResponseProps> = ({
             className={`flex items-start gap-2 rounded-2xl border px-3.5 py-2.5 text-[11px] leading-relaxed ${
               isRose
                 ? isObsidian
-                  ? 'border-rose-500/35 bg-rose-950/35 text-rose-200'
+                  ? 'border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-500/35 dark:bg-rose-950/35 dark:text-rose-200'
                   : 'border-rose-200 bg-rose-50 text-rose-800'
                 : isObsidian
-                  ? 'border-amber-400/25 bg-amber-500/10 text-amber-100/90'
+                  ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-400/25 dark:bg-amber-500/10 dark:text-amber-100/90'
                   : 'border-amber-200 bg-amber-50 text-amber-900'
             }`}
           >
             {isRose ? (
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400" />
             ) : (
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
             )}
             <div>
               <span className="mr-1 font-extrabold">{block.label}:</span>
@@ -383,10 +383,10 @@ export const AiFormattedResponse: React.FC<AiFormattedResponseProps> = ({
           className={`overflow-hidden rounded-2xl border ${
             isEmergency
               ? isObsidian
-                ? 'border-rose-500/35 bg-rose-950/45'
+                ? 'border-rose-200 bg-rose-50/90 dark:border-rose-500/35 dark:bg-rose-950/45'
                 : 'border-rose-200 bg-rose-50/70'
               : isObsidian
-                ? 'border-slate-700/70 bg-[#040a18]/85'
+                ? 'border-[#D8E2E9] bg-[#F4F7F9] dark:border-slate-700/70 dark:bg-[#0D1621]'
                 : 'border-slate-200 bg-slate-50'
           }`}
         >
@@ -394,11 +394,11 @@ export const AiFormattedResponse: React.FC<AiFormattedResponseProps> = ({
             className={`flex items-center gap-2 border-b px-3.5 py-2 text-[10.5px] font-extrabold tracking-wider uppercase ${
               isEmergency
                 ? isObsidian
-                  ? 'border-rose-500/25 bg-rose-500/10 text-rose-300'
+                  ? 'border-rose-200 bg-rose-100/70 text-rose-800 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300'
                   : 'border-rose-200 bg-rose-100/70 text-rose-700'
                 : isObsidian
-                  ? 'border-slate-800 bg-slate-900/70 text-cyan-300'
-                  : 'border-slate-200 bg-white text-indigo-700'
+                  ? 'border-[#D8E2E9] bg-white text-[#0F766E] dark:border-slate-800 dark:bg-[#13202F] dark:text-teal-300'
+                  : 'border-slate-200 bg-white text-[#0F766E]'
             }`}
           >
             {isEmergency ? (
@@ -417,9 +417,9 @@ export const AiFormattedResponse: React.FC<AiFormattedResponseProps> = ({
                   <CheckCircle2
                     className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
                       isCritical || isEmergency
-                        ? 'text-rose-400'
+                        ? 'text-rose-600 dark:text-rose-400'
                         : isObsidian
-                          ? 'text-emerald-400'
+                          ? 'text-emerald-600 dark:text-emerald-400'
                           : 'text-emerald-600'
                     }`}
                   />
@@ -433,15 +433,15 @@ export const AiFormattedResponse: React.FC<AiFormattedResponseProps> = ({
                         <span
                           className={`mr-1.5 font-extrabold ${
                             isCritical
-                              ? 'text-rose-300'
+                              ? 'text-rose-700 dark:text-rose-300'
                               : isObsidian
-                                ? 'text-cyan-200'
+                                ? 'text-[#0F766E] dark:text-teal-200'
                                 : 'text-slate-900'
                           }`}
                         >
                           {kv.key}:
                         </span>
-                        <span className={isObsidian ? 'text-slate-300' : 'text-slate-700'}>
+                        <span className={isObsidian ? 'text-[#334E68] dark:text-slate-300' : 'text-slate-700'}>
                           {renderFormattedInline(kv.value, variant)}
                         </span>
                       </>
@@ -450,10 +450,10 @@ export const AiFormattedResponse: React.FC<AiFormattedResponseProps> = ({
                         className={
                           isEmergency
                             ? isObsidian
-                              ? 'text-rose-100'
+                              ? 'text-rose-900 dark:text-rose-100'
                               : 'text-rose-900'
                             : isObsidian
-                              ? 'text-slate-300'
+                              ? 'text-[#334E68] dark:text-slate-300'
                               : 'text-slate-700'
                         }
                       >

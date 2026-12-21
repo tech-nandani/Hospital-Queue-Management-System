@@ -23,6 +23,7 @@ import {
   sendAiChatMessage,
 } from '../../services/symptomAssistantService';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
 import {
   AIChatSession,
@@ -39,7 +40,9 @@ import {
 } from '../../utils/patientVisuals';
 import { EmergencyModal, HelpSupportModal } from '../../components/common/CareFlowModals';
 import { FloatingAiWidget } from '../../components/common/FloatingAiWidget';
+import { ObsidianAmbientBg } from '../../components/common/ObsidianPortalPrimitives';
 import { PublicQueueBoardModal } from '../../components/common/PublicQueueBoardModal';
+import { ThemeToggleButton } from '../../components/common/ThemeToggleButton';
 import { PatientGlobalSearchBar } from '../../components/patient/PatientGlobalSearchBar';
 import { PatientAiCareTab } from '../../components/patient/PatientAiCareTab';
 import {
@@ -74,8 +77,11 @@ const DEPT_PULSE_ITEMS = [
  * Full-width sweep ECG cardiac monitor matching the Clinical Telemetry panel.
  */
 const ClinicalTelemetryEcg: React.FC = () => {
+  const { isDark } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const isDarkRef = useRef(isDark);
+  isDarkRef.current = isDark;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -114,9 +120,10 @@ const ClinicalTelemetryEcg: React.FC = () => {
     };
 
     const drawStatic = (sweepHead: number) => {
+      const dark = isDarkRef.current;
       ctx.clearRect(0, 0, w, h);
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.07)' : 'rgba(15, 41, 66, 0.06)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let x = 16; x < w; x += 16) {
@@ -139,7 +146,7 @@ const ClinicalTelemetryEcg: React.FC = () => {
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.strokeStyle = dark ? 'rgba(45, 212, 191, 0.16)' : 'rgba(15, 118, 110, 0.18)';
       ctx.lineWidth = 1.3;
       ctx.stroke();
 
@@ -153,10 +160,13 @@ const ClinicalTelemetryEcg: React.FC = () => {
         ctx.beginPath();
         ctx.moveTo(x1, midY + ecgSample((x1 % cycle) / cycle) * amp);
         ctx.lineTo(x2, midY + ecgSample((x2 % cycle) / cycle) * amp);
-        ctx.strokeStyle =
-          ratio > 0.55
+        ctx.strokeStyle = dark
+          ? ratio > 0.55
             ? `rgba(52, 211, 153, ${alpha.toFixed(3)})`
-            : `rgba(34, 211, 238, ${alpha.toFixed(3)})`;
+            : `rgba(45, 212, 191, ${alpha.toFixed(3)})`
+          : ratio > 0.55
+            ? `rgba(4, 120, 87, ${alpha.toFixed(3)})`
+            : `rgba(15, 118, 110, ${alpha.toFixed(3)})`;
         ctx.lineWidth = 2.1;
         ctx.stroke();
       }
@@ -164,9 +174,9 @@ const ClinicalTelemetryEcg: React.FC = () => {
       if (sweepHead <= w) {
         const hy = midY + ecgSample((sweepHead % cycle) / cycle) * amp;
         const g = ctx.createRadialGradient(sweepHead, hy, 0, sweepHead, hy, 12);
-        g.addColorStop(0, 'rgba(255,255,255,1)');
-        g.addColorStop(0.35, 'rgba(52,211,153,0.9)');
-        g.addColorStop(1, 'rgba(34,211,238,0)');
+        g.addColorStop(0, dark ? 'rgba(255,255,255,1)' : 'rgba(15,118,110,1)');
+        g.addColorStop(0.35, dark ? 'rgba(45,212,191,0.9)' : 'rgba(4,120,87,0.75)');
+        g.addColorStop(1, 'rgba(15,118,110,0)');
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.arc(sweepHead, hy, 12, 0, Math.PI * 2);
@@ -203,7 +213,7 @@ const ClinicalTelemetryEcg: React.FC = () => {
   return (
     <div
       ref={wrapRef}
-      className="h-[96px] w-full overflow-hidden rounded-2xl border border-slate-800 bg-[#040a18]/90"
+      className="h-[96px] w-full overflow-hidden rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] dark:border-slate-800 dark:bg-[#0B131C]/90"
     >
       <canvas ref={canvasRef} className="block h-full w-full" aria-label="Live ECG waveform" />
     </div>
@@ -273,12 +283,12 @@ const AnimatedSidebarNav: React.FC<AnimatedSidebarNavProps> = ({
   return (
     <div className="w-full min-w-0 space-y-2">
       {!collapsed && (
-        <div className="px-3 text-[10px] font-extrabold tracking-[0.14em] text-slate-500 uppercase">
+        <div className="px-3 text-[10px] font-extrabold tracking-[0.14em] text-[#647B8F] uppercase dark:text-slate-500">
           Patient Workspace
         </div>
       )}
       <nav ref={navRef} className="relative w-full min-w-0 space-y-1.5" aria-label="Workspace navigation">
-        {/* Gliding Illuminated Indicator */}
+        {/* Gliding Clinical Indicator */}
         <div
           aria-hidden="true"
           className="sidebar-active-glider"
@@ -303,10 +313,12 @@ const AnimatedSidebarNav: React.FC<AnimatedSidebarNavProps> = ({
                 type="button"
                 title={item.label}
                 onClick={() => onSelectTab(item.key)}
-                className={`sidebar-nav-btn flex w-full min-w-0 items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
+                className={`sidebar-nav-btn flex w-full min-w-0 items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]/60 ${
                   collapsed ? 'justify-center px-2 py-2' : 'justify-between px-2.5 py-2'
                 } gap-2 rounded-2xl text-[13px] font-bold ${
-                  active ? 'is-active text-white' : 'text-slate-300 hover:text-white'
+                  active
+                    ? 'is-active text-[#0F766E] dark:text-teal-200'
+                    : 'text-[#334E68] hover:text-[#0F2438] dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
                 <span
@@ -317,8 +329,8 @@ const AnimatedSidebarNav: React.FC<AnimatedSidebarNavProps> = ({
                   <span
                     className={`sidebar-icon-well flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${
                       active
-                        ? 'border-cyan-300/60 bg-gradient-to-br from-cyan-400/25 to-indigo-500/35 text-cyan-200 shadow-[0_0_14px_rgba(34,211,238,0.28)]'
-                        : 'border-slate-800/80 bg-[#050c1d]/80 text-slate-400'
+                        ? 'border-[#0F766E]/30 bg-[#0F766E] text-white dark:border-teal-400/35 dark:bg-teal-500/20 dark:text-teal-200'
+                        : 'border-[#D8E2E9] bg-[#F7FAFC] text-[#4E6478] dark:border-slate-800/80 dark:bg-[#0E1722] dark:text-slate-400'
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
@@ -332,27 +344,37 @@ const AnimatedSidebarNav: React.FC<AnimatedSidebarNavProps> = ({
                       <span
                         className={`rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold transition ${
                           active
-                            ? 'border-cyan-300/40 bg-cyan-400/20 text-cyan-100'
-                            : 'border-violet-300/30 bg-violet-500/25 text-violet-100'
+                            ? 'border-[#0F766E]/30 bg-[#0F766E]/15 text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/20 dark:text-teal-100'
+                            : 'border-[#0F766E]/25 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-200'
                         }`}
                       >
                         ML
                       </span>
                     )}
                     {item.key === 'visits' && upcomingCount > 0 && (
-                      <span className="rounded-full border border-emerald-400/35 bg-emerald-500/20 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-200 tabular-nums">
+                      <span
+                        className={`rounded-full border px-1.5 py-0.5 text-[9.5px] font-extrabold tabular-nums ${
+                          active
+                            ? 'border-emerald-600/30 bg-emerald-600/15 text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/25 dark:text-emerald-100'
+                            : 'border-emerald-600/25 bg-emerald-50 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-500/20 dark:text-emerald-200'
+                        }`}
+                      >
                         {upcomingCount}
                       </span>
                     )}
                     {isAi && (
                       <ChevronDown
                         className={`h-3.5 w-3.5 transition-transform duration-300 ${
-                          aiExpanded ? 'rotate-180 text-cyan-200' : 'text-slate-500'
+                          aiExpanded
+                            ? 'rotate-180 text-[#0F766E] dark:text-teal-200'
+                            : active
+                              ? 'text-[#0F766E] dark:text-teal-200'
+                              : 'text-[#647B8F] dark:text-slate-500'
                         }`}
                       />
                     )}
                     {active && !isAi && (
-                      <span className="dot-live h-1.5 w-1.5 rounded-full bg-cyan-300" />
+                      <span className="dot-live h-1.5 w-1.5 rounded-full bg-[#0F766E] dark:bg-teal-300" />
                     )}
                   </span>
                 )}
@@ -362,18 +384,18 @@ const AnimatedSidebarNav: React.FC<AnimatedSidebarNavProps> = ({
               {!collapsed && isAi && (
                 <div className={`sidebar-accordion ${aiExpanded ? 'is-open' : ''}`}>
                   <div className="sidebar-accordion-inner">
-                    <div className="mt-1.5 ml-4 space-y-1.5 border-l border-cyan-400/30 py-0.5 pl-3">
+                    <div className="mt-1.5 ml-4 space-y-1.5 border-l border-[#0F766E]/30 py-0.5 pl-3 dark:border-teal-400/30">
                       <button
                         type="button"
                         onClick={onNewChat}
-                        className="flex w-full items-center gap-2 rounded-xl border border-violet-400/30 bg-violet-500/15 px-3 py-1.5 text-xs font-bold text-violet-100 transition hover:bg-violet-500/25"
+                        className="flex w-full items-center gap-2 rounded-xl border border-[#0F766E]/25 bg-[#0F766E]/10 px-3 py-1.5 text-xs font-bold text-[#0F766E] transition hover:bg-[#0F766E]/18 dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-100 dark:hover:bg-teal-500/25"
                       >
                         <span>+</span>
                         <span className="truncate">New Chat</span>
                       </button>
                       {recentChats.length > 0 && (
                         <div className="space-y-0.5 pt-1">
-                          <div className="px-2 pb-0.5 text-[9.5px] font-bold tracking-wider text-slate-500 uppercase">
+                          <div className="px-2 pb-0.5 text-[9.5px] font-bold tracking-wider text-[#647B8F] uppercase dark:text-slate-500">
                             RECENT CHATS
                           </div>
                           {recentChats.map((s) => (
@@ -383,8 +405,8 @@ const AnimatedSidebarNav: React.FC<AnimatedSidebarNavProps> = ({
                               onClick={() => onSelectSession(s.id)}
                               className={`flex w-full min-w-0 items-center rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition ${
                                 s.id === activeSessionId
-                                  ? 'border border-cyan-400/30 bg-cyan-500/15 text-cyan-100'
-                                  : 'border border-transparent text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
+                                  ? 'border border-[#0F766E]/30 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-100'
+                                  : 'border border-transparent text-[#4E6478] hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-200'
                               }`}
                             >
                               <span className="block w-full truncate">{s.title}</span>
@@ -774,10 +796,10 @@ export const PatientDashboardPage: React.FC = () => {
             />
             {!collapsed && (
               <div className="min-w-0 leading-tight">
-                <div className="truncate text-base font-extrabold tracking-tight text-white">
+                <div className="truncate text-base font-extrabold tracking-tight text-[#0F2438] dark:text-white">
                   CareFlow
                 </div>
-                <div className="truncate text-[10px] font-semibold tracking-wider text-cyan-300/80 uppercase">
+                <div className="truncate text-[10px] font-semibold tracking-wider text-[#0F766E] uppercase dark:text-teal-300/80">
                   Patient Portal
                 </div>
               </div>
@@ -788,7 +810,7 @@ export const PatientDashboardPage: React.FC = () => {
               type="button"
               onClick={() => setMobileDrawerOpen(false)}
               aria-label="Close navigation menu"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-300 transition hover:text-white"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EEF3F6] text-[#334E68] transition hover:text-[#0F2438] dark:bg-slate-800 dark:text-slate-300 dark:hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -797,12 +819,14 @@ export const PatientDashboardPage: React.FC = () => {
 
         {/* Live Telemetry Space Pill */}
         {!collapsed && (
-          <div className="flex items-center justify-between rounded-2xl border border-slate-800/80 bg-[#050c1d]/80 px-3 py-2 text-[11px]">
-            <span className="inline-flex items-center gap-2 font-bold text-slate-300">
-              <span className="dot-live h-2 w-2 rounded-full bg-emerald-400" />
+          <div className="flex items-center justify-between rounded-2xl border border-[#D8E2E9] bg-[#EEF3F6] px-3 py-2 text-[11px] dark:border-slate-800/80 dark:bg-[#0D1621]/80">
+            <span className="inline-flex items-center gap-2 font-bold text-[#334E68] dark:text-slate-300">
+              <span className="dot-live h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
               <span>OPD Connected</span>
             </span>
-            <span className="font-mono text-[10px] font-bold text-cyan-300">{patientCode}</span>
+            <span className="font-mono text-[10px] font-bold text-[#0F766E] dark:text-teal-300">
+              {patientCode}
+            </span>
           </div>
         )}
 
@@ -835,7 +859,7 @@ export const PatientDashboardPage: React.FC = () => {
               type="button"
               title={`Active Token #${activeVisit.queue_token} — Show QR`}
               onClick={() => setQrPassAppt(activeVisit)}
-              className="flex w-full items-center justify-center rounded-2xl border border-emerald-400/35 bg-emerald-500/15 py-2.5 font-mono text-[11px] font-extrabold text-emerald-200 transition hover:scale-[1.03] hover:bg-emerald-500/25"
+              className="flex w-full items-center justify-center rounded-2xl border border-emerald-600/25 bg-emerald-50 py-2.5 font-mono text-[11px] font-extrabold text-emerald-700 transition hover:scale-[1.03] hover:bg-emerald-100 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
             >
               #{activeVisit.queue_token}
             </button>
@@ -846,11 +870,11 @@ export const PatientDashboardPage: React.FC = () => {
                 setQrPassAppt(activeVisit);
                 setMobileDrawerOpen(false);
               }}
-              className="group w-full rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-3 text-left transition hover:-translate-y-0.5 hover:border-emerald-400/50 hover:bg-emerald-500/15"
+              className="group w-full rounded-2xl border border-emerald-600/25 bg-emerald-50/80 p-3 text-left transition hover:-translate-y-0.5 hover:border-emerald-600/45 hover:bg-emerald-100/70 dark:border-emerald-400/30 dark:bg-emerald-500/10 dark:hover:border-emerald-400/50 dark:hover:bg-emerald-500/15"
             >
-              <div className="flex items-center justify-between text-[9.5px] font-extrabold tracking-wider text-emerald-300 uppercase">
+              <div className="flex items-center justify-between text-[9.5px] font-extrabold tracking-wider text-emerald-700 uppercase dark:text-emerald-300">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="dot-live h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  <span className="dot-live h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
                   ACTIVE TOKEN
                 </span>
                 <span className="inline-flex items-center gap-0.5">
@@ -859,21 +883,21 @@ export const PatientDashboardPage: React.FC = () => {
                 </span>
               </div>
               <div className="mt-1 flex items-baseline justify-between">
-                <span className="font-mono text-lg font-extrabold text-white">
+                <span className="font-mono text-lg font-extrabold text-[#0F2438] dark:text-white">
                   #{activeVisit.queue_token}
                 </span>
-                <span className="text-[11px] font-bold text-emerald-200 tabular-nums">
+                <span className="text-[11px] font-bold text-emerald-700 tabular-nums dark:text-emerald-200">
                   ~{estWaitMinutes}m
                 </span>
               </div>
-              <div className="truncate text-[11px] text-slate-300">
+              <div className="truncate text-[11px] text-[#4E6478] dark:text-slate-300">
                 {activeVisit.department} &bull;{' '}
                 {activeVisit.doctor_details?.name || 'OPD Counter'}
               </div>
             </button>
           ))}
 
-        <div className="space-y-1 border-t border-slate-800 pt-3 text-xs font-bold">
+        <div className="space-y-1 border-t border-[#D8E2E9] pt-3 text-xs font-bold dark:border-slate-800">
           <button
             type="button"
             title="Help & Support"
@@ -883,9 +907,9 @@ export const PatientDashboardPage: React.FC = () => {
             }}
             className={`flex w-full items-center ${
               collapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
-            } rounded-xl py-2 text-slate-300 transition hover:translate-x-0.5 hover:bg-slate-800/70 hover:text-white`}
+            } rounded-xl py-2 text-[#334E68] transition hover:translate-x-0.5 hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white`}
           >
-            <Headphones className="h-4 w-4 shrink-0 text-cyan-300" />
+            <Headphones className="h-4 w-4 shrink-0 text-[#0F766E] dark:text-teal-300" />
             {!collapsed && <span className="truncate">Help &amp; Support</span>}
           </button>
           <button
@@ -894,7 +918,7 @@ export const PatientDashboardPage: React.FC = () => {
             onClick={handleLogout}
             className={`flex w-full items-center ${
               collapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
-            } rounded-xl py-2 text-rose-400 transition hover:translate-x-0.5 hover:bg-rose-500/15`}
+            } rounded-xl py-2 text-rose-600 transition hover:translate-x-0.5 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15`}
           >
             <LogOut className="h-4 w-4 shrink-0" />
             {!collapsed && <span className="truncate">Logout</span>}
@@ -906,47 +930,7 @@ export const PatientDashboardPage: React.FC = () => {
 
   return (
     <div className="careflow-patient-root relative flex min-h-screen w-full overflow-x-clip">
-      {/* Ambient Background: Dot Grid & Translucent Silk Ribbon Waves */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-        <div className="ambient-dots absolute inset-0 opacity-20" />
-        <div className="absolute -top-40 left-10 h-[500px] w-[500px] rounded-full bg-indigo-600/15 blur-[140px]" />
-        <div className="absolute -right-24 top-16 h-[520px] w-[520px] rounded-full bg-violet-600/15 blur-[140px]" />
-        <div className="absolute -bottom-32 right-24 h-[400px] w-[500px] rounded-full bg-cyan-500/10 blur-[140px]" />
-
-        <svg
-          className="absolute inset-0 h-full w-full opacity-40"
-          viewBox="0 0 1600 960"
-          preserveAspectRatio="xMidYMid slice"
-        >
-          <defs>
-            <linearGradient id="cfRibbonCyan" x1="0%" y1="0%" x2="100%" y2="70%">
-              <stop offset="0%" stopColor="#22d3ee" stopOpacity="0" />
-              <stop offset="35%" stopColor="#22d3ee" stopOpacity="0.28" />
-              <stop offset="70%" stopColor="#6366f1" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#a855f7" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="cfRibbonViolet" x1="10%" y1="100%" x2="95%" y2="0%">
-              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0" />
-              <stop offset="45%" stopColor="#6366f1" stopOpacity="0.22" />
-              <stop offset="78%" stopColor="#a855f7" stopOpacity="0.3" />
-              <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
-            </linearGradient>
-            <filter id="cfWaveBlur" x="-10%" y="-10%" width="120%" height="120%">
-              <feGaussianBlur stdDeviation="10" />
-            </filter>
-          </defs>
-          <path
-            d="M120,-60 C420,95 620,210 1050,185 C1310,170 1490,80 1680,-30 L1680,120 C1420,230 1150,260 860,225 C540,185 360,65 80,-45 Z"
-            fill="url(#cfRibbonCyan)"
-            filter="url(#cfWaveBlur)"
-          />
-          <path
-            d="M940,1010 C1180,800 1340,600 1500,350 C1570,245 1620,165 1680,100 L1680,340 C1570,475 1450,655 1275,870 C1210,945 1160,990 1100,1015 Z"
-            fill="url(#cfRibbonViolet)"
-            filter="url(#cfWaveBlur)"
-          />
-        </svg>
-      </div>
+      <ObsidianAmbientBg />
 
       {/* Desktop Sidebar (264px expanded / 80px collapsed rail) */}
       <aside
@@ -961,7 +945,7 @@ export const PatientDashboardPage: React.FC = () => {
 
       {/* Slide-Over Mobile Drawer (<1024px) */}
       {mobileDrawerOpen && (
-        <div className="drawer-backdrop fixed inset-0 z-50 flex bg-black/70 backdrop-blur-sm lg:hidden">
+        <div className="drawer-backdrop fixed inset-0 z-50 flex bg-slate-900/50 backdrop-blur-sm dark:bg-black/70 lg:hidden">
           <aside className="drawer-panel glass-sidebar h-full w-[276px] shrink-0 overflow-x-hidden overflow-y-auto shadow-2xl">
             {renderSidebarContent(false, true)}
           </aside>
@@ -981,7 +965,7 @@ export const PatientDashboardPage: React.FC = () => {
                 else setMobileDrawerOpen(true);
               }}
               aria-label="Toggle navigation menu"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700/60 bg-slate-900/70 text-slate-300 transition hover:border-cyan-400/40 hover:bg-slate-800/80 hover:text-cyan-200"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] text-[#334E68] transition hover:border-[#0F766E]/45 hover:bg-[#E2EAF0] hover:text-[#0F2438] dark:border-slate-700/60 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:border-teal-400/40 dark:hover:bg-slate-800/80 dark:hover:text-teal-200"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -1011,13 +995,15 @@ export const PatientDashboardPage: React.FC = () => {
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <ThemeToggleButton compact />
+
             {/* OPD LIVE Badge */}
             <button
               type="button"
               onClick={() => setQueueBoardOpen(true)}
-              className="hidden items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3.5 py-1.5 text-[11px] font-extrabold tracking-wider text-emerald-300 uppercase transition hover:bg-emerald-500/20 md:inline-flex"
+              className="hidden items-center gap-2 rounded-full border border-emerald-600/25 bg-emerald-50 px-3.5 py-1.5 text-[11px] font-extrabold tracking-wider text-emerald-800 uppercase transition hover:bg-emerald-100 dark:border-emerald-400/40 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20 md:inline-flex"
             >
-              <span className="dot-live h-2 w-2 rounded-full bg-emerald-400" />
+              <span className="dot-live h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
               <span>OPD LIVE</span>
             </button>
 
@@ -1026,9 +1012,9 @@ export const PatientDashboardPage: React.FC = () => {
               type="button"
               onClick={() => setEmergencyOpen(true)}
               aria-label="Emergency SOS"
-              className="inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-xl border border-rose-400/40 bg-rose-500/15 text-xs font-extrabold text-rose-200 transition hover:bg-rose-500/25 sm:w-auto sm:px-3.5"
+              className="inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 text-xs font-extrabold text-rose-700 transition hover:bg-rose-100 sm:w-auto sm:px-3.5 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25"
             >
-              <AlertTriangle className="h-4 w-4 text-rose-400" />
+              <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-rose-400" />
               <span className="hidden sm:inline">SOS</span>
             </button>
 
@@ -1044,11 +1030,11 @@ export const PatientDashboardPage: React.FC = () => {
                 setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
               }}
               aria-label="Notifications"
-              className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700/60 bg-slate-900/70 text-slate-300 transition hover:border-cyan-400/40 hover:bg-slate-800/80 hover:text-cyan-200"
+              className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] text-[#334E68] transition hover:border-[#0F766E]/45 hover:bg-[#E2EAF0] hover:text-[#0F2438] dark:border-slate-700/60 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:border-teal-400/40 dark:hover:bg-slate-800/80 dark:hover:text-teal-200"
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-cyan-400 px-1 text-[10px] font-extrabold text-slate-950">
+                <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#0F766E] px-1 text-[10px] font-extrabold text-white dark:bg-teal-400 dark:text-slate-950">
                   {unreadCount}
                 </span>
               )}
@@ -1059,25 +1045,31 @@ export const PatientDashboardPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen((p) => !p)}
-                className="flex items-center gap-2 rounded-2xl border border-slate-700/60 bg-slate-900/70 px-2 py-1.5 transition hover:border-cyan-400/40 hover:bg-slate-800/80"
+                className="flex items-center gap-2 rounded-2xl border border-[#CBD8E1] bg-[#EEF3F6] px-2 py-1.5 transition hover:border-[#0F766E]/45 hover:bg-[#E2EAF0] dark:border-slate-700/60 dark:bg-slate-900/70 dark:hover:border-teal-400/40 dark:hover:bg-slate-800/80"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500 text-[11px] font-extrabold text-slate-950">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0F766E] text-[11px] font-extrabold text-white dark:bg-[#0D9488]">
                   {initials || 'PT'}
                 </span>
                 <span className="hidden text-left leading-tight lg:block">
-                  <span className="block max-w-[120px] truncate text-xs font-bold text-white">
+                  <span className="block max-w-[120px] truncate text-xs font-bold text-[#0F2438] dark:text-white">
                     {patientName}
                   </span>
-                  <span className="block text-[10px] text-slate-400">{patientCode}</span>
+                  <span className="block text-[10px] text-[#4E6478] dark:text-slate-400">
+                    {patientCode}
+                  </span>
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                <ChevronDown className="h-3.5 w-3.5 text-[#4E6478] dark:text-slate-400" />
               </button>
 
               {accountMenuOpen && (
                 <div className="glass-popover modal-pop absolute right-0 top-[50px] z-50 w-52 rounded-2xl p-1.5">
-                  <div className="mb-1 border-b border-slate-800 px-3 py-2">
-                    <div className="truncate text-xs font-bold text-white">{patientName}</div>
-                    <div className="truncate text-[11px] text-slate-400">{patient?.email}</div>
+                  <div className="mb-1 border-b border-[#D8E2E9] px-3 py-2 dark:border-slate-800">
+                    <div className="truncate text-xs font-bold text-[#0F2438] dark:text-white">
+                      {patientName}
+                    </div>
+                    <div className="truncate text-[11px] text-[#4E6478] dark:text-slate-400">
+                      {patient?.email}
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -1085,7 +1077,7 @@ export const PatientDashboardPage: React.FC = () => {
                       setAccountMenuOpen(false);
                       setActiveTab('profile');
                     }}
-                    className="block w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white"
+                    className="block w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#334E68] hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white"
                   >
                     My Profile
                   </button>
@@ -1095,7 +1087,7 @@ export const PatientDashboardPage: React.FC = () => {
                       setAccountMenuOpen(false);
                       setActiveTab('visits');
                     }}
-                    className="block w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white"
+                    className="block w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#334E68] hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white"
                   >
                     My Visits
                   </button>
@@ -1105,7 +1097,7 @@ export const PatientDashboardPage: React.FC = () => {
                       setAccountMenuOpen(false);
                       setActiveTab('records');
                     }}
-                    className="block w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white"
+                    className="block w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#334E68] hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white"
                   >
                     Medical Records
                   </button>
@@ -1115,18 +1107,18 @@ export const PatientDashboardPage: React.FC = () => {
                       setAccountMenuOpen(false);
                       setQueueBoardOpen(true);
                     }}
-                    className="block w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-cyan-300 hover:bg-cyan-500/15"
+                    className="block w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#0F766E] hover:bg-[#0F766E]/10 dark:text-teal-300 dark:hover:bg-teal-500/15"
                   >
                     Live OPD Queue
                   </button>
-                  <div className="my-1 h-px bg-slate-800" />
+                  <div className="my-1 h-px bg-[#D8E2E9] dark:bg-slate-800" />
                   <button
                     type="button"
                     onClick={() => {
                       setAccountMenuOpen(false);
                       handleLogout();
                     }}
-                    className="block w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-400 hover:bg-rose-500/15"
+                    className="block w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15"
                   >
                     Logout
                   </button>
@@ -1137,29 +1129,29 @@ export const PatientDashboardPage: React.FC = () => {
         </header>
 
         {/* Active Workspace Viewport */}
-        <main className="mx-auto w-full max-w-[1360px] min-w-0 flex-1 p-4 pb-24 sm:p-6 lg:pb-24">
+        <main className="mx-auto w-full max-w-[1360px] min-w-0 flex-1 p-4 pb-24 sm:p-6 lg:pr-[92px] lg:pb-24">
           {activeTab === 'home' && (
             <div className="tab-enter space-y-6">
               {/* Greeting & Hero Mode Toggle */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                  <h1 className="text-2xl font-extrabold tracking-tight text-[#0F2438] sm:text-3xl dark:text-white">
                     Hello, {firstName}
                   </h1>
-                  <p className="text-sm text-slate-400">
+                  <p className="text-sm text-[#4E6478] dark:text-slate-400">
                     Your live queue position, AI symptom triage, and clinical records in one place.
                   </p>
                 </div>
                 {activeVisit && (
-                  <div className="inline-flex items-center gap-1 rounded-full border border-slate-700/70 bg-[#071124]/90 p-1 text-[11px] font-bold">
-                    <span className="px-2 text-slate-400">Hero:</span>
+                  <div className="inline-flex items-center gap-1 rounded-full border border-[#CBD8E1] bg-white p-1 text-[11px] font-bold dark:border-slate-700/70 dark:bg-[#0E1722]/90">
+                    <span className="px-2 text-[#4E6478] dark:text-slate-400">Hero:</span>
                     <button
                       type="button"
                       onClick={() => setHomeForceEmpty(false)}
                       className={`rounded-full border px-2.5 py-1 transition ${
                         !homeForceEmpty
-                          ? 'border-cyan-400/40 bg-cyan-500/20 text-cyan-200'
-                          : 'border-transparent text-slate-400 hover:text-white'
+                          ? 'border-[#0F766E]/35 bg-[#0F766E]/12 text-[#0F766E] dark:border-teal-400/40 dark:bg-teal-500/20 dark:text-teal-200'
+                          : 'border-transparent text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white'
                       }`}
                     >
                       Active Queue
@@ -1169,8 +1161,8 @@ export const PatientDashboardPage: React.FC = () => {
                       onClick={() => setHomeForceEmpty(true)}
                       className={`rounded-full border px-2.5 py-1 transition ${
                         homeForceEmpty
-                          ? 'border-cyan-400/40 bg-cyan-500/20 text-cyan-200'
-                          : 'border-transparent text-slate-400 hover:text-white'
+                          ? 'border-[#0F766E]/35 bg-[#0F766E]/12 text-[#0F766E] dark:border-teal-400/40 dark:bg-teal-500/20 dark:text-teal-200'
+                          : 'border-transparent text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white'
                       }`}
                     >
                       Empty
@@ -1179,15 +1171,15 @@ export const PatientDashboardPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Top Bento Grid: Holographic Queue Boarding Card (7 cols) + Live Clinical Telemetry (5 cols) */}
+              {/* Top Bento Grid: Clinical Queue Boarding Card (7 cols) + Live Clinical Telemetry (5 cols) */}
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 <div className="lg:col-span-7">
                   {heroVisit ? (
                     <div className="hero-queue flex h-full flex-col justify-between gap-5 rounded-3xl p-6">
                       <div className="flex items-start justify-between gap-4">
                         <div>
-                          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-[10.5px] font-extrabold tracking-widest text-emerald-300 uppercase">
-                            <span className="dot-live h-2 w-2 rounded-full bg-emerald-400" />
+                          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-600/25 bg-emerald-50 px-3 py-1 text-[10.5px] font-extrabold tracking-widest text-emerald-800 uppercase dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300">
+                            <span className="dot-live h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
                             <span>
                               LIVE QUEUE &bull;{' '}
                               {(activeQueueStatus?.status || heroVisit.status).replace('_', ' ')}
@@ -1197,17 +1189,17 @@ export const PatientDashboardPage: React.FC = () => {
                             <span className="font-mono text-4xl font-extrabold tracking-tight token-glow sm:text-5xl">
                               #{heroVisit.queue_token}
                             </span>
-                            <span className="rounded-full border border-cyan-400/30 bg-cyan-500/15 px-2.5 py-0.5 text-xs font-bold text-cyan-200">
+                            <span className="rounded-full border border-[#0F766E]/25 bg-[#0F766E]/10 px-2.5 py-0.5 text-xs font-bold text-[#0F766E] dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-200">
                               {aheadCount} ahead
                             </span>
                           </div>
-                          <p className="mt-2 text-sm font-bold text-white">
+                          <p className="mt-2 text-sm font-bold text-[#0F2438] dark:text-white">
                             {heroVisit.department} &bull;{' '}
                             {activeQueueStatus?.doctor_name ||
                               heroVisit.doctor_details?.name ||
                               'Assigned Doctor'}
                           </p>
-                          <p className="mt-0.5 text-xs text-slate-300">
+                          <p className="mt-0.5 text-xs text-[#4E6478] dark:text-slate-300">
                             {formatReadableDate(heroVisit.appointment_date)} at{' '}
                             {to12HourSlot(heroVisit.appointment_time)}
                           </p>
@@ -1221,7 +1213,7 @@ export const PatientDashboardPage: React.FC = () => {
                               cy="42"
                               r="36"
                               fill="none"
-                              stroke="rgba(148, 163, 184, 0.16)"
+                              stroke="rgba(15, 118, 110, 0.16)"
                               strokeWidth="6"
                             />
                             <circle
@@ -1229,7 +1221,7 @@ export const PatientDashboardPage: React.FC = () => {
                               cy="42"
                               r="36"
                               fill="none"
-                              stroke="#34d399"
+                              stroke="#0F766E"
                               strokeWidth="6"
                               strokeLinecap="round"
                               strokeDasharray={ringDash}
@@ -1237,10 +1229,10 @@ export const PatientDashboardPage: React.FC = () => {
                             />
                           </svg>
                           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                            <span className="text-lg leading-none font-extrabold text-white tabular-nums">
+                            <span className="text-lg leading-none font-extrabold text-[#0F2438] tabular-nums dark:text-white">
                               ~{estWaitMinutes}m
                             </span>
-                            <span className="mt-1 text-[9.5px] font-bold tracking-wider text-emerald-300 uppercase">
+                            <span className="mt-1 text-[9.5px] font-bold tracking-wider text-[#0F766E] uppercase dark:text-teal-300">
                               ML Wait
                             </span>
                           </div>
@@ -1248,8 +1240,8 @@ export const PatientDashboardPage: React.FC = () => {
                       </div>
 
                       {/* 4-Stage Journey Capsule */}
-                      <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-slate-800 bg-[#040a17]/75 p-2 text-center text-[10px] font-bold">
-                        <div className="rounded-xl bg-emerald-500/15 py-1.5 text-emerald-200">
+                      <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-[#D8E2E9] bg-[#EEF3F6] p-2 text-center text-[10px] font-bold dark:border-slate-800 dark:bg-[#0B131C]/75">
+                        <div className="rounded-xl bg-emerald-100 py-1.5 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200">
                           1. Booked
                         </div>
                         <div
@@ -1258,8 +1250,8 @@ export const PatientDashboardPage: React.FC = () => {
                             heroVisit.status === 'waiting' ||
                             heroVisit.status === 'calling' ||
                             heroVisit.status === 'in_consultation'
-                              ? 'bg-emerald-500/15 text-emerald-200'
-                              : 'border border-cyan-400/40 bg-cyan-500/20 text-cyan-100'
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200'
+                              : 'border border-[#0F766E]/30 bg-[#0F766E]/12 text-[#0F766E] dark:border-teal-400/40 dark:bg-teal-500/20 dark:text-teal-100'
                           }`}
                         >
                           2. Verified
@@ -1267,10 +1259,10 @@ export const PatientDashboardPage: React.FC = () => {
                         <div
                           className={`rounded-xl py-1.5 ${
                             heroVisit.status === 'calling' || heroVisit.status === 'in_consultation'
-                              ? 'bg-emerald-500/15 text-emerald-200'
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200'
                               : heroVisit.status === 'waiting' || heroVisit.status === 'checked_in'
-                                ? 'border border-cyan-400/40 bg-cyan-500/20 text-cyan-100'
-                                : 'text-slate-400'
+                                ? 'border border-[#0F766E]/30 bg-[#0F766E]/12 text-[#0F766E] dark:border-teal-400/40 dark:bg-teal-500/20 dark:text-teal-100'
+                                : 'text-[#647B8F] dark:text-slate-400'
                           }`}
                         >
                           3. Live Queue
@@ -1278,8 +1270,8 @@ export const PatientDashboardPage: React.FC = () => {
                         <div
                           className={`rounded-xl py-1.5 ${
                             heroVisit.status === 'in_consultation'
-                              ? 'border border-cyan-400/40 bg-cyan-500/20 text-cyan-100'
-                              : 'text-slate-500'
+                              ? 'border border-[#0F766E]/30 bg-[#0F766E]/12 text-[#0F766E] dark:border-teal-400/40 dark:bg-teal-500/20 dark:text-teal-100'
+                              : 'text-[#647B8F] dark:text-slate-500'
                           }`}
                         >
                           4. Consult
@@ -1290,14 +1282,14 @@ export const PatientDashboardPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setQrPassAppt(heroVisit)}
-                          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-5 py-2.5 text-xs font-extrabold text-slate-950 transition hover:brightness-110"
+                          className="cta-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold text-white transition"
                         >
                           Show QR Pass
                         </button>
                         <button
                           type="button"
                           onClick={() => setActiveTab('visits')}
-                          className="group inline-flex items-center gap-1.5 rounded-xl border border-slate-700/70 bg-slate-800/80 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-700/80"
+                          className="group inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8E1] bg-white px-4 py-2.5 text-xs font-bold text-[#0F2438] transition hover:bg-[#EEF3F6] dark:border-slate-700/70 dark:bg-slate-800/80 dark:text-white dark:hover:bg-slate-700/80"
                         >
                           <span>View Details</span>
                           <KineticRightArrow className="h-3.5 w-3.5" />
@@ -1307,13 +1299,13 @@ export const PatientDashboardPage: React.FC = () => {
                   ) : (
                     <div className="hero-empty flex h-full flex-col justify-between gap-6 rounded-3xl p-7">
                       <div className="max-w-md space-y-2.5">
-                        <span className="inline-flex rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 text-[10px] font-extrabold tracking-wider text-cyan-200 uppercase">
+                        <span className="inline-flex rounded-full border border-[#0F766E]/25 bg-[#0F766E]/10 px-3 py-1 text-[10px] font-extrabold tracking-wider text-[#0F766E] uppercase dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200">
                           NO ACTIVE TOKEN
                         </span>
-                        <h2 className="text-2xl font-extrabold text-white sm:text-3xl">
+                        <h2 className="text-2xl font-extrabold text-[#0F2438] sm:text-3xl dark:text-white">
                           Ready for your next visit
                         </h2>
-                        <p className="text-sm leading-relaxed text-slate-300">
+                        <p className="text-sm leading-relaxed text-[#4E6478] dark:text-slate-300">
                           Book a 30-minute specialist slot to get an instant digital QR token and
                           live ML wait countdown, or ask CareFlow AI for triage guidance.
                         </p>
@@ -1322,14 +1314,14 @@ export const PatientDashboardPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setActiveTab('book')}
-                          className="rounded-xl bg-cyan-500 px-5 py-2.5 text-xs font-extrabold text-slate-950 transition hover:bg-cyan-400"
+                          className="cta-primary rounded-xl px-5 py-2.5 text-xs font-extrabold text-white transition"
                         >
                           Book Appointment
                         </button>
                         <button
                           type="button"
                           onClick={() => setActiveTab('assistant')}
-                          className="rounded-xl border border-violet-400/40 bg-violet-500/20 px-5 py-2.5 text-xs font-bold text-violet-100 transition hover:bg-violet-500/30"
+                          className="rounded-xl border border-[#0F2942]/25 bg-white px-5 py-2.5 text-xs font-bold text-[#0F2942] transition hover:bg-[#EEF3F6] dark:border-teal-400/35 dark:bg-teal-500/12 dark:text-teal-100 dark:hover:bg-teal-500/22"
                         >
                           Ask CareFlow AI
                         </button>
@@ -1342,18 +1334,20 @@ export const PatientDashboardPage: React.FC = () => {
                 <div className="glass-card flex flex-col justify-between gap-4 rounded-3xl p-5 lg:col-span-5">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <div className="text-[10px] font-bold tracking-widest text-cyan-300 uppercase">
+                      <div className="text-[10px] font-bold tracking-widest text-[#0F766E] uppercase dark:text-teal-300">
                         CLINICAL TELEMETRY
                       </div>
                       <div className="mt-0.5 flex items-baseline gap-2">
-                        <span className="text-2xl font-extrabold text-emerald-300 tabular-nums">
+                        <span className="text-2xl font-extrabold text-emerald-700 tabular-nums dark:text-emerald-300">
                           {shownBpm}
                         </span>
-                        <span className="text-xs font-bold text-slate-400">BPM</span>
+                        <span className="text-xs font-bold text-[#4E6478] dark:text-slate-400">
+                          BPM
+                        </span>
                       </div>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-bold text-cyan-200 uppercase">
-                      <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0F766E]/25 bg-[#0F766E]/10 px-2.5 py-1 text-[10px] font-bold text-[#0F766E] uppercase dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-200">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#0F766E] dark:bg-teal-400" />
                       Synced
                     </span>
                   </div>
@@ -1361,26 +1355,38 @@ export const PatientDashboardPage: React.FC = () => {
                   <ClinicalTelemetryEcg />
 
                   <div className="grid grid-cols-3 gap-2.5">
-                    <div className="rounded-2xl border border-slate-800 bg-[#050c1d]/85 p-3">
-                      <div className="text-[10px] font-semibold text-slate-400">Blood Pressure</div>
-                      <div className="mt-1 text-sm font-extrabold text-white tabular-nums">
+                    <div className="rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-3 dark:border-slate-800 dark:bg-[#0D1621]/90">
+                      <div className="text-[10px] font-semibold text-[#4E6478] dark:text-slate-400">
+                        Blood Pressure
+                      </div>
+                      <div className="mt-1 text-sm font-extrabold text-[#0F2438] tabular-nums dark:text-white">
                         {displayBp}
                       </div>
-                      <div className="text-[10px] font-semibold text-emerald-300">Normal</div>
+                      <div className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        Normal
+                      </div>
                     </div>
-                    <div className="rounded-2xl border border-slate-800 bg-[#050c1d]/85 p-3">
-                      <div className="text-[10px] font-semibold text-slate-400">SpO&#8322;</div>
-                      <div className="mt-1 text-sm font-extrabold text-white tabular-nums">
+                    <div className="rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-3 dark:border-slate-800 dark:bg-[#0D1621]/90">
+                      <div className="text-[10px] font-semibold text-[#4E6478] dark:text-slate-400">
+                        SpO&#8322;
+                      </div>
+                      <div className="mt-1 text-sm font-extrabold text-[#0F2438] tabular-nums dark:text-white">
                         {displaySpo2}
                       </div>
-                      <div className="text-[10px] font-semibold text-cyan-300">Optimal</div>
+                      <div className="text-[10px] font-semibold text-[#0F766E] dark:text-teal-300">
+                        Optimal
+                      </div>
                     </div>
-                    <div className="rounded-2xl border border-slate-800 bg-[#050c1d]/85 p-3">
-                      <div className="text-[10px] font-semibold text-slate-400">Temp</div>
-                      <div className="mt-1 text-sm font-extrabold text-white tabular-nums">
+                    <div className="rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-3 dark:border-slate-800 dark:bg-[#0D1621]/90">
+                      <div className="text-[10px] font-semibold text-[#4E6478] dark:text-slate-400">
+                        Temp
+                      </div>
+                      <div className="mt-1 text-sm font-extrabold text-[#0F2438] tabular-nums dark:text-white">
                         {displayTemp}
                       </div>
-                      <div className="text-[10px] font-semibold text-emerald-300">Clear</div>
+                      <div className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        Clear
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1389,7 +1395,7 @@ export const PatientDashboardPage: React.FC = () => {
               {/* AI Care Promo Banner with Quick Chips */}
               <div className="ai-promo flex flex-col justify-between gap-4 rounded-3xl p-5 lg:flex-row lg:items-center">
                 <div className="space-y-2.5">
-                  <div className="text-sm font-extrabold text-white sm:text-base">
+                  <div className="text-sm font-extrabold text-[#0F2438] sm:text-base dark:text-white">
                     Not sure which doctor to choose? Ask CareFlow AI.
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -1398,7 +1404,7 @@ export const PatientDashboardPage: React.FC = () => {
                         key={prompt}
                         type="button"
                         onClick={() => handleQuickSymptomToAi(prompt)}
-                        className="rounded-full border border-slate-700/70 bg-[#050b18]/80 px-3 py-1 text-xs font-semibold text-slate-200 transition hover:border-cyan-400/60 hover:text-cyan-200"
+                        className="rounded-full border border-[#CBD8E1] bg-white px-3 py-1 text-xs font-semibold text-[#334E68] transition hover:border-[#0F766E]/55 hover:text-[#0F766E] dark:border-slate-700/70 dark:bg-[#0D1621]/80 dark:text-slate-200 dark:hover:border-teal-400/60 dark:hover:text-teal-200"
                       >
                         {prompt}
                       </button>
@@ -1408,8 +1414,7 @@ export const PatientDashboardPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('assistant')}
-                  className="group inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-violet-300/30 px-5 py-2.5 text-xs font-extrabold text-white transition hover:brightness-110 lg:self-center"
-                  style={{ background: 'linear-gradient(135deg, #a855f7, #3b82f6)' }}
+                  className="cta-primary group inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl px-5 py-2.5 text-xs font-extrabold text-white transition lg:self-center"
                 >
                   <span>Ask AI Studio</span>
                   <KineticRightArrow className="h-3.5 w-3.5" />
@@ -1424,12 +1429,14 @@ export const PatientDashboardPage: React.FC = () => {
                   className="group glass-card glass-hover flex items-center justify-between rounded-2xl p-5 text-left"
                 >
                   <div>
-                    <div className="text-sm font-extrabold text-white">Book Visit</div>
-                    <div className="mt-0.5 text-xs text-slate-400">
+                    <div className="text-sm font-extrabold text-[#0F2438] dark:text-white">
+                      Book Visit
+                    </div>
+                    <div className="mt-0.5 text-xs text-[#4E6478] dark:text-slate-400">
                       Schedule from 16 daily 30-min slots
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-xl border border-blue-400/30 bg-blue-500/15 px-3 py-1.5 text-xs font-bold text-blue-300">
+                  <span className="inline-flex items-center gap-1 rounded-xl border border-[#0F2942]/20 bg-[#0F2942]/8 px-3 py-1.5 text-xs font-bold text-[#0F2942] dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-300">
                     <span>Book</span>
                     <KineticDiagArrow className="h-3.5 w-3.5" />
                   </span>
@@ -1441,12 +1448,14 @@ export const PatientDashboardPage: React.FC = () => {
                   className="group glass-card glass-hover flex items-center justify-between rounded-2xl p-5 text-left"
                 >
                   <div>
-                    <div className="text-sm font-extrabold text-white">My Queue</div>
-                    <div className="mt-0.5 text-xs text-slate-400">
+                    <div className="text-sm font-extrabold text-[#0F2438] dark:text-white">
+                      My Queue
+                    </div>
+                    <div className="mt-0.5 text-xs text-[#4E6478] dark:text-slate-400">
                       Active token &amp; {appointments.length} total visits
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300">
+                  <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-600/25 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300">
                     <span>View</span>
                     <KineticDiagArrow className="h-3.5 w-3.5" />
                   </span>
@@ -1461,12 +1470,14 @@ export const PatientDashboardPage: React.FC = () => {
                   className="group glass-card glass-hover flex items-center justify-between rounded-2xl p-5 text-left"
                 >
                   <div>
-                    <div className="text-sm font-extrabold text-white">Find Doctors</div>
-                    <div className="mt-0.5 text-xs text-slate-400">
+                    <div className="text-sm font-extrabold text-[#0F2438] dark:text-white">
+                      Find Doctors
+                    </div>
+                    <div className="mt-0.5 text-xs text-[#4E6478] dark:text-slate-400">
                       Browse all 15 hospital departments
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-xl border border-violet-400/30 bg-violet-500/15 px-3 py-1.5 text-xs font-bold text-violet-300">
+                  <span className="inline-flex items-center gap-1 rounded-xl border border-[#0F766E]/25 bg-[#0F766E]/10 px-3 py-1.5 text-xs font-bold text-[#0F766E] dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-300">
                     <span>Browse</span>
                     <KineticDiagArrow className="h-3.5 w-3.5" />
                   </span>
@@ -1478,12 +1489,14 @@ export const PatientDashboardPage: React.FC = () => {
                   className="group glass-card glass-hover flex items-center justify-between rounded-2xl p-5 text-left"
                 >
                   <div>
-                    <div className="text-sm font-extrabold text-white">Wait Times</div>
-                    <div className="mt-0.5 text-xs text-slate-400">
+                    <div className="text-sm font-extrabold text-[#0F2438] dark:text-white">
+                      Wait Times
+                    </div>
+                    <div className="mt-0.5 text-xs text-[#4E6478] dark:text-slate-400">
                       Live public OPD display board
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-xl border border-cyan-400/30 bg-cyan-500/15 px-3 py-1.5 text-xs font-bold text-cyan-300">
+                  <span className="inline-flex items-center gap-1 rounded-xl border border-amber-600/25 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-300">
                     <span>Live</span>
                     <KineticDiagArrow className="h-3.5 w-3.5" />
                   </span>
@@ -1494,13 +1507,13 @@ export const PatientDashboardPage: React.FC = () => {
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 <div className="glass-card space-y-3 rounded-3xl p-5 lg:col-span-7">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-extrabold text-white">
+                    <h3 className="text-sm font-extrabold text-[#0F2438] dark:text-white">
                       Live Department Wait Pulse
                     </h3>
                     <button
                       type="button"
                       onClick={() => setQueueBoardOpen(true)}
-                      className="text-xs font-bold text-cyan-300 hover:underline"
+                      className="text-xs font-bold text-[#0F766E] hover:underline dark:text-teal-300"
                     >
                       Full Board
                     </button>
@@ -1523,19 +1536,19 @@ export const PatientDashboardPage: React.FC = () => {
                           className="group w-full text-left"
                         >
                           <div className="mb-1 flex items-center justify-between text-xs">
-                            <span className="font-bold text-slate-200 transition group-hover:text-cyan-200">
+                            <span className="font-bold text-[#0F2438] transition group-hover:text-[#0F766E] dark:text-slate-200 dark:group-hover:text-teal-200">
                               {dept.name}{' '}
-                              <span className="font-normal text-slate-500">
+                              <span className="font-normal text-[#647B8F] dark:text-slate-500">
                                 &bull; {dept.doctor}
                               </span>
                             </span>
-                            <span className="font-mono font-bold text-cyan-300 tabular-nums">
+                            <span className="font-mono font-bold text-[#0F766E] tabular-nums dark:text-teal-300">
                               ~{dept.wait}m
                             </span>
                           </div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800/90">
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E2EAF0] dark:bg-slate-800/90">
                             <div
-                              className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-indigo-500"
+                              className="h-full rounded-full bg-[#0F766E] dark:bg-[#0D9488]"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -1545,15 +1558,15 @@ export const PatientDashboardPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex flex-col justify-between gap-4 rounded-3xl border border-rose-500/35 bg-rose-950/25 p-5 lg:col-span-5">
+                <div className="flex flex-col justify-between gap-4 rounded-3xl border border-rose-200 bg-rose-50/75 p-5 lg:col-span-5 dark:border-rose-500/35 dark:bg-rose-950/25">
                   <div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/35 bg-rose-500/20 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-rose-200 uppercase">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-rose-800 uppercase dark:border-rose-400/35 dark:bg-rose-500/20 dark:text-rose-200">
                       24/7 Emergency Desk
                     </span>
-                    <h3 className="mt-2 text-base font-extrabold text-white">
+                    <h3 className="mt-2 text-base font-extrabold text-rose-950 dark:text-white">
                       Experiencing urgent symptoms?
                     </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-rose-100/80">
+                    <p className="mt-1 text-xs leading-relaxed text-rose-900/80 dark:text-rose-100/80">
                       Chest pain, breathing difficulty, or sudden dizziness require immediate
                       medical dispatch.
                     </p>
@@ -1561,7 +1574,7 @@ export const PatientDashboardPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setEmergencyOpen(true)}
-                    className="w-full rounded-xl bg-rose-600 py-3 text-xs font-extrabold text-white transition hover:bg-rose-500"
+                    className="w-full rounded-xl bg-rose-600 py-3 text-xs font-extrabold text-white transition hover:bg-rose-700"
                   >
                     Emergency Assistance (Call 108 / 112)
                   </button>
@@ -1653,7 +1666,7 @@ export const PatientDashboardPage: React.FC = () => {
 
       {/* Mobile Bottom 6-Tab Navigation (<1024px) */}
       <nav
-        className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-slate-800/90 bg-[#050b19]/95 px-1 py-1.5 backdrop-blur-xl lg:hidden"
+        className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-[#D8E2E9] bg-white/95 px-1 py-1.5 backdrop-blur-xl lg:hidden dark:border-slate-800/90 dark:bg-[#0B131C]/95"
         aria-label="Mobile Patient Navigation"
       >
         {navItems.map((item) => {
@@ -1666,14 +1679,14 @@ export const PatientDashboardPage: React.FC = () => {
               onClick={() => setActiveTab(item.key)}
               className={`relative flex min-w-[52px] flex-col items-center gap-0.5 rounded-xl border px-2 py-1.5 text-[10px] font-bold transition-all duration-200 ${
                 active
-                  ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-200 shadow-[0_0_16px_-6px_rgba(34,211,238,0.5)]'
-                  : 'border-transparent text-slate-400 hover:text-white'
+                  ? 'border-[#0F766E]/30 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/40 dark:bg-teal-500/15 dark:text-teal-200'
+                  : 'border-transparent text-[#4E6478] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white'
               }`}
             >
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-[7px] h-[2.5px] w-6 rounded-full bg-cyan-300 shadow-[0_0_10px_#22d3ee]"
+                  className="absolute -top-[7px] h-[2.5px] w-6 rounded-full bg-[#0F766E] dark:bg-teal-300"
                 />
               )}
               <Icon className={`h-4 w-4 transition-transform duration-200 ${active ? 'scale-110' : ''}`} />
@@ -1683,14 +1696,13 @@ export const PatientDashboardPage: React.FC = () => {
         })}
       </nav>
 
-      {/* Circular 60x60px Floating AI Care Orb */}
+      {/* Circular 56x56px Floating AI Care Orb */}
       {!floatingAiOpen && activeTab !== 'assistant' && (
         <button
           type="button"
           onClick={() => setFloatingAiOpen(true)}
           aria-label="Open Floating CareFlow AI"
-          className="fixed bottom-20 right-4 z-40 flex h-[60px] w-[60px] flex-col items-center justify-center rounded-full border border-violet-300/40 text-white shadow-2xl transition hover:scale-105 lg:bottom-6 lg:right-6"
-          style={{ background: 'linear-gradient(135deg, #6366f1, #3b82f6, #06b6d4)' }}
+          className="fixed bottom-20 right-4 z-40 flex h-14 w-14 flex-col items-center justify-center rounded-full border border-white/25 bg-[#0F766E] text-white shadow-xl transition hover:scale-105 hover:bg-[#115E59] lg:bottom-5 lg:right-4 dark:bg-[#0D9488] dark:hover:bg-[#0F766E]"
         >
           <span className="dot-live absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-emerald-400" />
           <Bot className="h-5 w-5" />
@@ -1698,10 +1710,10 @@ export const PatientDashboardPage: React.FC = () => {
         </button>
       )}
 
-      {/* Dark Notifications Modal */}
+      {/* Clinical Notifications Modal */}
       {notifOpen && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
           onClick={(e) => {
             if (e.target === e.currentTarget) setNotifOpen(false);
           }}
@@ -1712,20 +1724,22 @@ export const PatientDashboardPage: React.FC = () => {
           <div className="glass-modal modal-pop w-full max-w-[440px] rounded-3xl p-6">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-cyan-400" />
-                <h3 className="text-base font-extrabold text-white">Notifications</h3>
+                <span className="h-2 w-2 rounded-full bg-[#0F766E] dark:bg-teal-400" />
+                <h3 className="text-base font-extrabold text-[#0F2438] dark:text-white">
+                  Notifications
+                </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setNotifOpen(false)}
                 aria-label="Close notifications"
-                className="text-slate-400 transition hover:text-white"
+                className="text-[#4E6478] transition hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             {notifications.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-400">
+              <div className="py-8 text-center text-xs text-[#4E6478] dark:text-slate-400">
                 No new notifications.
               </div>
             ) : (
@@ -1733,10 +1747,14 @@ export const PatientDashboardPage: React.FC = () => {
                 {notifications.slice(0, 8).map((n) => (
                   <div
                     key={n.id}
-                    className="rounded-2xl border border-slate-800 bg-[#050b18]/85 p-3.5"
+                    className="rounded-2xl border border-[#D8E2E9] bg-[#EEF3F6] p-3.5 dark:border-slate-800 dark:bg-[#0D1621]/90"
                   >
-                    <div className="text-xs font-extrabold text-white">{n.title}</div>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-400">{n.message}</p>
+                    <div className="text-xs font-extrabold text-[#0F2438] dark:text-white">
+                      {n.title}
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-[#4E6478] dark:text-slate-400">
+                      {n.message}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -1744,7 +1762,7 @@ export const PatientDashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setNotifOpen(false)}
-              className="mt-4 w-full rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-xs font-bold text-white"
+              className="mt-4 w-full rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] py-2.5 text-xs font-bold text-[#0F2438] transition hover:bg-[#E2EAF0] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             >
               Close
             </button>

@@ -29,6 +29,7 @@ import {
   ObsidianStaffSidebar,
 } from '../../components/common/ObsidianPortalPrimitives';
 import { ObsidianSelect } from '../../components/common/ObsidianInputs';
+import { ThemeToggleButton } from '../../components/common/ThemeToggleButton';
 
 const NURSE_TABS = [
   { id: 0, label: 'Dashboard', icon: LayoutDashboard },
@@ -150,7 +151,7 @@ export const NurseDashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="careflow-staff-root careflow-obsidian-shell relative flex min-h-screen w-full overflow-x-clip text-slate-100">
+    <div className="careflow-staff-root careflow-obsidian-shell relative flex min-h-screen w-full overflow-x-clip text-[#0F2438] dark:text-slate-100">
       <ObsidianAmbientBg idPrefix="nur" />
 
       <ObsidianStaffSidebar
@@ -187,19 +188,21 @@ export const NurseDashboardPage: React.FC = () => {
                 else setSidebarOpen(true);
               }}
               aria-label="Toggle navigation menu"
-              className="rounded-xl border border-slate-700/80 bg-[#050c1d]/80 p-2 text-slate-200 transition hover:border-teal-400/50 hover:text-white"
+              className="rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] p-2 text-[#334E68] transition hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-200 dark:hover:border-teal-400/50 dark:hover:text-white"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <h1 className="truncate text-sm font-extrabold text-white sm:text-base">
+            <h1 className="truncate text-sm font-extrabold text-[#0F2438] sm:text-base dark:text-white">
               Nurse Triage &amp; Vitals Care Center
             </h1>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <ThemeToggleButton compact />
+
             <button
               type="button"
               onClick={loadNurseData}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700/80 bg-[#050c1d]/80 text-slate-300 transition hover:border-teal-400/45 hover:text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#CBD8E1] bg-[#EEF3F6] text-[#334E68] transition hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/80 dark:bg-[#0D1621]/80 dark:text-slate-300 dark:hover:border-teal-400/45 dark:hover:text-white"
               title="Refresh"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -210,7 +213,7 @@ export const NurseDashboardPage: React.FC = () => {
                 logoutStaff();
                 navigate('/staff/login');
               }}
-              className="inline-flex h-9 items-center gap-1 rounded-xl border border-rose-500/35 bg-rose-500/15 px-3 text-xs font-bold text-rose-300 transition hover:bg-rose-500/25 lg:hidden"
+              className="inline-flex h-9 items-center gap-1 rounded-xl border border-rose-300 bg-rose-50 px-3 text-xs font-bold text-rose-700 transition hover:bg-rose-100 lg:hidden dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
             >
               <LogOut className="h-3.5 w-3.5" /> Sign Out
             </button>
@@ -218,7 +221,7 @@ export const NurseDashboardPage: React.FC = () => {
         </header>
 
         {/* Mobile Tab Pills */}
-        <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-b border-slate-800/80 bg-[#050b19]/85 px-4 py-2 backdrop-blur-md lg:hidden">
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-b border-[#D8E2E9] bg-white/90 px-4 py-2 backdrop-blur-md lg:hidden dark:border-slate-800/80 dark:bg-[#0B131C]/85">
           {NURSE_TABS.map((t) => (
             <button
               key={t.id}
@@ -226,8 +229,8 @@ export const NurseDashboardPage: React.FC = () => {
               onClick={() => setTab(t.id)}
               className={`shrink-0 rounded-full border px-3 py-1 text-xs font-bold transition ${
                 tab === t.id
-                  ? 'border-teal-400/50 bg-teal-500/20 text-teal-200'
-                  : 'border-slate-800 bg-[#050c1d]/80 text-slate-400'
+                  ? 'border-[#0F766E] bg-[#0F766E] text-white dark:border-teal-400/50 dark:bg-teal-500/20 dark:text-teal-200'
+                  : 'border-[#CBD8E1] bg-[#EEF3F6] text-[#4E6478] dark:border-slate-800 dark:bg-[#0D1621]/80 dark:text-slate-400'
               }`}
             >
               {t.label}
@@ -241,23 +244,23 @@ export const NurseDashboardPage: React.FC = () => {
               <div className="space-y-5">
                 <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
                   <div className="glass-card rounded-3xl p-4 sm:p-5">
-                    <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                    <p className="text-[11px] font-bold tracking-wider text-[#4E6478] uppercase dark:text-slate-400">
                       Active Queue
                     </p>
-                    <p className="mt-1 font-mono text-2xl font-extrabold text-teal-300">
+                    <p className="mt-1 font-mono text-2xl font-extrabold text-[#0F766E] dark:text-teal-300">
                       {metrics.total}
                     </p>
                   </div>
                   <div className="glass-card rounded-3xl p-4 sm:p-5">
-                    <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                    <p className="text-[11px] font-bold tracking-wider text-[#4E6478] uppercase dark:text-slate-400">
                       Pending Triage
                     </p>
-                    <p className="mt-1 font-mono text-2xl font-extrabold text-amber-300">
+                    <p className="mt-1 font-mono text-2xl font-extrabold text-amber-700 dark:text-amber-300">
                       {metrics.pendingTriage}
                     </p>
                   </div>
                   <div className="glass-card rounded-3xl p-4 sm:p-5">
-                    <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                    <p className="text-[11px] font-bold tracking-wider text-[#4E6478] uppercase dark:text-slate-400">
                       Vitals Recorded
                     </p>
                     <p className="token-glow mt-1 font-mono text-2xl font-extrabold">
@@ -265,10 +268,10 @@ export const NurseDashboardPage: React.FC = () => {
                     </p>
                   </div>
                   <div className="glass-card rounded-3xl p-4 sm:p-5">
-                    <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                    <p className="text-[11px] font-bold tracking-wider text-[#4E6478] uppercase dark:text-slate-400">
                       Critical / High
                     </p>
-                    <p className="mt-1 font-mono text-2xl font-extrabold text-rose-300">
+                    <p className="mt-1 font-mono text-2xl font-extrabold text-rose-700 dark:text-rose-300">
                       {metrics.critical}
                     </p>
                   </div>
@@ -276,38 +279,40 @@ export const NurseDashboardPage: React.FC = () => {
 
                 <div className="glass-card rounded-3xl p-5">
                   <div className="mb-3.5 flex items-center justify-between">
-                    <h2 className="text-sm font-extrabold text-white">
+                    <h2 className="text-sm font-extrabold text-[#0F2438] dark:text-white">
                       Patients Awaiting Pre-Consult Triage
                     </h2>
                     <button
                       type="button"
                       onClick={() => setTab(2)}
-                      className="group inline-flex items-center gap-1 text-xs font-bold text-teal-300 hover:underline"
+                      className="group inline-flex items-center gap-1 text-xs font-bold text-[#0F766E] hover:underline dark:text-teal-300"
                     >
                       <span>Open Vitals Capture</span>
                       <KineticDiagArrow className="h-3.5 w-3.5" />
                     </button>
                   </div>
                   {queue.length === 0 ? (
-                    <p className="py-8 text-center text-xs text-slate-400">
+                    <p className="py-8 text-center text-xs text-[#4E6478] dark:text-slate-400">
                       No active appointments in queue today.
                     </p>
                   ) : (
-                    <div className="divide-y divide-slate-800/80">
+                    <div className="divide-y divide-[#D8E2E9] dark:divide-slate-800/80">
                       {queue.slice(0, 8).map((a) => (
                         <div
                           key={a.id}
                           className="flex flex-wrap items-center justify-between gap-2.5 py-3"
                         >
                           <div>
-                            <div className="text-xs font-extrabold text-white">
-                              <span className="font-mono text-teal-300">#{a.queue_token}</span> &bull;{' '}
-                              {a.patient_name}{' '}
-                              <span className="ml-1.5 rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-200">
+                            <div className="text-xs font-extrabold text-[#0F2438] dark:text-white">
+                              <span className="font-mono text-[#0F766E] dark:text-teal-300">
+                                #{a.queue_token}
+                              </span>{' '}
+                              &bull; {a.patient_name}{' '}
+                              <span className="ml-1.5 rounded-full border border-[#CBD8E1] bg-[#EEF3F6] px-2 py-0.5 text-[10px] font-semibold text-[#334E68] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                                 {a.priority}
                               </span>
                             </div>
-                            <div className="mt-0.5 text-[11px] text-slate-400">
+                            <div className="mt-0.5 text-[11px] text-[#4E6478] dark:text-slate-400">
                               {a.doctor_details?.name || 'Assigned Doctor'} &bull; {a.department}{' '}
                               &bull; {to12HourSlot(a.appointment_time)}
                               {a.vital_bp ? ` • BP ${a.vital_bp}` : ' • Vitals not recorded'}
@@ -316,7 +321,7 @@ export const NurseDashboardPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleOpenPrepare(a)}
-                            className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-teal-400 to-cyan-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 transition hover:brightness-110"
+                            className="cta-primary inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold text-white transition"
                           >
                             <ClipboardCheck className="h-3.5 w-3.5" /> Prepare / Vitals
                           </button>
@@ -330,21 +335,24 @@ export const NurseDashboardPage: React.FC = () => {
 
             {tab === 1 && (
               <div className="glass-card rounded-3xl p-5">
-                <h2 className="mb-4 text-base font-extrabold text-white">
+                <h2 className="mb-4 text-base font-extrabold text-[#0F2438] dark:text-white">
                   All Today&apos;s OPD Patients
                 </h2>
                 <div className="space-y-2.5">
                   {queue.map((a) => (
                     <div
                       key={a.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#050c1d]/80 p-3.5"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-3.5 dark:border-slate-800 dark:bg-[#0D1621]/80"
                     >
                       <div>
-                        <div className="text-xs font-extrabold text-white">
-                          <span className="font-mono text-teal-300">#{a.queue_token}</span> &bull;{' '}
-                          {a.patient_name} ({a.patient_age ?? '—'}y / {a.patient_gender || 'N/A'})
+                        <div className="text-xs font-extrabold text-[#0F2438] dark:text-white">
+                          <span className="font-mono text-[#0F766E] dark:text-teal-300">
+                            #{a.queue_token}
+                          </span>{' '}
+                          &bull; {a.patient_name} ({a.patient_age ?? '—'}y /{' '}
+                          {a.patient_gender || 'N/A'})
                         </div>
-                        <div className="mt-0.5 text-[11px] text-slate-400">
+                        <div className="mt-0.5 text-[11px] text-[#4E6478] dark:text-slate-400">
                           {a.department} &bull; {a.doctor_details?.name || 'Doctor'} &bull;{' '}
                           {a.reason || 'Routine consultation'}
                         </div>
@@ -353,8 +361,8 @@ export const NurseDashboardPage: React.FC = () => {
                         <span
                           className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
                             a.vital_bp
-                              ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
-                              : 'border-amber-400/35 bg-amber-500/15 text-amber-200'
+                              ? 'border-emerald-600/25 bg-emerald-50 text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300'
+                              : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200'
                           }`}
                         >
                           {a.vital_bp ? `Vitals OK (${a.vital_bp})` : 'Needs Vitals'}
@@ -362,7 +370,7 @@ export const NurseDashboardPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenPrepare(a)}
-                          className="rounded-lg bg-gradient-to-r from-teal-400 to-cyan-400 px-3 py-1.5 text-xs font-extrabold text-slate-950"
+                          className="cta-primary rounded-lg px-3 py-1.5 text-xs font-extrabold text-white"
                         >
                           Record Vitals
                         </button>
@@ -380,17 +388,17 @@ export const NurseDashboardPage: React.FC = () => {
                   className="glass-card space-y-4 rounded-3xl p-5 lg:col-span-2"
                 >
                   <div>
-                    <h2 className="text-base font-extrabold text-white">
+                    <h2 className="text-base font-extrabold text-[#0F2438] dark:text-white">
                       Record Patient Vitals &amp; AI Triage Check
                     </h2>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-[#4E6478] dark:text-slate-400">
                       Abnormal readings (e.g., low SpO₂, hypertensive crisis, high fever)
                       automatically flag alerts and can escalate priority.
                     </p>
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                    <label className="text-[11px] font-bold tracking-wider text-[#4E6478] uppercase dark:text-slate-400">
                       Select Queue Patient
                     </label>
                     <ObsidianSelect
@@ -416,7 +424,7 @@ export const NurseDashboardPage: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     <div>
-                      <label className="text-[11px] font-bold text-slate-400">
+                      <label className="text-[11px] font-bold text-[#4E6478] dark:text-slate-400">
                         Blood Pressure (mmHg)
                       </label>
                       <input
@@ -427,7 +435,9 @@ export const NurseDashboardPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-400">Pulse (bpm)</label>
+                      <label className="text-[11px] font-bold text-[#4E6478] dark:text-slate-400">
+                        Pulse (bpm)
+                      </label>
                       <input
                         value={pulse}
                         onChange={(e) => setPulse(e.target.value)}
@@ -436,7 +446,9 @@ export const NurseDashboardPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-400">Temp (°F)</label>
+                      <label className="text-[11px] font-bold text-[#4E6478] dark:text-slate-400">
+                        Temp (°F)
+                      </label>
                       <input
                         value={temp}
                         onChange={(e) => setTemp(e.target.value)}
@@ -445,7 +457,9 @@ export const NurseDashboardPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-400">SpO₂ (%)</label>
+                      <label className="text-[11px] font-bold text-[#4E6478] dark:text-slate-400">
+                        SpO₂ (%)
+                      </label>
                       <input
                         value={spo2}
                         onChange={(e) => setSpo2(e.target.value)}
@@ -454,7 +468,9 @@ export const NurseDashboardPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-400">Weight (kg)</label>
+                      <label className="text-[11px] font-bold text-[#4E6478] dark:text-slate-400">
+                        Weight (kg)
+                      </label>
                       <input
                         value={weight}
                         onChange={(e) => setWeight(e.target.value)}
@@ -463,7 +479,9 @@ export const NurseDashboardPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-400">Height (cm)</label>
+                      <label className="text-[11px] font-bold text-[#4E6478] dark:text-slate-400">
+                        Height (cm)
+                      </label>
                       <input
                         value={height}
                         onChange={(e) => setHeight(e.target.value)}
@@ -473,12 +491,12 @@ export const NurseDashboardPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <label className="flex items-center gap-2 text-xs font-bold text-slate-200">
+                  <label className="flex items-center gap-2 text-xs font-bold text-[#334E68] dark:text-slate-200">
                     <input
                       type="checkbox"
                       checked={autoEscalate}
                       onChange={(e) => setAutoEscalate(e.target.checked)}
-                      className="h-4 w-4 accent-teal-400"
+                      className="h-4 w-4 accent-[#0F766E] dark:accent-teal-400"
                     />
                     Auto-escalate appointment priority if critical vitals are detected
                   </label>
@@ -486,7 +504,7 @@ export const NurseDashboardPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={savingVitals || !activeAppt}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-400 to-cyan-400 px-5 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg transition hover:brightness-110 disabled:opacity-60"
+                    className="cta-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold text-white transition disabled:opacity-60"
                   >
                     <Activity className="h-4 w-4" />
                     {savingVitals ? 'Recording & Analyzing…' : 'Save Vitals & Run Triage Check'}
@@ -495,9 +513,11 @@ export const NurseDashboardPage: React.FC = () => {
 
                 <div className="space-y-4">
                   <div className="glass-card rounded-3xl p-5">
-                    <h3 className="text-sm font-extrabold text-white">Live Triage Evaluation</h3>
+                    <h3 className="text-sm font-extrabold text-[#0F2438] dark:text-white">
+                      Live Triage Evaluation
+                    </h3>
                     {!lastVitalsResult ? (
-                      <p className="mt-2 text-xs text-slate-400">
+                      <p className="mt-2 text-xs text-[#4E6478] dark:text-slate-400">
                         Submit vitals to view clinical threshold flags and automated queue
                         escalation.
                       </p>
@@ -506,8 +526,8 @@ export const NurseDashboardPage: React.FC = () => {
                         <div
                           className={`flex items-center gap-2 rounded-xl border p-3 font-bold ${
                             lastVitalsResult.triage_analysis.has_critical
-                              ? 'border-rose-400/35 bg-rose-500/15 text-rose-200'
-                              : 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
+                              ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200'
+                              : 'border-emerald-600/25 bg-emerald-50 text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200'
                           }`}
                         >
                           {lastVitalsResult.triage_analysis.has_critical ? (
@@ -519,7 +539,7 @@ export const NurseDashboardPage: React.FC = () => {
                           {lastVitalsResult.triage_analysis.recommended_priority}
                         </div>
                         {lastVitalsResult.priority_escalated && (
-                          <div className="flex items-center gap-2 rounded-xl border border-amber-400/35 bg-amber-500/15 p-3 font-bold text-amber-200">
+                          <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 font-bold text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200">
                             <AlertTriangle className="h-4 w-4 shrink-0" />
                             Escalated from {lastVitalsResult.previous_priority} to{' '}
                             {lastVitalsResult.appointment.priority}
@@ -528,7 +548,7 @@ export const NurseDashboardPage: React.FC = () => {
                         {(lastVitalsResult.triage_analysis.alerts || []).map((al, i) => (
                           <div
                             key={i}
-                            className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3 py-2 text-rose-200"
+                            className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-rose-800 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200"
                           >
                             {al}
                           </div>
@@ -542,26 +562,28 @@ export const NurseDashboardPage: React.FC = () => {
 
             {tab === 3 && (
               <div className="glass-card rounded-3xl p-5">
-                <h2 className="mb-3.5 text-base font-extrabold text-white">
+                <h2 className="mb-3.5 text-base font-extrabold text-[#0F2438] dark:text-white">
                   Doctor Roster &amp; Shift Duty Status
                 </h2>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
                   {doctorAvail.map((doc) => (
                     <div
                       key={doc.id}
-                      className="flex items-center justify-between rounded-2xl border border-slate-800 bg-[#050c1d]/80 p-3.5"
+                      className="flex items-center justify-between rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-3.5 dark:border-slate-800 dark:bg-[#0D1621]/80"
                     >
                       <div>
-                        <div className="text-xs font-extrabold text-white">{doc.name}</div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-xs font-extrabold text-[#0F2438] dark:text-white">
+                          {doc.name}
+                        </div>
+                        <div className="text-[11px] text-[#4E6478] dark:text-slate-400">
                           {doc.department_name} &bull; {doc.role}
                         </div>
                       </div>
                       <span
                         className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
                           doc.is_available
-                            ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
-                            : 'border-rose-400/35 bg-rose-500/15 text-rose-300'
+                            ? 'border-emerald-600/25 bg-emerald-50 text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300'
+                            : 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-300'
                         }`}
                       >
                         {doc.is_available ? 'On Duty' : 'Unavailable'}

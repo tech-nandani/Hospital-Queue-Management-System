@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-route
 import { CareFlowCrossLogo, KineticRightArrow } from './utils/patientVisuals';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { RoleSelectionPage } from './pages/auth/RoleSelectionPage';
 import { PatientLoginPage } from './pages/auth/PatientLoginPage';
 import { PatientRegisterPage } from './pages/auth/PatientRegisterPage';
@@ -24,20 +25,20 @@ const SplashScreen: React.FC = () => {
   }, [navigate]);
 
   return (
-    <div className="careflow-obsidian-shell relative flex min-h-screen flex-col items-center justify-center overflow-hidden p-6 text-white">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-cyan-500/15 blur-[120px]"
-      />
-      <div className="glass-card relative flex h-24 w-24 items-center justify-center rounded-3xl shadow-2xl">
+    <div className="careflow-obsidian-shell relative flex min-h-screen flex-col items-center justify-center overflow-hidden p-6">
+      <div className="glass-card relative flex h-24 w-24 items-center justify-center rounded-3xl">
         <CareFlowCrossLogo uid="splash" className="h-12 w-12" />
       </div>
-      <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-white">CareFlow</h1>
-      <p className="mt-1 text-sm text-cyan-200/80">Smart Hospital Queue &amp; Outpatient Portal</p>
+      <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-[#0F2438] dark:text-slate-50">
+        CareFlow
+      </h1>
+      <p className="mt-1 text-sm font-medium text-[#0F766E] dark:text-teal-300">
+        Hospital Queue Management &amp; Outpatient Portal
+      </p>
       <button
         type="button"
         onClick={() => navigate('/', { replace: true })}
-        className="group mt-6 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 px-6 py-2.5 text-xs font-extrabold text-slate-950 shadow-[0_12px_28px_-8px_rgba(34,211,238,0.55)] transition hover:brightness-110"
+        className="group mt-6 inline-flex items-center gap-2 rounded-full bg-[#0F766E] px-6 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#115E59] dark:bg-[#0D9488] dark:hover:bg-[#14B8A6]"
       >
         <span>Enter CareFlow</span>
         <KineticRightArrow className="h-4 w-4" />
@@ -65,13 +66,15 @@ export const AppRoutes: React.FC = () => (
 );
 
 export const App: React.FC = () => (
-  <ToastProvider>
-    <AuthProvider>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
-    </AuthProvider>
-  </ToastProvider>
+  <ThemeProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </AuthProvider>
+    </ToastProvider>
+  </ThemeProvider>
 );
 
 export default App;

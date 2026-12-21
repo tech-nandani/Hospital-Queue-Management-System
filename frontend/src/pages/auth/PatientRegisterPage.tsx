@@ -324,21 +324,21 @@ export const PatientRegisterPage: React.FC = () => {
       pills.push({
         label: gender,
         className:
-          'px-2 py-0.5 rounded-full bg-cyan-400/12 border border-cyan-400/30 text-[10.5px] font-semibold text-cyan-200',
+          'px-2 py-0.5 rounded-full bg-[#0F766E]/10 border border-[#0F766E]/25 text-[10.5px] font-semibold text-[#0F766E] dark:bg-teal-500/15 dark:border-teal-400/30 dark:text-teal-200',
       });
     }
     if (selectedDob) {
       pills.push({
         label: `${calculateAge(selectedDob, today)} yrs`,
         className:
-          'px-2 py-0.5 rounded-full bg-emerald-400/12 border border-emerald-400/30 text-[10.5px] font-semibold text-emerald-200',
+          'px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10.5px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-400/30 dark:text-emerald-200',
       });
     }
     if (mobile.length >= 4) {
       pills.push({
         label: `${countryCode} ${mobile}`,
         className:
-          'px-2 py-0.5 rounded-full bg-indigo-400/12 border border-indigo-400/30 text-[10.5px] font-semibold text-indigo-200 tabular-nums',
+          'px-2 py-0.5 rounded-full bg-[#0F2942]/10 border border-[#0F2942]/20 text-[10.5px] font-semibold text-[#0F2942] tabular-nums dark:bg-sky-500/15 dark:border-sky-400/30 dark:text-sky-200',
       });
     }
     return pills;
@@ -405,7 +405,7 @@ export const PatientRegisterPage: React.FC = () => {
         rightHeadline={
           <>
             Your digital pass,{' '}
-            <span className="bg-gradient-to-r from-cyan-300 via-sky-300 to-violet-400 bg-clip-text text-transparent">
+            <span className="text-[#0F766E] dark:text-teal-300">
               ready in seconds.
             </span>
           </>
@@ -413,22 +413,22 @@ export const PatientRegisterPage: React.FC = () => {
         rightSubtitle="Instant OPD queue tracking, AI triage routing, and unified e-prescriptions — synchronized seamlessly with hospital reception."
         defaultStepIndex={2}
         perkChips={[
-          { label: 'Instant QR Token', dotClassName: 'bg-cyan-400' },
-          { label: 'Real-Time Wait ML', dotClassName: 'bg-violet-400' },
-          { label: 'Digital e-Rx Vault', dotClassName: 'bg-emerald-400' },
+          { label: 'Instant QR Token', dotClassName: 'bg-[#0F766E] dark:bg-teal-400' },
+          { label: 'Real-Time Wait ML', dotClassName: 'bg-[#0F2942] dark:bg-sky-400' },
+          { label: 'Digital e-Rx Vault', dotClassName: 'bg-emerald-500' },
         ]}
         card1={{
           eyebrow: 'NEW PATIENT PASS',
-          eyebrowClassName: 'text-cyan-300',
-          rightIcon: <CheckCircle2 className="w-[18px] h-[18px] text-emerald-400" />,
+          eyebrowClassName: 'text-[#0F766E] dark:text-teal-300',
+          rightIcon: <CheckCircle2 className="h-[18px] w-[18px] text-emerald-600 dark:text-emerald-400" />,
           heading: (
-            <span className="bg-gradient-to-r from-white via-cyan-100 to-cyan-300 bg-clip-text text-transparent">
+            <span className="text-[#0F2438] dark:text-white">
               #PT-NEW
             </span>
           ),
           headingBumpKey: passBumpKey,
           subline: (
-            <span className={fullName.trim() ? 'text-white font-semibold' : 'text-slate-400'}>
+            <span className={fullName.trim() ? 'font-semibold text-[#0F2438] dark:text-white' : 'text-[#5A7288] dark:text-slate-400'}>
               {fullName.trim() || 'Awaiting registration details'}
             </span>
           ),
@@ -437,60 +437,53 @@ export const PatientRegisterPage: React.FC = () => {
         }}
         card2={{
           eyebrow: 'OPD ASSIGNMENT',
-          eyebrowClassName: 'text-sky-300',
-          rightIcon: <Stethoscope className="w-[18px] h-[18px] text-cyan-300" />,
+          eyebrowClassName: 'text-[#0F2942] dark:text-sky-300',
+          rightIcon: <Stethoscope className="h-[18px] w-[18px] text-[#0F766E] dark:text-teal-300" />,
           title: 'Dr. Vikram Sen',
           featureLine: (
             <>
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
               <span>AI Symptom Triage &amp; Live Slots</span>
             </>
           ),
           footer: (
             <>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Available Today &bull; Counter 02
             </>
           ),
         }}
       >
         <div className="auth-card w-full max-w-[520px] p-5 sm:p-7">
-          {/* Clipped decorative sheen background layer (keeps popovers unclipped!) */}
-          <div className="absolute inset-0 rounded-[24px] overflow-hidden pointer-events-none" aria-hidden="true">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300/80 to-indigo-400/60" />
-            <div className="absolute -top-24 -right-24 w-56 h-56 rounded-full bg-cyan-400/[0.06] blur-3xl" />
-            <div className="absolute -bottom-24 -left-24 w-56 h-56 rounded-full bg-indigo-500/[0.07] blur-3xl" />
-          </div>
-
           <div className="relative z-10">
             {/* Top Bar */}
-            <div className="flex items-center justify-between gap-3 mb-5">
+            <div className="mb-5 flex items-center justify-between gap-3">
               <Link
                 to="/patient/login"
-                className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-slate-700/70 hover:border-cyan-400/40 text-xs font-medium text-slate-300 hover:text-white transition"
+                className="group inline-flex items-center gap-1.5 rounded-full border border-[#D8E2E9] bg-[#EEF3F6] px-3 py-1.5 text-xs font-medium text-[#334E68] transition hover:border-[#0F766E]/45 hover:text-[#0F2438] dark:border-slate-700/70 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-teal-400/40 dark:hover:text-white"
               >
-                <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
+                <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
                 <span>Login</span>
               </Link>
 
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-sm font-extrabold tracking-tight text-white">CareFlow</span>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-gradient-to-r from-cyan-500/15 to-blue-500/20 text-cyan-300 border border-cyan-400/30 text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap shadow-[0_0_16px_rgba(34,211,238,0.18)]">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="text-sm font-extrabold tracking-tight text-[#0F2438] dark:text-white">CareFlow</span>
+                <span className="inline-flex items-center rounded-full border border-[#0F766E]/25 bg-[#0F766E]/10 px-2.5 py-0.5 text-[10px] font-bold tracking-[0.12em] whitespace-nowrap text-[#0F766E] uppercase dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-300">
                   PATIENT PORTAL
                 </span>
               </div>
             </div>
 
             {/* Title Row */}
-            <div className="flex items-start gap-3.5 mb-5">
-              <div className="w-12 h-12 rounded-2xl shrink-0 flex items-center justify-center bg-gradient-to-br from-cyan-400/20 via-sky-500/15 to-indigo-500/25 border border-cyan-400/30 text-cyan-300 shadow-[0_0_24px_rgba(34,211,238,0.22)]">
-                <Building2 className="w-6 h-6" />
+            <div className="mb-5 flex items-start gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#0F766E]/25 bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-300">
+                <Building2 className="h-6 w-6" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-[22px] sm:text-[24px] font-bold tracking-tight text-white leading-tight">
+                <h1 className="text-[22px] leading-tight font-bold tracking-tight text-[#0F2438] sm:text-[24px] dark:text-white">
                   Create Patient Account
                 </h1>
-                <p className="text-[13px] text-slate-400 mt-0.5 leading-snug">
+                <p className="mt-0.5 text-[13px] leading-snug text-[#5A7288] dark:text-slate-400">
                   Digital OPD queue, AI Care &amp; medical records
                 </p>
               </div>
@@ -499,19 +492,19 @@ export const PatientRegisterPage: React.FC = () => {
             {/* Collapsible Error Alert */}
             <div className={`collapsible-wrap mb-4 ${errorMessage ? '' : 'is-collapsed'}`} role="alert" aria-live="polite">
               <div className="collapsible-inner">
-                <div className="rounded-xl px-3.5 py-2.5 bg-rose-500/10 border border-rose-500/35 flex items-start gap-2.5 text-rose-200">
-                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                  <div className="flex-1 min-w-0 text-xs leading-relaxed">
-                    <p className="font-semibold text-rose-100">{errorTitle}</p>
-                    <p className="text-rose-200/90 mt-0.5 break-words">{errorMessage}</p>
+                <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-rose-800 dark:border-rose-500/35 dark:bg-rose-500/10 dark:text-rose-200">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                  <div className="min-w-0 flex-1 text-xs leading-relaxed">
+                    <p className="font-semibold text-rose-900 dark:text-rose-100">{errorTitle}</p>
+                    <p className="mt-0.5 break-words opacity-90">{errorMessage}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setErrorMessage('')}
                     aria-label="Dismiss error"
-                    className="w-6 h-6 rounded-md shrink-0 flex items-center justify-center text-rose-300/80 hover:text-white hover:bg-rose-400/20 transition"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-rose-700/80 transition hover:bg-rose-200/60 dark:text-rose-300/80 dark:hover:bg-rose-400/20 dark:hover:text-white"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
@@ -521,11 +514,11 @@ export const PatientRegisterPage: React.FC = () => {
             <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
               {/* Full Name */}
               <div>
-                <label htmlFor="patientFullName" className="block text-xs font-medium text-slate-200 mb-1.5">
-                  Full Name <span className="text-cyan-400">*</span>
+                <label htmlFor="patientFullName" className="mb-1.5 block text-xs font-medium text-[#334E68] dark:text-slate-200">
+                  Full Name <span className="text-[#0F766E] dark:text-teal-400">*</span>
                 </label>
                 <div className={`input-shell flex items-center gap-2.5 px-3 ${invalidFields.fullName ? 'is-invalid' : ''}`}>
-                  <User className="w-4 h-4 text-slate-500 shrink-0" />
+                  <User className="h-4 w-4 shrink-0 text-[#5A7288] dark:text-slate-500" />
                   <input
                     id="patientFullName"
                     type="text"
@@ -538,29 +531,29 @@ export const PatientRegisterPage: React.FC = () => {
                       if (errorMessage) setErrorMessage('');
                       setPassBumpKey((k) => k + 1);
                     }}
-                    className="flex-1 min-w-0 bg-transparent border-0 text-[13.5px] text-slate-100 placeholder-slate-500 focus:outline-none"
+                    className="min-w-0 flex-1 border-0 bg-transparent text-[13.5px] text-[#0F2438] placeholder-[#5A7288] focus:outline-none dark:text-slate-100 dark:placeholder-slate-500"
                   />
                   {fullName.length > 0 && (
                     <button
                       type="button"
                       onClick={() => setFullName('')}
                       aria-label="Clear full name"
-                      className="flex w-6 h-6 rounded-md items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0"
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#5A7288] transition hover:bg-slate-200/70 hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
               </div>
 
               {/* Email & Mobile Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="patientEmail" className="block text-xs font-medium text-slate-200 mb-1.5">
-                    Email Address <span className="text-cyan-400">*</span>
+                  <label htmlFor="patientEmail" className="mb-1.5 block text-xs font-medium text-[#334E68] dark:text-slate-200">
+                    Email Address <span className="text-[#0F766E] dark:text-teal-400">*</span>
                   </label>
                   <div className={`input-shell flex items-center gap-2 px-3 ${invalidFields.email ? 'is-invalid' : ''}`}>
-                    <Mail className="w-4 h-4 text-slate-500 shrink-0" />
+                    <Mail className="h-4 w-4 shrink-0 text-[#5A7288] dark:text-slate-500" />
                     <input
                       id="patientEmail"
                       type="email"
@@ -572,16 +565,16 @@ export const PatientRegisterPage: React.FC = () => {
                         clearInvalid('email');
                         if (errorMessage) setErrorMessage('');
                       }}
-                      className="flex-1 min-w-0 bg-transparent border-0 text-[13.5px] text-slate-100 placeholder-slate-500 focus:outline-none"
+                      className="min-w-0 flex-1 border-0 bg-transparent text-[13.5px] text-[#0F2438] placeholder-[#5A7288] focus:outline-none dark:text-slate-100 dark:placeholder-slate-500"
                     />
                     {email.length > 0 && (
                       <button
                         type="button"
                         onClick={() => setEmail('')}
                         aria-label="Clear email address"
-                        className="flex w-5 h-5 rounded-md items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0"
+                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[#5A7288] transition hover:bg-slate-200/70 hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                       >
-                        <X className="w-3 h-3" />
+                        <X className="h-3 w-3" />
                       </button>
                     )}
                   </div>
@@ -602,10 +595,10 @@ export const PatientRegisterPage: React.FC = () => {
               </div>
 
               {/* Gender & Date of Birth Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 {/* Custom Gender Combobox */}
                 <div className="relative" ref={genderWrapRef}>
-                  <span id="genderLabel" className="block text-xs font-medium text-slate-200 mb-1.5">
+                  <span id="genderLabel" className="mb-1.5 block text-xs font-medium text-[#334E68] dark:text-slate-200">
                     Gender
                   </span>
                   <div
@@ -621,14 +614,14 @@ export const PatientRegisterPage: React.FC = () => {
                         setOpenMenu('gender');
                       }
                     }}
-                    className={`input-shell flex items-center gap-2 px-3 cursor-pointer select-none focus:outline-none ${
+                    className={`input-shell flex cursor-pointer items-center gap-2 px-3 select-none focus:outline-none ${
                       openMenu === 'gender' ? 'is-open' : ''
                     }`}
                   >
-                    <Users className="w-4 h-4 text-slate-500 shrink-0" />
+                    <Users className="h-4 w-4 shrink-0 text-[#5A7288] dark:text-slate-500" />
                     <span
-                      className={`flex-1 min-w-0 truncate text-[13.5px] ${
-                        gender ? 'text-slate-100 font-medium' : 'text-slate-500'
+                      className={`min-w-0 flex-1 truncate text-[13.5px] ${
+                        gender ? 'font-medium text-[#0F2438] dark:text-slate-100' : 'text-[#5A7288] dark:text-slate-500'
                       }`}
                     >
                       {gender || 'Select (Optional)'}
@@ -642,14 +635,14 @@ export const PatientRegisterPage: React.FC = () => {
                           setPassBumpKey((k) => k + 1);
                         }}
                         aria-label="Clear selected gender"
-                        className="flex w-5 h-5 rounded-md items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0"
+                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[#5A7288] transition hover:bg-slate-200/70 hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                       >
-                        <X className="w-3 h-3" />
+                        <X className="h-3 w-3" />
                       </button>
                     )}
                     <ChevronDown
-                      className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${
-                        openMenu === 'gender' ? 'rotate-180 text-cyan-300' : ''
+                      className={`h-4 w-4 shrink-0 text-[#5A7288] transition-transform duration-200 dark:text-slate-400 ${
+                        openMenu === 'gender' ? 'rotate-180 text-[#0F766E] dark:text-teal-300' : ''
                       }`}
                     />
                   </div>
@@ -658,12 +651,12 @@ export const PatientRegisterPage: React.FC = () => {
                   <div
                     role="listbox"
                     aria-label="Select gender"
-                    className={`glass-popover absolute left-0 right-0 sm:min-w-[232px] top-[calc(100%+6px)] p-1.5 z-50 ${
+                    className={`glass-popover absolute top-[calc(100%+6px)] right-0 left-0 z-50 p-1.5 sm:min-w-[232px] ${
                       openMenu === 'gender' ? 'is-open' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between px-2.5 py-1.5">
-                      <span className="text-[10px] font-bold tracking-[0.14em] uppercase text-slate-400">
+                      <span className="text-[10px] font-bold tracking-[0.14em] text-[#5A7288] uppercase dark:text-slate-400">
                         SELECT GENDER
                       </span>
                       {gender && (
@@ -673,7 +666,7 @@ export const PatientRegisterPage: React.FC = () => {
                             setGender('');
                             setOpenMenu(null);
                           }}
-                          className="text-[11px] font-semibold text-cyan-300 hover:text-cyan-200 transition"
+                          className="text-[11px] font-semibold text-[#0F766E] transition hover:underline dark:text-teal-300"
                         >
                           Clear
                         </button>
@@ -693,14 +686,14 @@ export const PatientRegisterPage: React.FC = () => {
                               setOpenMenu(null);
                               setPassBumpKey((k) => k + 1);
                             }}
-                            className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-left transition ${
+                            className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition ${
                               active
-                                ? 'bg-cyan-400/15 border border-cyan-400/35 text-white'
-                                : 'border border-transparent text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                                ? 'border border-[#0F766E]/35 bg-[#0F766E]/10 font-bold text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200'
+                                : 'border border-transparent text-[#334E68] hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white'
                             }`}
                           >
                             <span>{opt}</span>
-                            {active && <Check className="w-3.5 h-3.5 text-cyan-300" />}
+                            {active && <Check className="h-3.5 w-3.5 text-[#0F766E] dark:text-teal-300" />}
                           </button>
                         );
                       })}
@@ -710,7 +703,7 @@ export const PatientRegisterPage: React.FC = () => {
 
                 {/* Custom Date of Birth Calendar Picker */}
                 <div className="relative" ref={dobWrapRef}>
-                  <label htmlFor="dobTextInput" className="block text-xs font-medium text-slate-200 mb-1.5">
+                  <label htmlFor="dobTextInput" className="mb-1.5 block text-xs font-medium text-[#334E68] dark:text-slate-200">
                     Date of Birth
                   </label>
                   <div
@@ -725,9 +718,9 @@ export const PatientRegisterPage: React.FC = () => {
                         setOpenMenu((m) => (m === 'dob' ? null : 'dob'));
                       }}
                       aria-label="Toggle date of birth calendar"
-                      className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-cyan-300 hover:bg-white/[0.06] transition shrink-0"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#5A7288] transition hover:bg-[#0F766E]/10 hover:text-[#0F766E] dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-teal-300"
                     >
-                      <Calendar className="w-4 h-4" />
+                      <Calendar className="h-4 w-4" />
                     </button>
                     <input
                       id="dobTextInput"
@@ -749,7 +742,7 @@ export const PatientRegisterPage: React.FC = () => {
                           setOpenMenu('dob');
                         }
                       }}
-                      className="flex-1 min-w-0 bg-transparent border-0 text-[13px] tabular-nums text-slate-100 placeholder-slate-500 focus:outline-none"
+                      className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-[#0F2438] tabular-nums placeholder-[#5A7288] focus:outline-none dark:text-slate-100 dark:placeholder-slate-500"
                     />
                     {dobText.length > 0 && (
                       <button
@@ -761,9 +754,9 @@ export const PatientRegisterPage: React.FC = () => {
                           setPassBumpKey((k) => k + 1);
                         }}
                         aria-label="Clear date of birth"
-                        className="flex w-5 h-5 rounded-md items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0"
+                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[#5A7288] transition hover:bg-slate-200/70 hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                       >
-                        <X className="w-3 h-3" />
+                        <X className="h-3 w-3" />
                       </button>
                     )}
                     <button
@@ -773,26 +766,26 @@ export const PatientRegisterPage: React.FC = () => {
                         setOpenMenu((m) => (m === 'dob' ? null : 'dob'));
                       }}
                       aria-label="Open calendar"
-                      className="w-6 h-6 rounded-md flex items-center justify-center text-slate-400 hover:text-cyan-300 transition shrink-0"
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#5A7288] transition hover:text-[#0F766E] dark:text-slate-400 dark:hover:text-teal-300"
                     >
                       <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                          openMenu === 'dob' ? 'rotate-180 text-cyan-300' : ''
+                        className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                          openMenu === 'dob' ? 'rotate-180 text-[#0F766E] dark:text-teal-300' : ''
                         }`}
                       />
                     </button>
                   </div>
 
-                  {/* Floating Dark-Glass Calendar Popover */}
+                  {/* Floating Clinical Calendar Popover */}
                   <div
                     role="dialog"
                     aria-label="Choose date of birth"
-                    className={`glass-popover cal-popover-pos absolute top-[calc(100%+6px)] w-[min(296px,calc(100vw-2rem))] p-3.5 z-50 ${
+                    className={`glass-popover cal-popover-pos absolute top-[calc(100%+6px)] z-50 w-[min(296px,calc(100vw-2rem))] p-3.5 ${
                       openMenu === 'dob' ? 'is-open' : ''
                     }`}
                   >
                     {/* Header Controls */}
-                    <div className="flex items-center justify-between gap-1.5 mb-3">
+                    <div className="mb-3 flex items-center justify-between gap-1.5">
                       <button
                         type="button"
                         onClick={() => navigateCalendar(-1)}
@@ -802,35 +795,35 @@ export const PatientRegisterPage: React.FC = () => {
                             : calYear <= 1920
                         }
                         aria-label="Previous"
-                        className="w-8 h-8 rounded-xl bg-white/[0.04] hover:bg-white/[0.10] border border-slate-700/60 text-slate-300 hover:text-white flex items-center justify-center transition disabled:opacity-30 disabled:pointer-events-none"
+                        className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#D8E2E9] bg-[#EEF3F6] text-[#334E68] transition hover:bg-[#E1EAF0] hover:text-[#0F2438] disabled:pointer-events-none disabled:opacity-30 dark:border-slate-700/60 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.10] dark:hover:text-white"
                       >
-                        <ChevronLeft className="w-4 h-4" />
+                        <ChevronLeft className="h-4 w-4" />
                       </button>
 
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => setCalView((v) => (v === 'months' ? 'days' : 'months'))}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-bold text-white transition ${
+                          className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${
                             calView === 'months'
-                              ? 'border-cyan-400 bg-cyan-400/15'
-                              : 'border-slate-700/70 bg-white/[0.05] hover:border-cyan-400/40 hover:bg-cyan-400/15'
+                              ? 'border-[#0F766E] bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400 dark:bg-teal-400/15 dark:text-teal-200'
+                              : 'border-[#D8E2E9] bg-[#EEF3F6] text-[#0F2438] hover:border-[#0F766E]/40 dark:border-slate-700/70 dark:bg-white/[0.05] dark:text-white dark:hover:border-teal-400/40'
                           }`}
                         >
                           <span>{MONTH_SHORT[calMonth]}</span>
-                          <span className="text-[10px] text-cyan-300">&#9662;</span>
+                          <span className="text-[10px] text-[#0F766E] dark:text-teal-300">&#9662;</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setCalView((v) => (v === 'years' ? 'days' : 'years'))}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-bold text-white tabular-nums transition ${
+                          className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold tabular-nums transition ${
                             calView === 'years'
-                              ? 'border-cyan-400 bg-cyan-400/15'
-                              : 'border-slate-700/70 bg-white/[0.05] hover:border-cyan-400/40 hover:bg-cyan-400/15'
+                              ? 'border-[#0F766E] bg-[#0F766E]/10 text-[#0F766E] dark:border-teal-400 dark:bg-teal-400/15 dark:text-teal-200'
+                              : 'border-[#D8E2E9] bg-[#EEF3F6] text-[#0F2438] hover:border-[#0F766E]/40 dark:border-slate-700/70 dark:bg-white/[0.05] dark:text-white dark:hover:border-teal-400/40'
                           }`}
                         >
                           <span>{calYear}</span>
-                          <span className="text-[10px] text-cyan-300">&#9662;</span>
+                          <span className="text-[10px] text-[#0F766E] dark:text-teal-300">&#9662;</span>
                         </button>
                       </div>
 
@@ -844,16 +837,16 @@ export const PatientRegisterPage: React.FC = () => {
                             : calYear >= today.getFullYear()
                         }
                         aria-label="Next"
-                        className="w-8 h-8 rounded-xl bg-white/[0.04] hover:bg-white/[0.10] border border-slate-700/60 text-slate-300 hover:text-white flex items-center justify-center transition disabled:opacity-25 disabled:pointer-events-none"
+                        className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#D8E2E9] bg-[#EEF3F6] text-[#334E68] transition hover:bg-[#E1EAF0] hover:text-[#0F2438] disabled:pointer-events-none disabled:opacity-25 dark:border-slate-700/60 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.10] dark:hover:text-white"
                       >
-                        <ChevronRight className="w-4 h-4" />
+                        <ChevronRight className="h-4 w-4" />
                       </button>
                     </div>
 
                     {/* Days Grid */}
                     {calView === 'days' && (
                       <div>
-                        <div className="grid grid-cols-7 gap-1 mb-1.5 text-center text-[10.5px] font-bold text-slate-400 uppercase">
+                        <div className="mb-1.5 grid grid-cols-7 gap-1 text-center text-[10.5px] font-bold text-[#5A7288] uppercase dark:text-slate-400">
                           <span>Su</span>
                           <span>Mo</span>
                           <span>Tu</span>
@@ -882,14 +875,14 @@ export const PatientRegisterPage: React.FC = () => {
                                 onClick={() => pickDob(y, m, d, false)}
                                 className={`h-8 rounded-lg text-xs font-medium tabular-nums transition ${
                                   isSelected
-                                    ? 'bg-gradient-to-br from-cyan-400 to-indigo-500 text-white font-bold shadow-[0_0_14px_rgba(34,211,238,0.45)]'
+                                    ? 'bg-[#0F766E] font-bold text-white shadow-xs dark:bg-[#0D9488]'
                                     : disabled
-                                      ? 'text-slate-600/45 cursor-not-allowed'
+                                      ? 'cursor-not-allowed text-slate-300 dark:text-slate-600/45'
                                       : isTodayCell
-                                        ? 'border border-cyan-400/50 text-cyan-200 hover:bg-cyan-400/15'
+                                        ? 'border border-[#0F766E]/50 text-[#0F766E] hover:bg-[#0F766E]/10 dark:border-teal-400/50 dark:text-teal-200 dark:hover:bg-teal-400/15'
                                         : outside
-                                          ? 'text-slate-600 hover:bg-white/[0.04] hover:text-slate-300'
-                                          : 'text-slate-200 hover:bg-white/[0.08] hover:text-white'
+                                          ? 'text-slate-400 hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-600 dark:hover:bg-white/[0.04] dark:hover:text-slate-300'
+                                          : 'text-[#0F2438] hover:bg-[#EEF3F6] dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white'
                                 }`}
                               >
                                 {d}
@@ -917,10 +910,10 @@ export const PatientRegisterPage: React.FC = () => {
                               }}
                               className={`h-9 rounded-xl text-xs font-semibold transition ${
                                 active
-                                  ? 'bg-gradient-to-r from-cyan-500 to-indigo-500 text-white'
+                                  ? 'bg-[#0F766E] text-white dark:bg-[#0D9488]'
                                   : disabled
-                                    ? 'text-slate-600/45 cursor-not-allowed'
-                                    : 'bg-white/[0.03] border border-slate-700/50 text-slate-200 hover:bg-white/[0.08]'
+                                    ? 'cursor-not-allowed text-slate-300 dark:text-slate-600/45'
+                                    : 'border border-[#D8E2E9] bg-[#EEF3F6] text-[#0F2438] hover:bg-[#E1EAF0] dark:border-slate-700/50 dark:bg-white/[0.03] dark:text-slate-200 dark:hover:bg-white/[0.08]'
                               }`}
                             >
                               {name}
@@ -932,7 +925,7 @@ export const PatientRegisterPage: React.FC = () => {
 
                     {/* Years Grid */}
                     {calView === 'years' && (
-                      <div className="grid grid-cols-4 gap-1.5 max-h-[212px] overflow-y-auto pr-1 py-0.5">
+                      <div className="grid max-h-[212px] grid-cols-4 gap-1.5 overflow-y-auto py-0.5 pr-1">
                         {yearsRange.map((y) => {
                           const active = y === calYear;
                           return (
@@ -948,8 +941,8 @@ export const PatientRegisterPage: React.FC = () => {
                               }}
                               className={`h-8 rounded-xl text-xs font-semibold tabular-nums transition ${
                                 active
-                                  ? 'bg-gradient-to-r from-cyan-500 to-indigo-500 text-white'
-                                  : 'bg-white/[0.03] border border-slate-700/50 text-slate-300 hover:bg-white/[0.08] hover:text-white'
+                                  ? 'bg-[#0F766E] text-white dark:bg-[#0D9488]'
+                                  : 'border border-[#D8E2E9] bg-[#EEF3F6] text-[#334E68] hover:bg-[#E1EAF0] dark:border-slate-700/50 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white'
                               }`}
                             >
                               {y}
@@ -960,13 +953,13 @@ export const PatientRegisterPage: React.FC = () => {
                     )}
 
                     {/* Calendar Footer */}
-                    <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#D8E2E9] pt-2.5 dark:border-slate-800/80">
                       {selectedDob ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-[11px] text-emerald-300 font-semibold">
+                        <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/12 dark:text-emerald-300">
                           {calculateAge(selectedDob, today)} yrs old
                         </span>
                       ) : (
-                        <span className="text-[11px] font-medium text-slate-400">Select birth date</span>
+                        <span className="text-[11px] font-medium text-[#5A7288] dark:text-slate-400">Select birth date</span>
                       )}
                       <div className="flex items-center gap-1.5">
                         <button
@@ -976,14 +969,14 @@ export const PatientRegisterPage: React.FC = () => {
                             setDobText('');
                             clearInvalid('dob');
                           }}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white hover:bg-white/[0.06] transition"
+                          className="rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[#5A7288] transition hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
                         >
                           Clear
                         </button>
                         <button
                           type="button"
                           onClick={() => setOpenMenu(null)}
-                          className="px-3 py-1 rounded-lg bg-gradient-to-r from-cyan-500 to-indigo-500 hover:brightness-110 text-[11px] font-bold text-white shadow-[0_0_14px_rgba(34,211,238,0.35)] transition"
+                          className="rounded-lg bg-[#0F766E] px-3 py-1 text-[11px] font-bold text-white transition hover:bg-[#115E59] dark:bg-[#0D9488] dark:hover:bg-[#14B8A6]"
                         >
                           Done
                         </button>
@@ -1020,26 +1013,26 @@ export const PatientRegisterPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading || googleLoading}
-                className="cta-primary group w-full h-12 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 mt-2 focus:outline-none focus:ring-2 focus:ring-cyan-400/50 disabled:opacity-75 disabled:cursor-not-allowed"
+                className="cta-primary group mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white focus:ring-2 focus:ring-[#0F766E]/45 focus:outline-none disabled:cursor-not-allowed disabled:opacity-75"
               >
                 {loading && (
                   <span
-                    className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin"
+                    className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
                     aria-hidden="true"
                   />
                 )}
                 <span>{loading ? 'Creating Account...' : 'Create Account'}</span>
                 {!loading && (
-                  <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 )}
               </button>
             </form>
 
             {/* Divider */}
-            <div className="flex items-center gap-3 my-4" aria-hidden="true">
-              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-slate-700/70 to-slate-700/70" />
-              <span className="text-[10.5px] font-bold tracking-[0.16em] text-slate-400 uppercase">OR</span>
-              <div className="flex-1 h-px bg-gradient-to-l from-transparent via-slate-700/70 to-slate-700/70" />
+            <div className="my-4 flex items-center gap-3" aria-hidden="true">
+              <div className="h-px flex-1 bg-[#D8E2E9] dark:bg-slate-700/70" />
+              <span className="text-[10.5px] font-bold tracking-[0.16em] text-[#5A7288] uppercase dark:text-slate-400">OR</span>
+              <div className="h-px flex-1 bg-[#D8E2E9] dark:bg-slate-700/70" />
             </div>
 
             {/* Secondary Google CTA */}
@@ -1051,18 +1044,18 @@ export const PatientRegisterPage: React.FC = () => {
             />
 
             {/* Footer */}
-            <p className="mt-4 text-center text-xs text-slate-400">
+            <p className="mt-4 text-center text-xs text-[#5A7288] dark:text-slate-400">
               Already have an account?
               <Link
                 to="/patient/login"
-                className="text-cyan-300 hover:text-cyan-200 font-semibold hover:underline underline-offset-4 ml-1 transition"
+                className="ml-1 font-semibold text-[#0F766E] underline-offset-4 transition hover:underline dark:text-teal-300"
               >
                 Sign in
               </Link>
             </p>
 
-            <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <div className="mt-3 flex items-center justify-center gap-1.5 border-t border-[#D8E2E9] pt-3 text-[11px] text-[#5A7288] dark:border-slate-800/80 dark:text-slate-400">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
               <span>Protected patient registration &bull; 256-Bit Encrypted</span>
             </div>
           </div>
@@ -1082,56 +1075,56 @@ export const PatientRegisterPage: React.FC = () => {
       {/* Registration Success Confirmation Modal (#PT-2048) */}
       {successData && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm dark:bg-black/75"
           role="dialog"
           aria-modal="true"
           aria-labelledby="patientRegSuccessTitle"
         >
-          <div className="modal-pop w-full max-w-[432px] rounded-3xl p-6 bg-[#091328]/96 border border-emerald-400/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.09),0_28px_68px_-16px_rgba(0,0,0,0.90)]">
+          <div className="glass-modal modal-pop w-full max-w-[432px] rounded-3xl p-6">
             <div className="text-center">
-              <div className="w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 shadow-[0_0_26px_rgba(52,211,153,0.3)]">
-                <Check className="w-7 h-7" />
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-300">
+                <Check className="h-7 w-7" />
               </div>
-              <h2 id="patientRegSuccessTitle" className="text-xl font-bold text-white tracking-tight">
+              <h2 id="patientRegSuccessTitle" className="text-xl font-bold tracking-tight text-[#0F2438] dark:text-white">
                 Welcome to CareFlow!
               </h2>
-              <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+              <p className="mt-1.5 text-xs leading-relaxed text-[#5A7288] dark:text-slate-400">
                 Your patient account has been registered and your digital outpatient pass is ready.
               </p>
             </div>
 
-            <div className="mt-5 rounded-2xl p-4 bg-[#050c1d]/90 border border-cyan-400/24 space-y-2.5">
-              <div className="flex items-center justify-between pb-2.5 border-b border-slate-800/80">
+            <div className="mt-5 space-y-2.5 rounded-2xl border border-[#D8E2E9] bg-[#EEF3F6] p-4 dark:border-teal-400/24 dark:bg-[#0D1621]">
+              <div className="flex items-center justify-between border-b border-[#D8E2E9] pb-2.5 dark:border-slate-800/80">
                 <div>
-                  <div className="text-[10px] font-bold tracking-[0.14em] text-cyan-300 uppercase">
+                  <div className="text-[10px] font-bold tracking-[0.14em] text-[#0F766E] uppercase dark:text-teal-300">
                     DIGITAL PATIENT PASS
                   </div>
-                  <div className="text-lg font-extrabold text-white font-mono tracking-tight">
+                  <div className="font-mono text-lg font-extrabold tracking-tight text-[#0F2438] dark:text-white">
                     #PT-2048
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/12 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold uppercase">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800 uppercase dark:border-emerald-400/35 dark:bg-emerald-500/12 dark:text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                   Verified
                 </span>
               </div>
               <dl className="space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-slate-400">Patient</dt>
-                  <dd className="text-white font-semibold truncate">{successData.name}</dd>
+                  <dt className="text-[#5A7288] dark:text-slate-400">Patient</dt>
+                  <dd className="truncate font-semibold text-[#0F2438] dark:text-white">{successData.name}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-slate-400">Email</dt>
-                  <dd className="text-cyan-200 font-medium truncate">{successData.email}</dd>
+                  <dt className="text-[#5A7288] dark:text-slate-400">Email</dt>
+                  <dd className="truncate font-medium text-[#0F766E] dark:text-teal-200">{successData.email}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-slate-400">Mobile</dt>
-                  <dd className="text-slate-200 tabular-nums">{successData.mobile}</dd>
+                  <dt className="text-[#5A7288] dark:text-slate-400">Mobile</dt>
+                  <dd className="text-[#334E68] tabular-nums dark:text-slate-200">{successData.mobile}</dd>
                 </div>
                 {(successData.gender || successData.dobDisplay) && (
                   <div className="flex items-center justify-between gap-3">
-                    <dt className="text-slate-400">Profile</dt>
-                    <dd className="text-slate-300">
+                    <dt className="text-[#5A7288] dark:text-slate-400">Profile</dt>
+                    <dd className="text-[#334E68] dark:text-slate-300">
                       {[successData.gender, successData.dobDisplay].filter(Boolean).join(' • ')}
                     </dd>
                   </div>
@@ -1148,15 +1141,15 @@ export const PatientRegisterPage: React.FC = () => {
                     state: { email: successData.email },
                   })
                 }
-                className="cta-primary group w-full h-11 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-1.5"
+                className="cta-primary group flex h-11 w-full items-center justify-center gap-1.5 rounded-xl text-sm font-semibold text-white"
               >
                 <span>Continue to Patient Sign In</span>
-                <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </button>
               <button
                 type="button"
                 onClick={() => setSuccessData(null)}
-                className="w-full h-10 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-slate-700/70 text-xs font-semibold text-slate-300 hover:text-white transition"
+                className="h-10 w-full rounded-xl border border-[#D8E2E9] bg-[#EEF3F6] text-xs font-semibold text-[#334E68] transition hover:bg-[#E1EAF0] dark:border-slate-700/70 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
               >
                 Close
               </button>

@@ -264,14 +264,18 @@ export const ObsidianSelect: React.FC<ObsidianSelectProps> = ({
         onClick={() => !disabled && setOpen((p) => !p)}
         onKeyDown={handleTriggerKeyDown}
         className={`dark-input flex w-full items-center justify-between gap-2 rounded-xl text-left transition select-none disabled:cursor-not-allowed disabled:opacity-55 ${triggerClassName} ${
-          open ? 'border-cyan-400 shadow-[0_0_0_3px_rgba(34,211,238,0.16)]' : 'hover:border-cyan-400/50'
+          open
+            ? 'border-[#0F766E] ring-2 ring-[#0F766E]/15 dark:border-teal-400 dark:ring-teal-400/20'
+            : 'hover:border-[#0F766E]/45 dark:hover:border-teal-400/45'
         }`}
       >
         <span className="flex min-w-0 flex-1 items-center gap-2">
-          {icon && <span className="shrink-0 text-cyan-300">{icon}</span>}
+          {icon && <span className="shrink-0 text-[#0F766E] dark:text-teal-300">{icon}</span>}
           <span
             className={`min-w-0 flex-1 truncate ${
-              selectedOption ? 'text-white' : 'text-slate-400'
+              selectedOption
+                ? 'text-[#0F2438] dark:text-slate-100'
+                : 'text-[#5A7288] dark:text-slate-400'
             }`}
           >
             {selectedOption ? selectedOption.label : placeholder}
@@ -287,14 +291,14 @@ export const ObsidianSelect: React.FC<ObsidianSelectProps> = ({
                 e.stopPropagation();
                 onChange('');
               }}
-              className="flex h-5 w-5 items-center justify-center rounded-md text-slate-400 transition hover:bg-white/10 hover:text-white"
+              className="flex h-5 w-5 items-center justify-center rounded-md text-[#5A7288] transition hover:bg-slate-200/70 hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
             >
               <X className="h-3 w-3" />
             </span>
           )}
           <ChevronDown
-            className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
-              open ? 'rotate-180 text-cyan-300' : ''
+            className={`h-4 w-4 text-[#5A7288] transition-transform duration-200 dark:text-slate-400 ${
+              open ? 'rotate-180 text-[#0F766E] dark:text-teal-300' : ''
             }`}
           />
         </span>
@@ -319,14 +323,14 @@ export const ObsidianSelect: React.FC<ObsidianSelectProps> = ({
           >
             {(headerLabel || (allowClear && value)) && (
               <div className="flex items-center justify-between px-2.5 py-1.5">
-                <span className="text-[10px] font-bold tracking-[0.14em] text-slate-400 uppercase">
+                <span className="text-[10px] font-bold tracking-[0.14em] text-[#5A7288] uppercase dark:text-slate-400">
                   {headerLabel || 'Select option'}
                 </span>
                 {allowClear && value && (
                   <button
                     type="button"
                     onClick={() => pick('')}
-                    className="text-[11px] font-semibold text-cyan-300 transition hover:text-cyan-200"
+                    className="text-[11px] font-semibold text-[#0F766E] transition hover:text-[#115E59] dark:text-teal-300 dark:hover:text-teal-200"
                   >
                     Clear
                   </button>
@@ -335,8 +339,8 @@ export const ObsidianSelect: React.FC<ObsidianSelectProps> = ({
             )}
 
             {showSearch && (
-              <div className="mb-1.5 flex h-9 items-center gap-2 rounded-xl border border-slate-700/75 bg-[#050b18]/90 px-2.5 focus-within:border-cyan-400/70">
-                <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <div className="mb-1.5 flex h-9 items-center gap-2 rounded-xl border border-[#CBD8E2] bg-[#EEF3F6] px-2.5 focus-within:border-[#0F766E] dark:border-slate-700/75 dark:bg-[#0D1621] dark:focus-within:border-teal-400/70">
+                <Search className="h-3.5 w-3.5 shrink-0 text-[#5A7288] dark:text-slate-400" />
                 <input
                   ref={searchRef}
                   type="text"
@@ -358,14 +362,14 @@ export const ObsidianSelect: React.FC<ObsidianSelectProps> = ({
                     }
                   }}
                   placeholder={searchPlaceholder}
-                  className="min-w-0 flex-1 bg-transparent text-xs text-white placeholder-slate-500 outline-none"
+                  className="min-w-0 flex-1 bg-transparent text-xs text-[#0F2438] placeholder-[#5A7288] outline-none dark:text-white dark:placeholder-slate-500"
                 />
                 {search && (
                   <button
                     type="button"
                     onClick={() => setSearch('')}
                     aria-label="Clear search"
-                    className="text-slate-400 hover:text-white"
+                    className="text-[#5A7288] hover:text-[#0F2438] dark:text-slate-400 dark:hover:text-white"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -375,7 +379,7 @@ export const ObsidianSelect: React.FC<ObsidianSelectProps> = ({
 
             <div className="max-h-[228px] space-y-0.5 overflow-y-auto pr-0.5">
               {filtered.length === 0 ? (
-                <div className="px-3 py-4 text-center text-xs text-slate-400">
+                <div className="px-3 py-4 text-center text-xs text-[#5A7288] dark:text-slate-400">
                   No matching options
                 </div>
               ) : (
@@ -392,21 +396,21 @@ export const ObsidianSelect: React.FC<ObsidianSelectProps> = ({
                       onClick={() => pick(opt.value)}
                       className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left text-xs transition ${
                         active
-                          ? 'border-cyan-400/40 bg-cyan-400/15 font-bold text-white'
+                          ? 'border-[#0F766E]/35 bg-[#0F766E]/10 font-bold text-[#0F766E] dark:border-teal-400/40 dark:bg-teal-500/15 dark:text-teal-200'
                           : highlighted
-                            ? 'border-slate-700/70 bg-white/[0.06] font-medium text-white'
-                            : 'border-transparent font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                            ? 'border-[#D8E2E9] bg-[#EEF3F6] font-medium text-[#0F2438] dark:border-slate-700/70 dark:bg-white/[0.06] dark:text-white'
+                            : 'border-transparent font-medium text-[#334E68] hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white'
                       }`}
                     >
                       <div className="min-w-0 flex-1">
                         <div className="truncate">{opt.label}</div>
                         {opt.sublabel && (
-                          <div className="truncate text-[10.5px] text-slate-400">
+                          <div className="truncate text-[10.5px] text-[#5A7288] dark:text-slate-400">
                             {opt.sublabel}
                           </div>
                         )}
                       </div>
-                      {active && <Check className="h-3.5 w-3.5 shrink-0 text-cyan-300" />}
+                      {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#0F766E] dark:text-teal-300" />}
                     </button>
                   );
                 })
@@ -550,12 +554,18 @@ export const ObsidianDatePicker: React.FC<ObsidianDatePickerProps> = ({
         aria-haspopup="dialog"
         onClick={() => !disabled && setOpen((p) => !p)}
         className={`dark-input flex w-full items-center justify-between gap-2 rounded-xl text-left transition select-none disabled:cursor-not-allowed disabled:opacity-55 ${triggerClassName} ${
-          open ? 'border-cyan-400 shadow-[0_0_0_3px_rgba(34,211,238,0.16)]' : 'hover:border-cyan-400/50'
+          open
+            ? 'border-[#0F766E] ring-2 ring-[#0F766E]/15 dark:border-teal-400 dark:ring-teal-400/20'
+            : 'hover:border-[#0F766E]/45 dark:hover:border-teal-400/45'
         }`}
       >
         <span className="flex min-w-0 flex-1 items-center gap-2">
-          <CalendarDays className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
-          <span className={`truncate ${formatted ? 'text-white' : 'text-slate-400'}`}>
+          <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#0F766E] dark:text-teal-300" />
+          <span
+            className={`truncate ${
+              formatted ? 'text-[#0F2438] dark:text-slate-100' : 'text-[#5A7288] dark:text-slate-400'
+            }`}
+          >
             {formatted || placeholder}
           </span>
         </span>
@@ -568,7 +578,7 @@ export const ObsidianDatePicker: React.FC<ObsidianDatePickerProps> = ({
               e.stopPropagation();
               onChange('');
             }}
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-white/10 hover:text-white"
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[#5A7288] transition hover:bg-slate-200/70 hover:text-[#0F2438] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
           >
             <X className="h-3 w-3" />
           </span>
@@ -598,7 +608,7 @@ export const ObsidianDatePicker: React.FC<ObsidianDatePickerProps> = ({
                 type="button"
                 onClick={() => navigate(-1)}
                 aria-label="Previous"
-                className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-700/60 bg-white/[0.04] text-slate-300 transition hover:bg-white/[0.1] hover:text-white"
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#D8E2E9] bg-[#EEF3F6] text-[#334E68] transition hover:bg-[#E1EAF0] hover:text-[#0F2438] dark:border-slate-700/60 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.1] dark:hover:text-white"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -609,7 +619,7 @@ export const ObsidianDatePicker: React.FC<ObsidianDatePickerProps> = ({
                     v === 'days' ? 'months' : v === 'months' ? 'years' : 'days',
                   )
                 }
-                className="inline-flex items-center gap-1 rounded-xl border border-transparent px-2.5 py-1 text-xs font-extrabold text-white transition hover:border-cyan-400/35 hover:bg-cyan-400/10"
+                className="inline-flex items-center gap-1 rounded-xl border border-transparent px-2.5 py-1 text-xs font-extrabold text-[#0F2438] transition hover:border-[#0F766E]/30 hover:bg-[#0F766E]/10 dark:text-white dark:hover:border-teal-400/35 dark:hover:bg-teal-400/10"
               >
                 <span>
                   {calView === 'days'
@@ -619,7 +629,7 @@ export const ObsidianDatePicker: React.FC<ObsidianDatePickerProps> = ({
                       : 'Select Year'}
                 </span>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 text-cyan-300 transition-transform ${
+                  className={`h-3.5 w-3.5 text-[#0F766E] transition-transform dark:text-teal-300 ${
                     calView !== 'days' ? 'rotate-180' : ''
                   }`}
                 />
@@ -628,7 +638,7 @@ export const ObsidianDatePicker: React.FC<ObsidianDatePickerProps> = ({
                 type="button"
                 onClick={() => navigate(1)}
                 aria-label="Next"
-                className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-700/60 bg-white/[0.04] text-slate-300 transition hover:bg-white/[0.1] hover:text-white"
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#D8E2E9] bg-[#EEF3F6] text-[#334E68] transition hover:bg-[#E1EAF0] hover:text-[#0F2438] dark:border-slate-700/60 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.1] dark:hover:text-white"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -636,7 +646,7 @@ export const ObsidianDatePicker: React.FC<ObsidianDatePickerProps> = ({
 
             {calView === 'days' && (
               <div>
-                <div className="mb-1.5 grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400 uppercase">
+                <div className="mb-1.5 grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-[#5A7288] uppercase dark:text-slate-400">
                   <span>Su</span>
                   <span>Mo</span>
                   <span>Tu</span>
@@ -662,14 +672,14 @@ export const ObsidianDatePicker: React.FC<ObsidianDatePickerProps> = ({
                         }}
                         className={`h-8 rounded-lg text-xs font-semibold tabular-nums transition ${
                           isSelected
-                            ? 'bg-gradient-to-br from-cyan-400 to-indigo-500 font-extrabold text-white shadow-[0_0_14px_rgba(34,211,238,0.45)]'
+                            ? 'bg-[#0F766E] font-extrabold text-white shadow-xs dark:bg-[#0D9488]'
                             : cellDisabled
-                              ? 'cursor-not-allowed text-slate-600/45'
+                              ? 'cursor-not-allowed text-slate-300 dark:text-slate-600/45'
                               : isToday
-                                ? 'border border-cyan-400/50 text-cyan-200 hover:bg-cyan-400/15'
+                                ? 'border border-[#0F766E]/55 text-[#0F766E] hover:bg-[#0F766E]/10 dark:border-teal-400/50 dark:text-teal-200 dark:hover:bg-teal-400/15'
                                 : outside
-                                  ? 'text-slate-600 hover:bg-white/[0.04] hover:text-slate-300'
-                                  : 'text-slate-200 hover:bg-white/[0.08] hover:text-white'
+                                  ? 'text-slate-400 hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-600 dark:hover:bg-white/[0.04] dark:hover:text-slate-300'
+                                  : 'text-[#0F2438] hover:bg-[#EEF3F6] dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white'
                         }`}
                       >
                         {d}
@@ -694,8 +704,8 @@ export const ObsidianDatePicker: React.FC<ObsidianDatePickerProps> = ({
                       }}
                       className={`h-9 rounded-xl text-xs font-semibold transition ${
                         active
-                          ? 'bg-gradient-to-r from-cyan-500 to-indigo-500 text-white'
-                          : 'border border-slate-700/50 bg-white/[0.03] text-slate-200 hover:bg-white/[0.08]'
+                          ? 'bg-[#0F766E] text-white dark:bg-[#0D9488]'
+                          : 'border border-[#D8E2E9] bg-[#EEF3F6] text-[#0F2438] hover:bg-[#E1EAF0] dark:border-slate-700/50 dark:bg-white/[0.03] dark:text-slate-200 dark:hover:bg-white/[0.08]'
                       }`}
                     >
                       {mName}
@@ -719,8 +729,8 @@ export const ObsidianDatePicker: React.FC<ObsidianDatePickerProps> = ({
                       }}
                       className={`h-8 rounded-lg text-xs font-semibold tabular-nums transition ${
                         active
-                          ? 'bg-gradient-to-r from-cyan-500 to-indigo-500 text-white'
-                          : 'text-slate-300 hover:bg-white/[0.08] hover:text-white'
+                          ? 'bg-[#0F766E] text-white dark:bg-[#0D9488]'
+                          : 'text-[#334E68] hover:bg-[#EEF3F6] hover:text-[#0F2438] dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white'
                       }`}
                     >
                       {y}
@@ -731,7 +741,7 @@ export const ObsidianDatePicker: React.FC<ObsidianDatePickerProps> = ({
             )}
 
             {/* Footer */}
-            <div className="mt-3 flex items-center justify-between border-t border-slate-800/80 pt-2.5">
+            <div className="mt-3 flex items-center justify-between border-t border-[#D8E2E9] pt-2.5 dark:border-slate-800/80">
               <div className="flex items-center gap-2">
                 {!isDateDisabled(todayIso) && (
                   <button
@@ -740,7 +750,7 @@ export const ObsidianDatePicker: React.FC<ObsidianDatePickerProps> = ({
                       onChange(todayIso);
                       handleClose();
                     }}
-                    className="rounded-lg border border-slate-700/70 bg-white/[0.04] px-2.5 py-1 text-[11px] font-bold text-cyan-300 transition hover:border-cyan-400/50 hover:bg-cyan-400/10"
+                    className="rounded-lg border border-[#D8E2E9] bg-[#EEF3F6] px-2.5 py-1 text-[11px] font-bold text-[#0F766E] transition hover:border-[#0F766E]/45 hover:bg-[#0F766E]/10 dark:border-slate-700/70 dark:bg-white/[0.04] dark:text-teal-300 dark:hover:border-teal-400/50 dark:hover:bg-teal-400/10"
                   >
                     Today
                   </button>
@@ -752,7 +762,7 @@ export const ObsidianDatePicker: React.FC<ObsidianDatePickerProps> = ({
                       onChange('');
                       handleClose();
                     }}
-                    className="text-[11px] font-semibold text-slate-400 transition hover:text-rose-300"
+                    className="text-[11px] font-semibold text-[#5A7288] transition hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-300"
                   >
                     Clear
                   </button>
@@ -761,7 +771,7 @@ export const ObsidianDatePicker: React.FC<ObsidianDatePickerProps> = ({
               <button
                 type="button"
                 onClick={handleClose}
-                className="rounded-lg bg-gradient-to-r from-cyan-500 to-indigo-500 px-3 py-1 text-[11px] font-bold text-white shadow-[0_0_14px_rgba(34,211,238,0.35)] transition hover:brightness-110"
+                className="rounded-lg bg-[#0F766E] px-3 py-1 text-[11px] font-bold text-white shadow-xs transition hover:bg-[#115E59] dark:bg-[#0D9488] dark:hover:bg-[#14B8A6]"
               >
                 Done
               </button>
