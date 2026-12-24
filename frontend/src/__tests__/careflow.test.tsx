@@ -59,9 +59,10 @@ describe('CareFlow React Port — Core Functional & Regression Suite', () => {
     expect(screen.getAllByText('CareFlow').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/CareFlow\s*Reception/i);
     expect(screen.getByText(/SMART CLINICAL TELEMETRY/i)).toBeInTheDocument();
-    expect(screen.getByText('QUEUE BOARD')).toBeInTheDocument();
-    expect(screen.getByText('TOKEN ISSUED')).toBeInTheDocument();
-    expect(screen.getByText('APPOINTMENT')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/CareFlow Hospital Outpatient Platform Showcase Video/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('QUEUE BOARD')).not.toBeInTheDocument();
 
     expect(screen.getAllByText('Patient').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText('Doctor').length).toBeGreaterThanOrEqual(2);
@@ -253,10 +254,89 @@ describe('CareFlow React Port — Core Functional & Regression Suite', () => {
     const slotBtn = screen.getByRole('button', { name: '09:00 AM' });
     fireEvent.click(slotBtn);
 
+    // QR code must NOT render before the appointment is actually confirmed
+    expect(screen.queryByRole('img', { name: /QR Code/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/QR Pass Issued Upon Confirmation/i)).toBeInTheDocument();
+
     const confirmBtn = screen.getByRole('button', { name: /Confirm Appointment/i });
     fireEvent.click(confirmBtn);
 
     expect(await screen.findByText(/Selected slot already booked/i)).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /QR Code/i })).not.toBeInTheDocument();
+
+    // Now simulate successful booking -> QR code IS issued for the confirmed token
+    vi.spyOn(apiClient, 'bookAppointment').mockResolvedValueOnce({
+      id: 777,
+      patient: 1,
+      patient_name: 'Riya Sharma',
+      patient_email: 'riya@example.com',
+      patient_mobile: '9876543210',
+      patient_gender: 'Female',
+      patient_age: 28,
+      patient_dob: '1997-04-12',
+      patient_address: 'Pune',
+      patient_blood_group: 'B+',
+      patient_allergies: '',
+      patient_chronic_conditions: '',
+      doctor: 2,
+      doctor_details: {
+        id: 2,
+        name: 'Dr. Kavita Shukla',
+        role: 'Doctor',
+        qualification: 'MBBS, MD',
+        specialty: 'Dermatology',
+        hospital_name: 'CareFlow',
+        city: 'Mumbai',
+        department: { id: 1, name: 'Dermatology', description: 'Skin Care' },
+        is_available: true,
+        consultation_start: null,
+        consultation_end: null,
+      },
+      department: 'Dermatology',
+      appointment_date: tomorrow,
+      appointment_time: '09:30:00',
+      queue_token: 42,
+      estimated_wait_minutes: 6,
+      priority: 'Normal',
+      reason: 'Dermatology Consultation',
+      hospital_name: 'CareFlow',
+      status: 'upcoming',
+      diagnosis: '',
+      clinical_notes: '',
+      prescription: '',
+      treatment_advice: '',
+      follow_up_date: null,
+      symptoms: '',
+      symptom_duration: '',
+      symptom_severity: '',
+      vital_bp: '',
+      vital_pulse: '',
+      vital_temp: '',
+      vital_spo2: '',
+      vital_weight: '',
+      vital_height: '',
+      additional_diagnosis: '',
+      investigations: '',
+      prescription_items: '',
+      next_steps: '',
+      follow_up_time: '',
+      follow_up_notes: '',
+      is_draft: false,
+      consultation_completed_at: null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: '09:30 AM' }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirm Appointment/i }));
+
+    expect(await screen.findByText(/Appointment Confirmed!/i)).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: /QR Code for token 42/i }).length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(screen.getByRole('button', { name: /^Done$/i }));
+
+    // Selecting a new slot resets draft mode -> no premature QR code
+    fireEvent.click(screen.getByRole('button', { name: '10:00 AM' }));
+    expect(screen.queryByRole('img', { name: /QR Code/i })).not.toBeInTheDocument();
   });
 
   it('enforces Staff approval gating and Admin approve/reject state transitions', async () => {
@@ -1002,10 +1082,10 @@ describe('CareFlow React Port — Core Functional & Regression Suite', () => {
     document.documentElement.classList.remove('dark');
 
     // Verify organic multi-lobe ink-spreading clip-path keyframes
-    const frames = buildInkPolygonFrames(200, 120, 800, 48);
-    expect(frames).toHaveLength(6);
+    const frames = buildInkPolygonFrames(200, 120, 800);
+    expect(frames).toHaveLength(8);
     expect(frames[0]).toMatch(/^polygon\(/);
-    expect(frames[0].split(',')).toHaveLength(48);
+    expect(frames[0].split(',')).toHaveLength(72);
     expect(frames[0]).toContain('200px 120px');
     expect(frames[frames.length - 1]).not.toBe(frames[0]);
 
@@ -1072,5 +1152,60 @@ describe('CareFlow React Port — Core Functional & Regression Suite', () => {
     localStorage.removeItem('careflow_theme');
     document.documentElement.dataset.theme = 'light';
     document.documentElement.classList.remove('dark');
+  });
+
+  it('syncs hero showcase video playback with workflow stepper, playback/mute controls, live cards, and vector fallback', async () => {
+    (window as unknown as { __CAREFLOW_APK__?: boolean }).__CAREFLOW_APK__ = false;
+    vi.spyOn(apiClient, 'getPublicQueueBoard').mockResolvedValue({
+      date: todayIsoDate(),
+      now_serving: [],
+      waiting_queue: [],
+      total_active: 0,
+    });
+    vi.spyOn(apiClient, 'getDepartments').mockResolvedValue([]);
+    vi.spyOn(apiClient, 'getDoctors').mockResolvedValue([]);
+
+    const { container } = renderWithProviders('/');
+
+    const heroVideo = screen.getByLabelText(
+      /CareFlow Hospital Outpatient Platform Showcase Video/i,
+    ) as HTMLVideoElement;
+    expect(heroVideo).toBeInTheDocument();
+    expect(heroVideo.getAttribute('src')).toBe('/videos/careflow-hero.mp4');
+    expect(heroVideo.autoplay).toBe(true);
+    expect(heroVideo.loop).toBe(true);
+    expect(heroVideo.muted).toBe(true);
+
+    // Click Receptionist in stepper -> seeks video to Reception Desk chapter (7.8s)
+    const tablist = screen.getByRole('tablist', { name: /Patient flow steps/i });
+    const receptionistBtn = Array.from(tablist.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Receptionist',
+    )!;
+    fireEvent.click(receptionistBtn);
+    expect(screen.getByText(/03 • Reception Desk/i)).toBeInTheDocument();
+    expect(Math.abs(heroVideo.currentTime - 7.8)).toBeLessThan(0.1);
+
+    // Simulate timeupdate reaching 17.5s -> syncs chapter 6 and Role Panel highlight
+    Object.defineProperty(heroVideo, 'duration', { value: 20, configurable: true });
+    Object.defineProperty(heroVideo, 'currentTime', { value: 17.5, configurable: true, writable: true });
+    fireEvent.timeUpdate(heroVideo);
+    expect(await screen.findByText(/06 • Unified Portals/i)).toBeInTheDocument();
+    expect(container.querySelector('.role-panel')?.className).toContain('is-video-synced');
+
+    // Toggle audio mute state
+    const muteToggle = screen.getByRole('button', { name: /Unmute hero video sound/i });
+    fireEvent.click(muteToggle);
+    expect(screen.getByRole('button', { name: /Mute hero video sound/i })).toBeInTheDocument();
+    expect(heroVideo.muted).toBe(false);
+
+    // Switch to interactive vector scene and back to video
+    fireEvent.click(screen.getByRole('button', { name: /3D Scene/i }));
+    expect(
+      screen.getByRole('img', { name: /Hospital reception desk with physician/i }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Play Motion Video/i }));
+    expect(
+      screen.getByLabelText(/CareFlow Hospital Outpatient Platform Showcase Video/i),
+    ).toBeInTheDocument();
   });
 });

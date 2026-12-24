@@ -12,7 +12,9 @@ import {
   Ear,
   Eye,
   HeartPulse,
+  Lock,
   MapPin,
+  QrCode,
   Search,
   ShieldAlert,
   Smile,
@@ -272,6 +274,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
   const [allDocsModalOpen, setAllDocsModalOpen] = useState(false);
   const [docSearch, setDocSearch] = useState('');
   const [confirmedAppt, setConfirmedAppt] = useState<Appointment | null>(null);
+  const [issuedPass, setIssuedPass] = useState<Appointment | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Appointment | null>(null);
   const [rescheduleTarget, setRescheduleTarget] = useState<Appointment | null>(null);
   const [reschedDate, setReschedDate] = useState(today);
@@ -364,6 +367,10 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
   }, []);
 
   useEffect(() => {
+    setIssuedPass(null);
+  }, [selectedDept?.id, selectedDoctor?.id, selectedDate, selectedSlot]);
+
+  useEffect(() => {
     if (!selectedDoctor) return;
     refreshOccupiedSlots(selectedDoctor.id, selectedDate);
   }, [selectedDoctor, selectedDate, refreshOccupiedSlots]);
@@ -401,6 +408,7 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
         reason: notes.trim() || `${selectedDept.name} Consultation`,
       });
       setConfirmedAppt(created);
+      setIssuedPass(created);
       setNotes('');
       await refreshOccupiedSlots(selectedDoctor.id, selectedDate);
       await onAppointmentsChanged();
@@ -442,7 +450,6 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
   const doctorSummaryName = selectedDoctor
     ? stripDoctorPrefix(selectedDoctor.name)
     : 'Select Specialist';
-  const previewSeed = `CAREFLOW OPD | PREVIEW | ${patientName} (${patientId}) | ${selectedDept?.name || 'OPD'} | ${selectedDoctor?.name || 'Specialist'} | ${selectedDate} ${selectedSlot}`;
 
   const renderSlotGroup = (
     title: string,
@@ -1007,9 +1014,15 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
                   CareFlow OPD Pass
                 </span>
               </div>
-              <span className="rounded-full border border-emerald-600/25 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300">
-                Instant QR
-              </span>
+              {issuedPass ? (
+                <span className="rounded-full border border-emerald-600/25 bg-emerald-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  Token #{issuedPass.queue_token}
+                </span>
+              ) : (
+                <span className="rounded-full border border-[#CBD8E1] bg-[#EEF3F6] px-2.5 py-0.5 text-[10px] font-bold text-[#4E6478] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
+                  Draft Summary
+                </span>
+              )}
             </div>
 
             <div className="mt-4 space-y-2 rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] p-3.5 text-xs dark:border-slate-800/90 dark:bg-[#0D1621]/85">
@@ -1060,12 +1073,33 @@ export const PatientBookAppointmentTab: React.FC<PatientBookAppointmentTabProps>
               </span>
             </div>
 
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-[#D8E2E9] bg-[#F7FAFC] py-4 dark:border-slate-800/80 dark:bg-[#0D1621]/65">
-              <CareFlowQrCode seed={previewSeed} size={112} />
-              <div className="mt-2 font-mono text-[10px] font-semibold tracking-wider text-[#4E6478] dark:text-slate-400">
-                SCAN AT HOSPITAL OPD KIOSK
+            {issuedPass ? (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-emerald-200 bg-[#F7FAFC] py-4 dark:border-emerald-400/30 dark:bg-[#0D1621]/65">
+                <CareFlowQrCode
+                  seed={`CAREFLOW OPD | Token #${issuedPass.queue_token} | ${patientName} (${patientId}) | ${issuedPass.department} | ${issuedPass.doctor_details?.name || 'Doctor'} | ${issuedPass.appointment_date} ${to12HourSlot(issuedPass.appointment_time)}`}
+                  size={112}
+                  ariaLabel={`QR Code for token ${issuedPass.queue_token}`}
+                />
+                <div className="mt-2 font-mono text-[10px] font-semibold tracking-wider text-[#0F766E] dark:text-teal-300">
+                  SCAN AT HOSPITAL OPD KIOSK
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#CBD8E1] bg-[#F7FAFC] px-4 py-5 text-center dark:border-slate-700/80 dark:bg-[#0D1621]/65">
+                <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl border border-[#CBD8E1] bg-white text-[#4E6478] shadow-xs dark:border-slate-700 dark:bg-[#131E2B] dark:text-slate-300">
+                  <QrCode className="h-6 w-6 opacity-65" />
+                  <span className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full border border-[#D8E2E9] bg-[#EEF3F6] text-[#0F2438] dark:border-slate-700 dark:bg-slate-800 dark:text-teal-300">
+                    <Lock className="h-2.5 w-2.5" />
+                  </span>
+                </div>
+                <div className="mt-3 text-xs font-bold text-[#0F2438] dark:text-white">
+                  QR Pass Issued Upon Confirmation
+                </div>
+                <p className="mt-1 text-[11px] leading-relaxed text-[#5A7288] dark:text-slate-400">
+                  Confirm your appointment below to receive your verified token number and scannable kiosk QR code.
+                </p>
+              </div>
+            )}
 
             {bookingError && (
               <div

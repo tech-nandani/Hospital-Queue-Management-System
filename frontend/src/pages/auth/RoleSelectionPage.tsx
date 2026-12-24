@@ -4,19 +4,22 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Calendar,
-  Check,
   CheckCircle2,
   Headphones,
   HeartPulse,
+  Layers,
   Link2,
-  Monitor,
-  QrCode,
+  Pause,
+  Play,
   Radio,
   ShieldCheck,
+  Sparkles,
   Stethoscope,
   User,
   UserCog,
   Users,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
 import { useToast } from '../../context/ToastContext';
@@ -34,6 +37,40 @@ import { CareFlowCrossLogo } from '../../utils/patientVisuals';
 type FlowStep = 'patient' | 'receptionist' | 'queue' | 'doctor';
 type TopNavKey = 'overview' | 'workflow' | 'ai-care' | 'physicians' | 'faq';
 
+interface HeroVideoChapter {
+  id: number;
+  label: string;
+  step: FlowStep;
+  seekSec: number;
+  cards: string[];
+  syncRolesPanel?: boolean;
+}
+
+const HERO_VIDEO_CHAPTERS: HeroVideoChapter[] = [
+  { id: 1, label: '01 • Outpatient System', step: 'patient', seekSec: 0.4, cards: ['cardToken'] },
+  { id: 2, label: '02 • AI Triage & Token', step: 'patient', seekSec: 3.4, cards: ['cardToken'] },
+  { id: 3, label: '03 • Reception Desk', step: 'receptionist', seekSec: 7.8, cards: ['cardToken', 'cardQueue'] },
+  { id: 4, label: '04 • Vitals & Live Queue', step: 'queue', seekSec: 12.2, cards: ['cardQueue'] },
+  { id: 5, label: '05 • Doctor Consult & e-Rx', step: 'doctor', seekSec: 14.0, cards: ['cardAppointment'] },
+  { id: 6, label: '06 • Unified Portals', step: 'doctor', seekSec: 17.0, cards: ['cardQueue', 'cardAppointment'], syncRolesPanel: true },
+];
+
+const STEP_TO_VIDEO_CHAPTER: Record<FlowStep, HeroVideoChapter> = {
+  patient: HERO_VIDEO_CHAPTERS[1],
+  receptionist: HERO_VIDEO_CHAPTERS[2],
+  queue: HERO_VIDEO_CHAPTERS[3],
+  doctor: HERO_VIDEO_CHAPTERS[4],
+};
+
+function getChapterForTime(sec: number): HeroVideoChapter {
+  if (sec < 2.8) return HERO_VIDEO_CHAPTERS[0];
+  if (sec < 6.8) return HERO_VIDEO_CHAPTERS[1];
+  if (sec < 11.8) return HERO_VIDEO_CHAPTERS[2];
+  if (sec < 13.7) return HERO_VIDEO_CHAPTERS[3];
+  if (sec < 16.4) return HERO_VIDEO_CHAPTERS[4];
+  return HERO_VIDEO_CHAPTERS[5];
+}
+
 export const RoleSelectionPage: React.FC = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -50,6 +87,16 @@ export const RoleSelectionPage: React.FC = () => {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [bpm, setBpm] = useState(72);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const videoChapterRef = useRef<HeroVideoChapter>(HERO_VIDEO_CHAPTERS[0]);
+  const [videoPlaying, setVideoPlaying] = useState(true);
+  const [videoMuted, setVideoMuted] = useState(true);
+  const [videoProgress, setVideoProgress] = useState(0);
+  const [videoChapter, setVideoChapter] = useState<HeroVideoChapter>(HERO_VIDEO_CHAPTERS[0]);
+  const [loopVeilActive, setLoopVeilActive] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [showVectorFallback, setShowVectorFallback] = useState(false);
 
   const ecgContainerRef = useRef<HTMLDivElement | null>(null);
   const ecgCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -202,18 +249,6 @@ export const RoleSelectionPage: React.FC = () => {
     );
   }
 
-  const serving = board?.now_serving?.[0];
-  const activeToken = serving ? `A-${serving.queue_token}` : 'A-104';
-  const activeDoctor = serving?.doctor_name || 'Dr. Sarah Jenkins';
-  const activeDept = serving?.department || 'Cardiology & OPD';
-  const activeWait = serving ? `${serving.estimated_wait_minutes} min` : '4 min';
-  const nextTokensText = board?.waiting_queue?.length
-    ? `Next: ${board.waiting_queue
-        .slice(0, 2)
-        .map((w) => `A-${w.queue_token}`)
-        .join(', ')}`
-    : 'Next: A-105, A-106';
-
   const triggerStepPulse = (step: FlowStep) => {
     setActiveStep(step);
     const map: Record<FlowStep, string[]> = {
@@ -225,6 +260,63 @@ export const RoleSelectionPage: React.FC = () => {
     const targets = new Set(map[step]);
     setPulsedIds(targets);
     window.setTimeout(() => setPulsedIds(new Set()), 950);
+
+    // Synchronize the hero reel directly to the clicked workflow phase
+    const targetChapter = STEP_TO_VIDEO_CHAPTER[step];
+    videoChapterRef.current = targetChapter;
+    setVideoChapter(targetChapter);
+    const vid = videoRef.current;
+    if (vid && !videoFailed && !showVectorFallback) {
+      try {
+        vid.currentTime = targetChapter.seekSec;
+        if (vid.paused && typeof vid.play === 'function') {
+          vid.play()?.catch?.(() => undefined);
+          setVideoPlaying(true);
+        }
+      } catch {
+        // Ignore seek restrictions before metadata load
+      }
+    }
+  };
+
+  const handleVideoTimeUpdate = () => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    const dur = vid.duration && Number.isFinite(vid.duration) ? vid.duration : 20;
+    const cur = vid.currentTime || 0;
+    setVideoProgress(Math.min(100, Math.max(0, (cur / dur) * 100)));
+
+    // Smooth cross-dissolve curtain over the 20s -> 0s loop seam
+    const nearSeam = cur >= dur - 0.42 || (cur > 0 && cur <= 0.28);
+    setLoopVeilActive(nearSeam);
+
+    const matched = getChapterForTime(cur);
+    if (matched.id !== videoChapterRef.current.id) {
+      videoChapterRef.current = matched;
+      setVideoChapter(matched);
+      setActiveStep(matched.step);
+    }
+  };
+
+  const handleToggleVideoPlay = () => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (vid.paused) {
+      vid.play()?.catch?.(() => undefined);
+      setVideoPlaying(true);
+    } else {
+      vid.pause();
+      setVideoPlaying(false);
+    }
+  };
+
+  const handleToggleVideoMute = () => {
+    const vid = videoRef.current;
+    const nextMuted = !videoMuted;
+    setVideoMuted(nextMuted);
+    if (vid) {
+      vid.muted = nextMuted;
+    }
   };
 
   const handleCopyPortalLink = async () => {
@@ -295,21 +387,21 @@ export const RoleSelectionPage: React.FC = () => {
 
       {/* 1. CLEAN STICKY HOSPITAL NAVBAR */}
       <header className="glass-header sticky top-0 z-30">
-        <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <CareFlowCrossLogo uid="landing_hdr" className="h-9 w-9" />
+        <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3 lg:px-8">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <CareFlowCrossLogo uid="landing_hdr" className="h-8 w-8 sm:h-9 sm:w-9" />
             <div className="leading-tight">
-              <div className="text-[17px] font-extrabold tracking-tight text-[#0F2438] dark:text-white">
+              <div className="whitespace-nowrap text-[15px] font-extrabold tracking-tight text-[#0F2438] sm:text-[17px] dark:text-white">
                 CareFlow
               </div>
-              <div className="hidden text-[11px] font-medium text-[#5A7288] sm:block dark:text-slate-400">
+              <div className="hidden whitespace-nowrap text-[11px] font-medium text-[#5A7288] xl:block dark:text-slate-400">
                 Smart Reception &amp; Patient Flow
               </div>
             </div>
           </div>
 
           <nav
-            className="hidden items-center gap-1 rounded-full border border-[#D8E2E9] bg-[#EEF3F6]/90 px-2 py-1 md:flex dark:border-slate-700/70 dark:bg-[#0F1B28]/85"
+            className="hidden items-center gap-1 whitespace-nowrap rounded-full border border-[#D8E2E9] bg-[#EEF3F6]/90 px-2 py-1 lg:flex dark:border-slate-700/70 dark:bg-[#0F1B28]/85"
             aria-label="Website navigation"
           >
             {(
@@ -346,16 +438,16 @@ export const RoleSelectionPage: React.FC = () => {
             </button>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-            <ThemeToggleButton />
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <ThemeToggleButton className="max-sm:h-8 max-sm:w-8 max-sm:px-0" />
 
             <button
               type="button"
               onClick={() => setEmergencyOpen(true)}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-3 text-[11px] font-bold tracking-wide text-rose-700 transition hover:border-rose-300 hover:bg-rose-100 sm:h-10 sm:gap-2 sm:px-3.5 sm:text-xs dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:border-rose-400/60 dark:hover:bg-rose-500/25"
+              className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-2.5 text-[10.5px] font-bold tracking-wide text-rose-700 transition hover:border-rose-300 hover:bg-rose-100 sm:h-10 sm:gap-2 sm:px-3.5 sm:text-xs dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:border-rose-400/60 dark:hover:bg-rose-500/25"
             >
-              <span className="h-2 w-2 rounded-full bg-rose-600 animate-pulse dark:bg-rose-400" />
-              <AlertTriangle className="h-3.5 w-3.5 text-rose-600 sm:hidden dark:text-rose-400" />
+              <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse sm:h-2 sm:w-2 dark:bg-rose-400" />
+              <AlertTriangle className="h-3 w-3 text-rose-600 sm:hidden dark:text-rose-400" />
               <span className="hidden sm:inline">Emergency 108</span>
               <span className="sm:hidden">108</span>
             </button>
@@ -363,9 +455,9 @@ export const RoleSelectionPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/patient/login?redirect=book')}
-              className="btn-sheen group inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#0F766E] pl-3 pr-1.5 text-[11.5px] font-bold text-white shadow-sm transition hover:bg-[#115E59] active:scale-[0.98] sm:h-10 sm:gap-2.5 sm:pl-4 sm:text-xs dark:bg-[#0D9488] dark:hover:bg-[#14B8A6]"
+              className="btn-sheen group inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#0F766E] pl-2.5 pr-1 text-[11px] font-bold text-white shadow-sm transition hover:bg-[#115E59] active:scale-[0.98] sm:h-10 sm:gap-2.5 sm:pl-4 sm:pr-1.5 sm:text-xs dark:bg-[#0D9488] dark:hover:bg-[#14B8A6]"
             >
-              <Calendar className="h-3.5 w-3.5 shrink-0 text-teal-100" />
+              <Calendar className="hidden h-3.5 w-3.5 shrink-0 text-teal-100 sm:block" />
               <span className="tracking-wide">Book Now</span>
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-white transition-all duration-300 group-hover:scale-105 group-hover:bg-white/25 sm:h-7 sm:w-7">
                 <ArrowUpRight
@@ -379,32 +471,32 @@ export const RoleSelectionPage: React.FC = () => {
       </header>
 
       {/* 2. MAIN WEBSITE COLUMN */}
-      <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-4 py-4 sm:px-6 lg:px-8 lg:py-5">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-3.5 py-3 sm:px-6 lg:px-8 lg:py-4">
         <main
           id="hero-top"
-          className="flex flex-col items-stretch gap-5 lg:min-h-[calc(100vh-5.5rem)] lg:flex-row lg:gap-8"
+          className="flex flex-col items-stretch gap-5 lg:min-h-[calc(100vh-5rem)] lg:flex-row lg:gap-8"
         >
           {/* LEFT / CENTER STAGE */}
-          <section className="flex min-w-0 flex-1 flex-col justify-between gap-2.5">
-            <div className="mt-1 lg:mt-2">
-              <p className="mb-1.5 text-[11px] font-bold tracking-[0.22em] text-[#0F766E] uppercase sm:text-xs dark:text-teal-300">
+          <section className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+            <div>
+              <p className="mb-1 text-[10.5px] font-bold tracking-[0.22em] text-[#0F766E] uppercase sm:text-xs dark:text-teal-300">
                 HOSPITAL OUTPATIENT SYSTEM
               </p>
-              <h1 className="text-3xl leading-[1.12] font-extrabold tracking-tight sm:text-4xl xl:text-[44px]">
+              <h1 className="text-[28px] leading-[1.12] font-extrabold tracking-tight sm:text-4xl xl:text-[42px]">
                 <span className="text-[#0F2438] dark:text-white">CareFlow </span>
                 <span className="hero-gradient-text">Reception</span>
               </h1>
-              <p className="mt-2 max-w-xl text-sm text-[#334E68] sm:text-[15px] dark:text-slate-300">
+              <p className="mt-1.5 max-w-xl text-xs text-[#334E68] sm:text-sm dark:text-slate-300">
                 Manage patients, live OPD queue, vitals triage, and consultations — cleanly unified for every clinical team.
               </p>
 
-              <div className="mt-5 flex justify-center">
+              <div className="mt-3 flex justify-center">
                 <div
-                  className="inline-flex flex-wrap items-center justify-center gap-1 rounded-full border border-[#D8E2E9] bg-white px-3 py-1.5 text-xs font-medium shadow-xs sm:gap-1.5 sm:px-4 dark:border-slate-700/75 dark:bg-[#13202F]"
+                  className="no-scrollbar inline-flex max-w-full flex-nowrap items-center justify-center gap-0.5 overflow-x-auto rounded-full border border-[#D8E2E9] bg-white px-2 py-1 text-[11px] font-medium shadow-xs sm:gap-1.5 sm:px-4 sm:py-1.5 sm:text-xs dark:border-slate-700/75 dark:bg-[#13202F]"
                   role="tablist"
                   aria-label="Patient flow steps"
                 >
-                  <span className="mr-1 flex items-center text-[#0F766E] dark:text-teal-300">
+                  <span className="mr-0.5 hidden items-center text-[#0F766E] sm:flex dark:text-teal-300">
                     <Users className="h-4 w-4" />
                   </span>
                   {(
@@ -420,7 +512,7 @@ export const RoleSelectionPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => triggerStepPulse(s.id)}
-                        className={`step-btn rounded-full px-2.5 py-1 font-semibold ${
+                        className={`step-btn shrink-0 rounded-full px-2 py-0.5 font-semibold sm:px-2.5 sm:py-1 ${
                           activeStep === s.id ? 'active' : ''
                         }`}
                       >
@@ -432,114 +524,105 @@ export const RoleSelectionPage: React.FC = () => {
               </div>
             </div>
 
-            {/* CENTRAL RECEPTION ILLUSTRATION STAGE + 3 FLOATING CARDS */}
-            <div className="relative my-1 flex min-h-[320px] w-full flex-1 flex-col justify-center sm:min-h-[350px] lg:min-h-[360px]">
-              <div className="relative mx-auto w-full max-w-[760px]">
-                {/* Card A: QUEUE BOARD */}
-                <div
-                  onClick={() => setQueueOpen(true)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => e.key === 'Enter' && setQueueOpen(true)}
-                  className={`glass-card card-queue float-a z-20 mb-3 w-full cursor-pointer rounded-2xl p-4 sm:absolute sm:top-0 sm:left-0 sm:mb-0 sm:w-[272px] sm:p-[18px] md:w-[292px] ${
-                    pulsedIds.has('cardQueue') ? 'pulse-focus' : ''
-                  }`}
-                >
-                  <div className="mb-2.5 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-[#0F2942]/20 bg-[#0F2942]/10 text-[#0F2942] dark:border-teal-400/35 dark:bg-teal-500/20 dark:text-teal-300">
-                        <Monitor className="h-3.5 w-3.5" />
-                      </span>
-                      <span className="text-[11px] font-bold tracking-wider text-[#0F2438] uppercase dark:text-white">
-                        QUEUE BOARD
-                      </span>
-                    </div>
-                    <span className="rounded-full border border-[#D8E2E9] bg-[#EEF3F6] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#0F2942] uppercase dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                      COUNTER 02
-                    </span>
+            {/* CENTRAL HERO MOTION SHOWCASE STAGE */}
+            <div className="my-1 flex w-full flex-1 flex-col justify-center">
+              {!videoFailed && !showVectorFallback ? (
+                <div className="hero-video-stage group relative mx-auto aspect-video w-full max-w-[680px] overflow-hidden rounded-2xl xl:max-w-[760px]">
+                  <video
+                    ref={videoRef}
+                    src="/videos/careflow-hero.mp4"
+                    autoPlay
+                    muted={videoMuted}
+                    loop
+                    playsInline
+                    preload="metadata"
+                    aria-label="CareFlow Hospital Outpatient Platform Showcase Video"
+                    onTimeUpdate={handleVideoTimeUpdate}
+                    onPlay={() => setVideoPlaying(true)}
+                    onPause={() => setVideoPlaying(false)}
+                    onError={() => setVideoFailed(true)}
+                    className="block h-full w-full object-cover dark:brightness-[0.94] dark:contrast-[1.03]"
+                  />
+
+                  {/* Smooth seamless seam-smoothing loop curtain */}
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${
+                      loopVeilActive ? 'opacity-90' : 'opacity-0'
+                    }`}
+                    style={{ background: 'var(--cf-canvas)' }}
+                  />
+
+                  {/* Top-left subtle live synced chapter pill */}
+                  <div className="pointer-events-none absolute top-2.5 left-2.5 z-20 flex items-center gap-1.5 rounded-full border border-[#D8E2E9]/90 bg-white/85 px-2.5 py-1 text-[10px] font-bold text-[#0F2438] shadow-xs backdrop-blur-md transition-opacity duration-200 dark:border-slate-700/80 dark:bg-[#0B131C]/80 dark:text-slate-100">
+                    <span className="dot-live h-1.5 w-1.5 rounded-full bg-[#0F766E] dark:bg-teal-400" />
+                    <span>{videoChapter.label}</span>
                   </div>
 
-                  <div className="text-[10px] font-semibold tracking-[0.14em] text-[#5A7288] uppercase dark:text-slate-400">
-                    NOW SERVING
+                  {/* Top-right compact playback & stage controls */}
+                  <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleToggleVideoPlay}
+                      aria-label={videoPlaying ? 'Pause hero video' : 'Play hero video'}
+                      title={videoPlaying ? 'Pause video' : 'Play video'}
+                      className="flex h-7 w-7 items-center justify-center rounded-full border border-[#D8E2E9]/90 bg-white/85 text-[#0F2438] shadow-xs backdrop-blur-md transition hover:border-[#0F766E]/50 hover:text-[#0F766E] dark:border-slate-700/80 dark:bg-[#0B131C]/80 dark:text-slate-200 dark:hover:border-teal-400/50 dark:hover:text-teal-300"
+                    >
+                      {videoPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleToggleVideoMute}
+                      aria-label={videoMuted ? 'Unmute hero video sound' : 'Mute hero video sound'}
+                      title={videoMuted ? 'Unmute sound effects' : 'Mute sound'}
+                      className="flex h-7 w-7 items-center justify-center rounded-full border border-[#D8E2E9]/90 bg-white/85 text-[#0F2438] shadow-xs backdrop-blur-md transition hover:border-[#0F766E]/50 hover:text-[#0F766E] dark:border-slate-700/80 dark:bg-[#0B131C]/80 dark:text-slate-200 dark:hover:border-teal-400/50 dark:hover:text-teal-300"
+                    >
+                      {videoMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowVectorFallback(true)}
+                      title="Switch to interactive vector diagram"
+                      className="hidden items-center gap-1 rounded-full border border-[#D8E2E9]/90 bg-white/85 px-2.5 py-1 text-[10px] font-bold text-[#334E68] shadow-xs backdrop-blur-md transition hover:border-[#0F766E]/50 hover:text-[#0F766E] sm:inline-flex dark:border-slate-700/80 dark:bg-[#0B131C]/80 dark:text-slate-200 dark:hover:border-teal-400/50 dark:hover:text-teal-300"
+                    >
+                      <Layers className="h-3 w-3" />
+                      <span>3D Scene</span>
+                    </button>
                   </div>
 
-                  <div className="mt-0.5 mb-3 flex items-baseline gap-3">
-                    <span className="neon-token text-3xl leading-none font-extrabold tracking-tight sm:text-[34px]">
-                      {activeToken}
-                    </span>
-                    <span className="truncate text-[13px] font-semibold text-[#334E68] dark:text-slate-100">
-                      {activeDoctor}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 border-t border-[#D8E2E9] pt-2 dark:border-slate-700/60">
-                    <span className="text-[11px] font-medium text-[#5A7288] dark:text-slate-300">
-                      {nextTokensText}
-                    </span>
-                    <span className="rounded-full border border-[#0F766E]/25 bg-[#0F766E]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#0F766E] dark:border-teal-400/35 dark:bg-teal-500/20 dark:text-teal-200">
-                      Wait ~ {activeWait}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Card B: TOKEN ISSUED */}
-                <div
-                  className={`glass-card card-token float-b z-20 mb-3 w-full rounded-2xl p-3.5 sm:absolute sm:top-5 sm:right-2 sm:mb-0 sm:w-[270px] sm:p-4 md:w-[286px] ${
-                    pulsedIds.has('cardToken') ? 'pulse-focus' : ''
-                  }`}
-                >
-                  <span className="absolute top-3 right-3 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950">
-                    <Check className="h-3 w-3 stroke-[3]" />
-                  </span>
-                  <div className="flex items-center gap-3.5 pr-5">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F766E] text-white dark:bg-[#0D9488]">
-                      <QrCode className="h-6 w-6" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-bold tracking-[0.14em] text-[#0F766E] uppercase dark:text-teal-300">
-                        TOKEN ISSUED
-                      </div>
-                      <div className="mt-0.5 truncate text-sm font-bold text-[#0F2438] dark:text-white">
-                        #{activeToken} • Check-In
-                      </div>
-                      <div className="mt-0.5 text-[11px] leading-snug text-[#5A7288] dark:text-slate-300/80">
-                        Receptionist Verified • Queue Assigned
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <ReceptionHeroIllustration pulsedIds={pulsedIds} />
-
-                {/* Card C: APPOINTMENT */}
-                <div
-                  className={`glass-card card-appointment float-c z-20 mt-2 w-full rounded-2xl p-3.5 sm:absolute sm:right-6 sm:bottom-0 sm:mt-0 sm:w-[308px] sm:p-4 md:w-[330px] ${
-                    pulsedIds.has('cardAppointment') ? 'pulse-focus' : ''
-                  }`}
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white dark:bg-emerald-600">
-                      <Calendar className="h-6 w-6" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-bold tracking-[0.14em] text-emerald-700 uppercase dark:text-emerald-300">
-                          APPOINTMENT
-                        </span>
-                        <span className="shrink-0 text-xs font-bold text-[#0F2438] dark:text-white">
-                          10:30 AM
-                        </span>
-                      </div>
-                      <div className="mt-0.5 truncate text-[15px] font-bold text-[#0F2438] dark:text-white">
-                        {activeDoctor}
-                      </div>
-                      <div className="truncate text-[11px] text-[#5A7288] dark:text-slate-300/80">
-                        {activeDept}
-                      </div>
-                    </div>
+                  {/* Subtle synced progress scrub indicator along bottom rim */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2.5px] bg-slate-900/10 dark:bg-white/10"
+                  >
+                    <div
+                      className="h-full bg-[#0F766E] transition-[width] duration-200 ease-linear dark:bg-teal-400"
+                      style={{ width: `${videoProgress}%` }}
+                    />
                   </div>
                 </div>
-              </div>
+              ) : (
+                <div className="relative mx-auto w-full max-w-[740px]">
+                  <div className="flex justify-end pb-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVideoFailed(false);
+                        setShowVectorFallback(false);
+                        videoChapterRef.current = HERO_VIDEO_CHAPTERS[0];
+                        setVideoChapter(HERO_VIDEO_CHAPTERS[0]);
+                        setActiveStep('patient');
+                        setVideoProgress(0);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#0F766E]/30 bg-[#0F766E]/10 px-3 py-1 text-[11px] font-bold text-[#0F766E] transition hover:bg-[#0F766E]/18 dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      <span>Play Motion Video</span>
+                    </button>
+                  </div>
+                  <ReceptionHeroIllustration pulsedIds={pulsedIds} />
+                </div>
+              )}
             </div>
 
             {/* BOTTOM CLINICAL TELEMETRY BAR */}
@@ -574,7 +657,11 @@ export const RoleSelectionPage: React.FC = () => {
 
           {/* RIGHT FLOATING ROLE SELECTION PANEL */}
           <aside className="flex w-full shrink-0 flex-col justify-center lg:w-[36%] lg:max-w-[468px]">
-            <div className="role-panel flex w-full flex-col justify-between gap-4 p-5 sm:p-6 lg:my-auto">
+            <div
+              className={`role-panel flex w-full flex-col justify-between gap-4 p-5 sm:p-6 lg:my-auto ${
+                videoChapter.syncRolesPanel ? 'is-video-synced' : ''
+              }`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <CareFlowCrossLogo uid="landing_panel" className="h-7 w-7" />

@@ -64,27 +64,29 @@ export function buildInkPolygonFrames(
   ox: number,
   oy: number,
   maxRadius: number,
-  segments = 48,
+  segments = 72,
 ): string[] {
   const milestones = [
     { frac: 0.0, wobble: 0.0 },
-    { frac: 0.14, wobble: 0.2 },
-    { frac: 0.34, wobble: 0.22 },
-    { frac: 0.58, wobble: 0.18 },
-    { frac: 0.84, wobble: 0.12 },
-    { frac: 1.38, wobble: 0.02 },
+    { frac: 0.09, wobble: 0.16 },
+    { frac: 0.22, wobble: 0.21 },
+    { frac: 0.39, wobble: 0.22 },
+    { frac: 0.58, wobble: 0.19 },
+    { frac: 0.79, wobble: 0.14 },
+    { frac: 1.04, wobble: 0.07 },
+    { frac: 1.42, wobble: 0.01 },
   ];
 
   return milestones.map(({ frac, wobble }, stageIdx) => {
     const points: string[] = [];
     const baseR = maxRadius * frac;
-    const phaseShift = stageIdx * 0.35;
+    const phaseShift = stageIdx * 0.28;
     for (let i = 0; i < segments; i += 1) {
       const theta = (i / segments) * Math.PI * 2;
       const harmonic =
-        0.55 * Math.sin(5 * theta + phaseShift) +
-        0.3 * Math.cos(8 * theta - phaseShift * 1.3) +
-        0.15 * Math.sin(13 * theta + 0.8);
+        0.5 * Math.sin(4 * theta + phaseShift) +
+        0.3 * Math.cos(7 * theta - phaseShift * 1.15) +
+        0.2 * Math.sin(11 * theta + 0.65);
       const r = Math.max(0, baseR * (1 + wobble * harmonic));
       const px = Math.round((ox + Math.cos(theta) * r) * 10) / 10;
       const py = Math.round((oy + Math.sin(theta) * r) * 10) / 10;
@@ -210,18 +212,28 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
 
         const inkFrames = buildInkPolygonFrames(x, y, endRadius);
+        const transitionDuration = 1150;
+        const inkEasing = 'cubic-bezier(0.32, 0.08, 0.24, 1)';
         const rimKeyframes = [
           {
             clipPath: `circle(0px at ${x}px ${y}px)`,
-            opacity: next === 'dark' ? 0.92 : 0.75,
+            opacity: next === 'dark' ? 0.95 : 0.78,
+            offset: 0,
           },
           {
             clipPath: inkFrames[2],
-            opacity: next === 'dark' ? 0.55 : 0.42,
+            opacity: next === 'dark' ? 0.78 : 0.6,
+            offset: 0.3,
           },
           {
-            clipPath: inkFrames[5],
+            clipPath: inkFrames[4],
+            opacity: next === 'dark' ? 0.52 : 0.38,
+            offset: 0.64,
+          },
+          {
+            clipPath: inkFrames[7],
             opacity: 0,
+            offset: 1,
           },
         ];
 
@@ -232,15 +244,15 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 root.animate(
                   { clipPath: inkFrames },
                   {
-                    duration: 740,
-                    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    duration: transitionDuration,
+                    easing: inkEasing,
                     pseudoElement: '::view-transition-new(root)',
                     fill: 'forwards',
                   },
                 );
                 root.animate(rimKeyframes, {
-                  duration: 740,
-                  easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                  duration: transitionDuration,
+                  easing: inkEasing,
                   pseudoElement: '::view-transition-new(cf-ink-rim)',
                   fill: 'forwards',
                 });
@@ -275,13 +287,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       window.setTimeout(() => {
         applyDomTheme(next);
         setThemeState(next);
-      }, 240);
+      }, 420);
 
       window.setTimeout(() => {
         setInkFallback((prev) => (prev.key === nextKey ? { ...prev, active: false } : prev));
         delete root.dataset.themeTransition;
         setIsTransitioning(false);
-      }, 720);
+      }, 1160);
     },
     [theme],
   );
